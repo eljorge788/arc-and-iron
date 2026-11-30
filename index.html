@@ -542,6 +542,18 @@ textarea{min-height:70px;resize:vertical}
 .chartbox .grid{stroke:var(--line);stroke-width:1}
 .chartbox .line{fill:none;stroke:var(--accent);stroke-width:2}
 .chartbox .dot{fill:var(--accent)}
+.chartbox .goalln{stroke:var(--good);stroke-width:1.5;stroke-dasharray:5 4}
+.chartbox .goaltx{fill:var(--good);font-family:var(--mono);font-size:9px}
+.profform{display:grid;gap:14px}.profform input[type=number]{width:100%;max-width:140px}
+.pf-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pf-h input{max-width:90px!important}.pf-h small{color:var(--muted)}
+.bmibar{position:relative;display:flex;height:12px;border-radius:6px;overflow:hidden;margin:16px 0 4px}
+.bmibar i{display:block;height:100%}.bmibar .b0{background:var(--warn-soft)}.bmibar .b1{background:var(--good-soft)}.bmibar .b2{background:var(--warn-soft)}.bmibar .b3{background:var(--bad-soft)}
+.bmimk{position:absolute;top:-5px;width:4px;height:22px;margin-left:-2px;border-radius:2px;background:var(--ink)}
+.bmiscale{position:relative;height:1.1em;font-family:var(--mono);font-size:.68rem;color:var(--muted);margin:0 10px 4px}.bmiscale span{position:absolute;transform:translateX(-50%)}
+.bodyfacts{display:grid;gap:6px;margin:12px 0;padding:0;list-style:none}.bodyfacts li{border-left:3px solid var(--line);padding:2px 0 2px 10px;font-size:.92rem}
+.bodyfacts b{font-variant-numeric:tabular-nums}
+.stat em{display:block;font-style:normal;font-size:.75rem;font-weight:700;margin-top:2px}.stat em.ok{color:var(--good)}.stat em.mid{color:var(--warn)}.stat em.hi{color:var(--bad)}
+.bwl{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:4px}.bwl li{display:flex;justify-content:space-between;gap:10px;font-size:.88rem;border-bottom:1px solid var(--line);padding:5px 0}.bwl li span{color:var(--muted)}
 .tbl{overflow-x:auto}
 .tbl table{width:100%;border-collapse:collapse;font-size:.9rem}
 .tbl th{text-align:left;font-family:var(--mono);font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:500;padding:6px 8px 6px 0;border-bottom:1px solid var(--line)}
@@ -877,8 +889,10 @@ html.guiding,html.guiding body{overflow:hidden}
       <div class="tbl" id="liftTable"></div>
     </section>
     <section aria-labelledby="bw-h" id="bwSec">
-      <h3 id="bw-h">Bodyweight</h3>
+      <h3 id="bw-h">Body stats</h3>
+      <div id="bodyBox"></div>
       <div class="chartbox" id="bwChart"></div>
+      <div id="bwList"></div>
     </section>
   </div>
 
@@ -893,7 +907,8 @@ html.guiding,html.guiding body{overflow:hidden}
       <h3 id="ci-h">Soreness check-in</h3>
       <p class="note">Rate each area: 0 none, 1 mild, 2 moderate, 3 very sore.</p>
       <div id="soreForm"></div>
-      <div class="row2"><label class="field"><span>Bodyweight (optional, lb)</span><input type="number" id="ciBw" min="50" max="600" step="0.1" inputmode="decimal"></label></div>
+      <div class="row2"><label class="field"><span id="ciBwL">Bodyweight (optional, lb)</span><input type="number" id="ciBw" min="20" max="600" step="0.1" inputmode="decimal"></label><label class="field"><span id="ciWaL">Waist (optional, in)</span><input type="number" id="ciWa" min="10" max="200" step="0.1" inputmode="decimal"></label></div>
+      <p class="hint" id="ciBwHint">Weigh in at the same time of day (first thing in the morning is steadiest). Each weigh-in adds to Body stats on the Progress tab.</p>
       <div class="go"><button class="btn" id="ciSave">Save check-in</button></div>
       <p class="msg" id="ciMsg" hidden></p>
     </section>
@@ -927,6 +942,11 @@ html.guiding,html.guiding body{overflow:hidden}
       <div class="flowcard"><b>Android</b><p>Open this page in Chrome. Tap Install app when it appears, or the ⋮ menu, then Add to Home screen.</p></div>
       <p class="note">It opens full screen with the Arc &amp; Iron badge and works offline once it has loaded.</p>
     </div>
+  </details>
+
+  <details class="lib" id="profBox">
+    <summary>Your profile</summary>
+    <div class="libgrid"><p class="note">Set these once. They drive BMI and the other body stats on the Progress tab, and the units for weigh-ins in the Recovery check-in. Saved on this device only.</p><div id="profForm" class="profform"></div></div>
   </details>
 
   <details class="lib" id="backupBox">
@@ -2993,6 +3013,105 @@ $('lgSave').onclick=async()=>{
   $('lgSave').disabled=false;msg.hidden=false;setTimeout(()=>msg.hidden=true,8000);
 };
 
+/* ---- profile and body stats ----
+   S.profile: {sex:'m'|'f', age, ageAt (time age was entered, so it counts up), hUnit:'imp'|'cm', hIn (height, inches),
+   wUnit:'lb'|'kg', goalLb, act (activity outside training)}. Check-ins keep bodyweight in lb and waist in inches
+   (older check-ins are lb already); everything is shown in the profile's units. */
+const ACT={sed:['Mostly sitting',1.2],light:['On my feet some',1.375],mod:['On my feet a lot',1.55],very:['Physical job',1.725]};
+const BMI_CAT=[[18.5,'Under the healthy range','mid'],[25,'Healthy range','ok'],[30,'Above the healthy range','mid'],[99,'Well above the healthy range','hi']];
+function prof(){const d={sex:'',age:null,ageAt:0,hUnit:'imp',hIn:null,wUnit:'lb',goalLb:null,act:'light'};return Object.assign(d,S.profile||{})}
+function setProf(o){S.profile=Object.assign(prof(),o);save();try{renderTrack()}catch(e){}ciUnits()}
+const toLb=(v,u)=>u==='kg'?Math.round(v/0.45359237*10)/10:v, fromLb=(lb,u)=>u==='kg'?lb*0.45359237:lb;
+const toIn=(v,u)=>u==='cm'?Math.round(v/2.54*10)/10:v, fromIn=(i,u)=>u==='cm'?i*2.54:i;
+function curAge(P){if(!P.age)return null;return P.age+Math.floor((Date.now()-(P.ageAt||Date.now()))/(365.25*DAY))}
+function wFmt(lb,P){return r1(fromLb(lb,P.wUnit))+' '+P.wUnit}
+function hFmt(P){if(!P.hIn)return'';if(P.hUnit==='cm')return Math.round(P.hIn*2.54)+' cm';const f=Math.floor(P.hIn/12),i=r1(P.hIn-f*12);return f+' ft '+i+' in'}
+function weighIns(){return(Store.checks||[]).filter(c=>typeof c.bodyweight==='number'&&c.bodyweight>0).sort((a,b)=>a.ts-b.ts)}
+function bmiOf(lb,hIn){return hIn?703*lb/(hIn*hIn):null}
+function bmiCat(b){return BMI_CAT.find(c=>b<c[0])}
+function ciUnits(){const P=prof();const l=$('ciBwL'),w=$('ciWaL');if(l)l.textContent=`Bodyweight (optional, ${P.wUnit})`;if(w)w.textContent=`Waist (optional, ${P.hUnit==='cm'?'cm':'in'})`}
+function renderProfile(){
+  const el=$('profForm');if(!el)return;const P=prof();
+  const sg=(id,opts,cur)=>`<div class="seg" id="${id}">${opts.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${cur===v}">${l}</button>`).join('')}</div>`;
+  const ft=P.hIn?Math.floor(P.hIn/12):'',inch=P.hIn?r1(P.hIn-Math.floor(P.hIn/12)*12):'';
+  el.innerHTML=`<div class="field"><span>Sex</span>${sg('pfSex',[['m','Male'],['f','Female']],P.sex)}<span class="hint">Used for the body fat estimate and daily energy, which differ by sex.</span></div>
+  <label class="field"><span>Age</span><input type="number" id="pfAge" min="13" max="100" step="1" inputmode="numeric" value="${curAge(P)||''}"></label>
+  <div class="field"><span>Height</span>${sg('pfHU',[['imp','ft / in'],['cm','cm']],P.hUnit)}
+    <div class="pf-h">${P.hUnit==='cm'?`<input type="number" id="pfCm" min="100" max="250" step="0.5" inputmode="decimal" value="${P.hIn?Math.round(P.hIn*2.54):''}"><small>cm</small>`
+      :`<input type="number" id="pfFt" min="3" max="8" step="1" inputmode="numeric" value="${ft}"><small>ft</small><input type="number" id="pfIn" min="0" max="11.9" step="0.5" inputmode="decimal" value="${inch}"><small>in</small>`}</div></div>
+  <div class="field"><span>Weigh in using</span>${sg('pfWU',[['lb','lb'],['kg','kg']],P.wUnit)}</div>
+  <label class="field"><span>Current weight (${P.wUnit})</span><span class="pf-h"><input type="number" id="pfW" min="20" max="600" step="0.1" inputmode="decimal"><button class="btn ghost small" type="button" id="pfWSave">Save weigh-in</button></span><span class="hint" id="pfWHint">Adds a weigh-in for today. After this, weigh in with the Recovery check-in.</span></label>
+  <label class="field"><span>Goal weight (optional, ${P.wUnit})</span><input type="number" id="pfGoal" min="20" max="600" step="0.1" inputmode="decimal" value="${P.goalLb?r1(fromLb(P.goalLb,P.wUnit)):''}"></label>
+  <div class="field"><span>Day-to-day activity, outside workouts</span>${sg('pfAct',Object.entries(ACT).map(([k,v])=>[k,v[0]]),P.act)}<span class="hint">Used for the daily energy estimate.</span></div>`;
+  const segOn=(id,fn)=>el.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{fn(b.dataset.v);renderProfile()});
+  segOn('pfSex',v=>setProf({sex:v}));segOn('pfHU',v=>setProf({hUnit:v}));segOn('pfWU',v=>setProf({wUnit:v}));segOn('pfAct',v=>setProf({act:v}));
+  const num=id=>{const v=parseFloat(($(id)||{}).value);return isNaN(v)?null:v};
+  $('pfAge').onchange=()=>{const a=num('pfAge');setProf({age:a&&a>0?Math.round(a):null,ageAt:Date.now()})};
+  const hSet=()=>{let h=null;if(P.hUnit==='cm'){const c=num('pfCm');if(c)h=c/2.54}else{const f=num('pfFt'),i=num('pfIn');if(f||i)h=(f||0)*12+(i||0)}setProf({hIn:h&&h>30?r1(h):null})};
+  ['pfCm','pfFt','pfIn'].forEach(id=>{if($(id))$(id).onchange=hSet});
+  $('pfGoal').onchange=()=>{const g=num('pfGoal');setProf({goalLb:g&&g>0?toLb(g,prof().wUnit):null})};
+  $('pfWSave').onclick=async()=>{const w=num('pfW'),hint=$('pfWHint');if(!w||w<=0){hint.textContent='Enter a weight first.';return}
+    if(!Store.loaded){hint.textContent='Still loading your data. Try again in a moment.';return}
+    try{await Store.add('check',{ts:Date.now(),date:todayStr(),soreness:{},bodyweight:toLb(w,prof().wUnit),src:'profile'});$('pfW').value='';hint.textContent='Saved. See Body stats on the Progress tab.'}
+    catch(e){hint.textContent='That did not save. Try again in a moment.'}};
+}
+function openProfile(){const d=$('profBox');if(!d)return;d.open=true;try{d.scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}}
+function renderBody(W,H){
+  const box=$('bodyBox'),P=prof(),ws=weighIns(),last=ws[ws.length-1],age=curAge(P);
+  const need=[!P.hIn&&'height',!age&&'age',!P.sex&&'sex',!last&&'a weigh-in'].filter(Boolean);
+  let h='';
+  if(!P.hIn||!last){
+    h=`<p class="empty">Add ${need.join(', ').replace(/, ([^,]*)$/,' and $1')} to see your BMI, healthy weight range, body fat estimate and daily energy. Height, age and sex go in Your profile (set once); weigh in with the Recovery check-in.</p><div class="go"><button class="btn ghost small" type="button" id="bdProf">Open Your profile</button></div>`;
+  }else{
+    const lb=last.bodyweight,bmi=bmiOf(lb,P.hIn),adult=!age||age>=20,cat=bmiCat(bmi);
+    const lo=18.5*P.hIn*P.hIn/703,hi=24.9*P.hIn*P.hIn/703;
+    const kg=lb*0.45359237,cm=P.hIn*2.54;
+    const bf=adult&&age&&P.sex?1.2*bmi+0.23*age-10.8*(P.sex==='m'?1:0)-5.4:null;
+    const bmr=age&&P.sex?10*kg+6.25*cm-5*age+(P.sex==='m'?5:-161):null,tdee=bmr?bmr*(ACT[P.act]||ACT.light)[1]:null;
+    const wa=[...(Store.checks||[])].filter(c=>typeof c.waist==='number').sort((a,b)=>a.ts-b.ts).pop();
+    const whtr=wa?wa.waist/P.hIn:null,whCat=whtr==null?null:whtr<0.5?['Lower risk','ok']:whtr<0.6?['Raised risk','mid']:['High risk','hi'];
+    const stat=(v,l,em)=>`<div class="stat"><b>${v}</b><span>${l}</span>${em?`<em class="${em[1]}">${em[0]}</em>`:''}</div>`;
+    h=`<div class="stats">${stat(wFmt(lb,P).replace(' ','<small> ')+'</small>','Latest weight · '+fmtDate(last.ts))}${stat(r1(bmi),'BMI',adult?[cat[1],cat[2]]:null)}${bf!=null?stat(Math.round(bf)+'%','Est. body fat'):''}${whtr!=null?stat(Math.round(whtr*100)/100,'Waist to height',whCat):''}</div>`;
+    if(adult){const pos=Math.max(0,Math.min(100,(bmi-15)/25*100));
+      h+=`<div class="bmibar" style="margin-left:10px;margin-right:10px" role="img" aria-label="BMI ${r1(bmi)} on a scale from 15 to 40"><i class="b0" style="width:14%"></i><i class="b1" style="width:26%"></i><i class="b2" style="width:20%"></i><i class="b3" style="width:40%"></i><span class="bmimk" style="left:${pos}%"></span></div>
+      <div class="bmiscale">${[[0,'15'],[14,'18.5'],[40,'25'],[60,'30'],[100,'40']].map(([x,t])=>`<span style="left:${x}%">${t}</span>`).join('')}</div>`}
+    const f=[];
+    f.push(`Healthy BMI range for ${hFmt(P)}: <b>${Math.round(fromLb(lo,P.wUnit))}–${Math.round(fromLb(hi,P.wUnit))} ${P.wUnit}</b>.`);
+    if(ws.length>=2){const first=ws[0],d=lb-first.bodyweight;f.push(`Since your first weigh-in (${fmtDate(first.ts)}): <b>${d>0?'+':''}${wFmt(d,P)}</b>.`);
+      const cut=Date.now()-30*DAY,rec=ws.filter(c=>c.ts>=cut);if(rec.length>=2&&rec[0]!==first){const d3=lb-rec[0].bodyweight;f.push(`Last 30 days: <b>${d3>0?'+':''}${wFmt(d3,P)}</b>.`)}
+      const span=(last.ts-first.ts)/(7*DAY);if(span>=2){const rate=d/span;f.push(`Average change: <b>${rate>0?'+':''}${wFmt(rate,P)}</b> a week.`)}}
+    if(P.goalLb){const togo=P.goalLb-lb;f.push(Math.abs(togo)<0.25*(P.wUnit==='kg'?2.2:1)?`You're at your goal of <b>${wFmt(P.goalLb,P)}</b>.`:`Goal <b>${wFmt(P.goalLb,P)}</b>: <b>${wFmt(Math.abs(togo),P)}</b> to ${togo<0?'lose':'gain'}.`+(P.goalLb<lo?` (That's under the healthy BMI range for your height.)`:P.goalLb>hi?` (That's above the healthy BMI range for your height, which can be fine for a muscular build.)`:''))}
+    if(tdee)f.push(`Daily energy: about <b>${Math.round(bmr/10)*10} calories</b> at rest, around <b>${Math.round(tdee/50)*50}</b> on a normal day before workouts (add roughly 7–10 calories per minute of hard training).`);
+    else f.push('Add age and sex in Your profile for the body fat and daily energy estimates.');
+    h+=`<ul class="bodyfacts">${f.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+    h+=`<p class="note">${adult?'':'Adult BMI ranges apply from age 20. Under 20, BMI is read against age and sex charts, so ask a doctor or use a BMI-for-age chart. '}BMI doesn't tell muscle from fat, so people who train with weights often read higher than their body fat suggests; the waist measure and the trend over weeks say more. Body fat (Deurenberg formula) and daily energy (Mifflin-St Jeor) are estimates, often off by several points or a few hundred calories. Not medical advice. <button class="link" type="button" id="bdProf">Edit profile</button></p>`;
+  }
+  box.innerHTML=h;const bp=$('bdProf');if(bp)bp.onclick=openProfile;
+  // chart
+  const pts=ws.slice(-30);
+  if(pts.length>=2){const vals=pts.map(c=>fromLb(c.bodyweight,P.wUnit)),g=P.goalLb?fromLb(P.goalLb,P.wUnit):null;
+    let lo=Math.min(...vals),hi=Math.max(...vals);if(g!=null&&Math.abs(g-lo)<(hi-lo+10)*1.5){lo=Math.min(lo,g);hi=Math.max(hi,g)}
+    const pad=Math.max(1,(hi-lo)*.15),a=lo-pad,b=hi+pad;
+    const t0=pts[0].ts,t1=pts[pts.length-1].ts,X0=36,X1=W-12,Y0=12,Y1=H-24;
+    const px=t=>X0+(X1-X0)*((t-t0)/Math.max(1,t1-t0)),py=v=>Y1-(Y1-Y0)*((v-a)/(b-a));
+    let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bodyweight over time">`;
+    [a,(a+b)/2,b].forEach(v=>{const y=py(v);s+=`<line class="grid" x1="${X0}" x2="${X1}" y1="${y}" y2="${y}"/><text class="lbl" x="${X0-4}" y="${y+3}" text-anchor="end">${Math.round(v)}</text>`});
+    if(g!=null&&g>=a&&g<=b)s+=`<line class="goalln" x1="${X0}" x2="${X1}" y1="${py(g)}" y2="${py(g)}"/><text class="goaltx" x="${X0+4}" y="${py(g)-4}">goal</text>`;
+    s+=`<polyline class="line" points="${pts.map((c,i)=>px(c.ts)+','+py(vals[i])).join(' ')}"/>`;
+    pts.forEach((c,i)=>s+=`<circle class="dot" cx="${px(c.ts)}" cy="${py(vals[i])}" r="${i===pts.length-1?4:2}"/>`);
+    const lv=vals[vals.length-1];s+=`<text class="val" x="${px(t1)}" y="${py(lv)-8}" text-anchor="end">${r1(lv)} ${P.wUnit}</text>`;
+    s+=`<text class="lbl" x="${X0}" y="${H-6}">${fmtDate(t0)}</text><text class="lbl" x="${X1}" y="${H-6}" text-anchor="end">${fmtDate(t1)}</text>`;
+    $('bwChart').innerHTML=s+'</svg>'}else $('bwChart').innerHTML='';
+  // recent weigh-ins, with delete for typos
+  const rc=ws.slice(-8).reverse();
+  $('bwList').innerHTML=rc.length?`<details class="cfold"><summary>Recent weigh-ins (${ws.length})</summary><ul class="bwl">${rc.map(c=>`<li><b>${wFmt(c.bodyweight,P)}</b><span>${fmtDate(c.ts)}${typeof c.waist==='number'?' · waist '+r1(fromIn(c.waist,P.hUnit))+(P.hUnit==='cm'?' cm':' in'):''}</span><button class="link" type="button" data-bwdel="${esc(c.id)}">Remove weight</button></li>`).join('')}</ul></details>`:'';
+  $('bwList').querySelectorAll('[data-bwdel]').forEach(b=>b.onclick=async()=>{if(!armTap(b,'Tap again to remove'))return;
+    const c=Store.checks.find(x=>x.id===b.dataset.bwdel);if(!c)return;
+    // a weigh-in only record goes; a check-in with soreness keeps its soreness and loses just the weight
+    const sore=c.soreness&&Object.values(c.soreness).some(v=>v>0);
+    if(!sore)await Store.remove('check',c.id);else{delete c.bodyweight;delete c.waist;Store.saveLocal();renderTrack()}});
+}
+
 /* ---- check-in ---- */
 const soreVals={};
 function renderSoreForm(){
@@ -3000,9 +3119,10 @@ function renderSoreForm(){
   $('soreForm').querySelectorAll('button').forEach(b=>b.onclick=()=>{soreVals[b.dataset.g]=+b.dataset.v;renderSoreForm()});
 }
 $('ciSave').onclick=async()=>{
-  const bw=parseFloat($('ciBw').value);const rec={ts:Date.now(),date:todayStr(),soreness:Object.assign({},soreVals)};if(!isNaN(bw))rec.bodyweight=bw;
+  const bw=parseFloat($('ciBw').value),wa=parseFloat($('ciWa').value),P=prof();const rec={ts:Date.now(),date:todayStr(),soreness:Object.assign({},soreVals)};
+  if(!isNaN(bw)&&bw>0)rec.bodyweight=toLb(bw,P.wUnit);if(!isNaN(wa)&&wa>0)rec.waist=toIn(wa,P.hUnit);
   const msg=$('ciMsg');$('ciSave').disabled=true;
-  try{await Store.add('check',rec);msg.textContent='Check-in saved.';for(const k in soreVals)delete soreVals[k];$('ciBw').value='';renderSoreForm()}
+  try{await Store.add('check',rec);msg.textContent='Check-in saved.'+(rec.bodyweight?' Weight added to Body stats on Progress.':'');for(const k in soreVals)delete soreVals[k];$('ciBw').value='';$('ciWa').value='';renderSoreForm()}
   catch(e){msg.textContent='That did not save. Try again in a moment.'}
   $('ciSave').disabled=false;msg.hidden=false;setTimeout(()=>msg.hidden=true,3000);
 };
@@ -3464,18 +3584,8 @@ function renderTrack(){
   $('liftTable').innerHTML=rows.length?`<table><thead><tr><th>Move</th><th>First</th><th>Latest</th><th>Best</th><th>Times</th></tr></thead><tbody>${rows.map(r=>{const F=r.list[0],L=r.list[r.list.length-1],B=r.list.reduce((a,x)=>x.wt>a.wt?x:a,F),f=F.wt,la=L.wt,sh=x=>esc(EQ[r.eq]?wTxt(x.txt,r.eq):x.txt);
       return `<tr><td>${esc(r.name)} <span class="tag">${EQ[r.eq]?EQ[r.eq].name:''}</span></td><td>${sh(F)}</td><td class="${la>f+.05?'up':''}">${sh(L)}${la>f+.05?' ▲':''}</td><td>${sh(B)}</td><td>${r.list.length}</td></tr>`}).join('')}</tbody></table>`
     :'<p class="empty">Weights show up here once you log a built workout. When a move moves up a weight, it gets a ▲.</p>';
-  // bodyweight
-  const bws=Store.checks.filter(c=>typeof c.bodyweight==='number').sort((a,b)=>a.ts-b.ts).slice(-20);
-  $('bwSec').hidden=bws.length<2;
-  if(bws.length>=2){const lo=Math.min(...bws.map(c=>c.bodyweight)),hi=Math.max(...bws.map(c=>c.bodyweight));const pad=Math.max(2,(hi-lo)*.2),a=lo-pad,b=hi+pad;
-    const t0=bws[0].ts,t1=bws[bws.length-1].ts||t0+1,X0=36,X1=W-12,Y0=12,Y1=H-24;
-    const px=c=>X0+(X1-X0)*((c.ts-t0)/Math.max(1,t1-t0)),py=c=>Y1-(Y1-Y0)*((c.bodyweight-a)/(b-a));
-    let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bodyweight over time">`;
-    [a,(a+b)/2,b].forEach(v=>{const y=Y1-(Y1-Y0)*((v-a)/(b-a));s+=`<line class="grid" x1="${X0}" x2="${X1}" y1="${y}" y2="${y}"/><text class="lbl" x="${X0-4}" y="${y+3}" text-anchor="end">${Math.round(v)}</text>`});
-    s+=`<polyline class="line" points="${bws.map(c=>px(c)+','+py(c)).join(' ')}"/>`;
-    const lc=bws[bws.length-1];s+=`<circle class="dot" cx="${px(lc)}" cy="${py(lc)}" r="4"/><text class="val" x="${px(lc)}" y="${py(lc)-8}" text-anchor="end">${lc.bodyweight} lb</text>`;
-    s+=`<text class="lbl" x="${X0}" y="${H-6}">${fmtDate(t0)}</text><text class="lbl" x="${X1}" y="${H-6}" text-anchor="end">${fmtDate(t1)}</text>`;
-    $('bwChart').innerHTML=s+'</svg>'}
+  // body stats
+  try{renderBody(W,H)}catch(e){console.error(e)}
   // recovery
   const rs=recoveryState();
   $('musc').innerHTML=Object.entries(GROUPS).map(([g,l])=>{const r=rs[g],[lab,cls]=LVL[r.lvl];
@@ -3797,7 +3907,7 @@ $('suDel').onclick=()=>{const b=$('suDel');if(S.setups.length<2)return;
   S.setups=S.setups.filter(x=>x.id!==S.active);S.active=S.setups[0].id;linkSetups();save();b.classList.remove('armed');b.textContent='Delete this setup';renderRack()};
 $('todayReset').onclick=()=>{S.today=null;save();renderSetupBar();renderPick()};
 {let setup=false;try{setup=localStorage.getItem('ironflow-setup')==='1'}catch(e){}$('gearBox').open=!setup&&!fromStore}
-applyLook();renderRack();renderSettings();renderLib();renderSoreForm();renderLook();paintViewArt();
+applyLook();renderRack();renderSettings();renderLib();renderSoreForm();renderLook();paintViewArt();renderProfile();ciUnits();
 Store.loadLocal();
 try{recoverFromLogs()}catch(e){}
 try{renderSettings();renderPrograms()}catch(e){}
@@ -3823,7 +3933,7 @@ $('bkFile').onchange=async e=>{
     const ids=new Set(Store.logs.map(l=>l.id));d.logs.forEach(l=>{if(!ids.has(l.id))Store.logs.push(l)});
     const cids=new Set(Store.checks.map(c=>c.id));(d.checks||[]).forEach(c=>{if(!cids.has(c.id))Store.checks.push(c)});
     if(d.state)Store.state=Object.assign({skills:{},program:null},d.state);
-    if(d.settings){S=Object.assign(S,d.settings);linkSetups();save();applyLook();renderLook()}
+    if(d.settings){S=Object.assign(S,d.settings);linkSetups();save();applyLook();renderLook();renderProfile();ciUnits()}
     Store.saveLocal();renderRack();renderSettings();renderTrack();m.textContent='Restored '+d.logs.length+' workouts.';
   }catch(err){m.textContent='That file is not an Arc & Iron backup.'}
   m.hidden=false;e.target.value='';
