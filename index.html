@@ -553,6 +553,13 @@ textarea{min-height:70px;resize:vertical}
 .bodyfacts{display:grid;gap:6px;margin:12px 0;padding:0;list-style:none}.bodyfacts li{border-left:3px solid var(--line);padding:2px 0 2px 10px;font-size:.92rem}
 .bodyfacts b{font-variant-numeric:tabular-nums}
 .stat em{display:block;font-style:normal;font-size:.75rem;font-weight:700;margin-top:2px}.stat em.ok{color:var(--good)}.stat em.mid{color:var(--warn)}.stat em.hi{color:var(--bad)}
+.scalebox{margin:10px 0;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface)}.scalebox>summary{cursor:pointer;font-weight:700}
+.scalegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}.scalegrid input{width:100%}
+.hkhelp ol{padding-left:1.2em;display:grid;gap:6px;font-size:.92rem}.hkhelp code{font-family:var(--mono);background:var(--line);padding:0 4px;border-radius:4px}
+.lfbar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:14px 0 4px}.lfbar i{display:block;height:100%}.lfbar .lf-l{background:var(--good)}.lfbar .lf-f{background:var(--ember)}
+.lflab{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted)}
+.bfgoal{display:grid;gap:6px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px}.bfgoal .range{display:flex;gap:10px;align-items:center}.bfgoal input{flex:1}
+.chartbox .line2{fill:none;stroke:var(--ember);stroke-width:2}.chartbox .dot2{fill:var(--ember)}.chartbox .zero{stroke:var(--muted);stroke-width:1;stroke-dasharray:2 3}
 .bwl{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:4px}.bwl li{display:flex;justify-content:space-between;gap:10px;font-size:.88rem;border-bottom:1px solid var(--line);padding:5px 0}.bwl li span{color:var(--muted)}
 .tbl{overflow-x:auto}
 .tbl table{width:100%;border-collapse:collapse;font-size:.9rem}
@@ -892,6 +899,7 @@ html.guiding,html.guiding body{overflow:hidden}
       <h3 id="bw-h">Body stats</h3>
       <div id="bodyBox"></div>
       <div class="chartbox" id="bwChart"></div>
+      <div class="chartbox" id="bcChart"></div>
       <div id="bwList"></div>
     </section>
   </div>
@@ -908,6 +916,18 @@ html.guiding,html.guiding body{overflow:hidden}
       <p class="note">Rate each area: 0 none, 1 mild, 2 moderate, 3 very sore.</p>
       <div id="soreForm"></div>
       <div class="row2"><label class="field"><span id="ciBwL">Bodyweight (optional, lb)</span><input type="number" id="ciBw" min="20" max="600" step="0.1" inputmode="decimal"></label><label class="field"><span id="ciWaL">Waist (optional, in)</span><input type="number" id="ciWa" min="10" max="200" step="0.1" inputmode="decimal"></label></div>
+      <details class="scalebox" id="ciScale"><summary>From my scale (optional)</summary>
+        <div class="row2 scalegrid">
+          <label class="field"><span>Body fat %</span><input type="number" id="ciBf" min="2" max="70" step="0.1" inputmode="decimal"></label>
+          <label class="field"><span id="ciMmL">Muscle mass (lb)</span><input type="number" id="ciMm" min="10" max="400" step="0.1" inputmode="decimal"></label>
+          <label class="field"><span>Skeletal muscle %</span><input type="number" id="ciSk" min="10" max="70" step="0.1" inputmode="decimal"></label>
+          <label class="field"><span>Visceral fat</span><input type="number" id="ciVf" min="1" max="60" step="0.5" inputmode="decimal"></label>
+          <label class="field"><span>Body water %</span><input type="number" id="ciWat" min="20" max="80" step="0.1" inputmode="decimal"></label>
+          <label class="field"><span>BMR (calories)</span><input type="number" id="ciBmr" min="500" max="5000" step="1" inputmode="numeric"></label>
+        </div>
+        <div class="go"><button class="btn ghost small" type="button" id="ciPaste">Paste from Health</button></div>
+        <p class="hint" id="ciPasteHint">Type the numbers from your scale's report, or run your Apple Health shortcut and tap Paste from Health (setup is in Your profile at the bottom of the page). Leave any you don't have blank.</p>
+      </details>
       <p class="hint" id="ciBwHint">Weigh in at the same time of day (first thing in the morning is steadiest). Each weigh-in adds to Body stats on the Progress tab.</p>
       <div class="go"><button class="btn" id="ciSave">Save check-in</button></div>
       <p class="msg" id="ciMsg" hidden></p>
@@ -946,7 +966,20 @@ html.guiding,html.guiding body{overflow:hidden}
 
   <details class="lib" id="profBox">
     <summary>Your profile</summary>
-    <div class="libgrid"><p class="note">Set these once. They drive BMI and the other body stats on the Progress tab, and the units for weigh-ins in the Recovery check-in. Saved on this device only.</p><div id="profForm" class="profform"></div></div>
+    <div class="libgrid"><p class="note">Set these once. They drive BMI and the other body stats on the Progress tab, and the units for weigh-ins in the Recovery check-in. Saved on this device only.</p><div id="profForm" class="profform"></div>
+    <details class="cfold" id="hkHelp"><summary>Bring weigh-ins in from Apple Health (iPhone)</summary>
+      <div class="hkhelp">
+      <p class="note">Your scale app (Fitdays) sends weight and body fat to Apple Health. A web app can't read Health directly, so a Shortcut copies your latest numbers and the app pastes them in. Set it up once:</p>
+      <ol>
+        <li>Open the <b>Shortcuts</b> app and tap <b>+</b>. Name it <b>Arc &amp; Iron weigh-in</b>.</li>
+        <li>Add <b>Find Health Samples</b>: type <b>Weight</b>, sort by <b>End Date</b>, <b>Latest First</b>, limit <b>1</b>.</li>
+        <li>Add a second <b>Find Health Samples</b>: type <b>Body Fat Percentage</b>, same sort, limit <b>1</b>.</li>
+        <li>Add <b>Text</b> and type <code>weight=</code>, then insert the first result; on a new line type <code>bodyfat=</code>, then insert the second result.</li>
+        <li>Add <b>Copy to Clipboard</b> (it copies the Text).</li>
+      </ol>
+      <p class="note">After you weigh in: run the shortcut (from the Shortcuts app, a home-screen icon or "Hey Siri, Arc and Iron weigh-in"), open the Recovery check-in, open From my scale and tap <b>Paste from Health</b>. The first time, your iPhone asks to allow pasting. Muscle, visceral fat, body water and BMR stay in Fitdays, so type those from its report if you want them.</p>
+      </div>
+    </details></div>
   </details>
 
   <details class="lib" id="backupBox">
@@ -3029,7 +3062,7 @@ function hFmt(P){if(!P.hIn)return'';if(P.hUnit==='cm')return Math.round(P.hIn*2.
 function weighIns(){return(Store.checks||[]).filter(c=>typeof c.bodyweight==='number'&&c.bodyweight>0).sort((a,b)=>a.ts-b.ts)}
 function bmiOf(lb,hIn){return hIn?703*lb/(hIn*hIn):null}
 function bmiCat(b){return BMI_CAT.find(c=>b<c[0])}
-function ciUnits(){const P=prof();const l=$('ciBwL'),w=$('ciWaL');if(l)l.textContent=`Bodyweight (optional, ${P.wUnit})`;if(w)w.textContent=`Waist (optional, ${P.hUnit==='cm'?'cm':'in'})`}
+function ciUnits(){const P=prof();const l=$('ciBwL'),w=$('ciWaL');if(l)l.textContent=`Bodyweight (optional, ${P.wUnit})`;if(w)w.textContent=`Waist (optional, ${P.hUnit==='cm'?'cm':'in'})`;const m=$('ciMmL');if(m)m.textContent=`Muscle mass (${P.wUnit})`}
 function renderProfile(){
   const el=$('profForm');if(!el)return;const P=prof();
   const sg=(id,opts,cur)=>`<div class="seg" id="${id}">${opts.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${cur===v}">${l}</button>`).join('')}</div>`;
@@ -3066,27 +3099,40 @@ function renderBody(W,H){
     const lb=last.bodyweight,bmi=bmiOf(lb,P.hIn),adult=!age||age>=20,cat=bmiCat(bmi);
     const lo=18.5*P.hIn*P.hIn/703,hi=24.9*P.hIn*P.hIn/703;
     const kg=lb*0.45359237,cm=P.hIn*2.54;
-    const bf=adult&&age&&P.sex?1.2*bmi+0.23*age-10.8*(P.sex==='m'?1:0)-5.4:null;
-    const bmr=age&&P.sex?10*kg+6.25*cm-5*age+(P.sex==='m'?5:-161):null,tdee=bmr?bmr*(ACT[P.act]||ACT.light)[1]:null;
+    const sr=scaleReads(),sc=sr.length&&sr[sr.length-1].ts>=last.ts-30*DAY?sr[sr.length-1]:null;
+    const bf=sc?null:adult&&age&&P.sex?1.2*bmi+0.23*age-10.8*(P.sex==='m'?1:0)-5.4:null;
+    const scW=sc?(sc.bodyweight||lb):null,fatLb=sc?scW*sc.bf/100:null,leanLb=sc?scW-fatLb:null;
+    const bmrF=age&&P.sex?10*kg+6.25*cm-5*age+(P.sex==='m'?5:-161):null,bmr=sc&&sc.bmr?sc.bmr:bmrF,tdee=bmr?bmr*(ACT[P.act]||ACT.light)[1]:null;
     const wa=[...(Store.checks||[])].filter(c=>typeof c.waist==='number').sort((a,b)=>a.ts-b.ts).pop();
     const whtr=wa?wa.waist/P.hIn:null,whCat=whtr==null?null:whtr<0.5?['Lower risk','ok']:whtr<0.6?['Raised risk','mid']:['High risk','hi'];
     const stat=(v,l,em)=>`<div class="stat"><b>${v}</b><span>${l}</span>${em?`<em class="${em[1]}">${em[0]}</em>`:''}</div>`;
-    h=`<div class="stats">${stat(wFmt(lb,P).replace(' ','<small> ')+'</small>','Latest weight · '+fmtDate(last.ts))}${stat(r1(bmi),'BMI',adult?[cat[1],cat[2]]:null)}${bf!=null?stat(Math.round(bf)+'%','Est. body fat'):''}${whtr!=null?stat(Math.round(whtr*100)/100,'Waist to height',whCat):''}</div>`;
+    h=`<div class="stats">${stat(wFmt(lb,P).replace(' ','<small> ')+'</small>','Latest weight · '+fmtDate(last.ts))}${stat(r1(bmi),'BMI',adult?[cat[1],cat[2]]:null)}${sc?stat(r1(sc.bf)+'%','Body fat (scale) · '+fmtDate(sc.ts))+stat(wFmt(leanLb,P).replace(' ','<small> ')+'</small>','Lean mass')+stat(wFmt(fatLb,P).replace(' ','<small> ')+'</small>','Fat mass'):''}${bf!=null?stat(Math.round(bf)+'%','Est. body fat'):''}${whtr!=null?stat(Math.round(whtr*100)/100,'Waist to height',whCat):''}</div>`;
     if(adult){const pos=Math.max(0,Math.min(100,(bmi-15)/25*100));
       h+=`<div class="bmibar" style="margin-left:10px;margin-right:10px" role="img" aria-label="BMI ${r1(bmi)} on a scale from 15 to 40"><i class="b0" style="width:14%"></i><i class="b1" style="width:26%"></i><i class="b2" style="width:20%"></i><i class="b3" style="width:40%"></i><span class="bmimk" style="left:${pos}%"></span></div>
       <div class="bmiscale">${[[0,'15'],[14,'18.5'],[40,'25'],[60,'30'],[100,'40']].map(([x,t])=>`<span style="left:${x}%">${t}</span>`).join('')}</div>`}
+    if(sc){const lp=Math.round(100-sc.bf);
+      h+=`<div class="lfbar" role="img" aria-label="Lean ${lp} percent, fat ${100-lp} percent"><i class="lf-l" style="width:${lp}%"></i><i class="lf-f" style="width:${100-lp}%"></i></div><div class="lflab"><span>Lean ${lp}%</span><span>Fat ${100-lp}%</span></div>`;
+      const gb=P.goalBf||Math.max(10,Math.min(30,Math.round(sc.bf)-5));
+      h+=`<div class="bfgoal"><b>Goal by body fat</b><div class="range"><input type="range" id="bfGoal" min="8" max="35" step="1" value="${gb}" aria-label="Target body fat percent"><output id="bfGoalOut">${gb}%</output></div><span id="bfGoalTxt"></span><span class="hint">Weight at that body fat if you keep your ${wFmt(leanLb,P)} of lean mass. ${P.goalBf?'Saved as your body fat goal.':'Move it to set a body fat goal.'}</span></div>`}
     const f=[];
+    if(sc){const x=[sc.muscle&&`muscle mass ${wFmt(sc.muscle,P)}`,sc.skm&&`skeletal muscle ${r1(sc.skm)}%`,sc.visc&&`visceral fat ${r1(sc.visc)}`,sc.water&&`body water ${r1(sc.water)}%`].filter(Boolean);
+      if(x.length)f.push(`From your scale: <b>${x.join(' · ')}</b>.`);
+      const s0=sr.find(c=>c.bodyweight);if(s0&&s0!==sc&&sc.bodyweight){const f0=s0.bodyweight*s0.bf/100,l0=s0.bodyweight-f0,dl=leanLb-l0,dfat=fatLb-f0;
+        f.push(`Since your first scale reading (${fmtDate(s0.ts)}): lean <b>${dl>0?'+':''}${wFmt(dl,P)}</b>, fat <b>${dfat>0?'+':''}${wFmt(dfat,P)}</b>.`)}}
     f.push(`Healthy BMI range for ${hFmt(P)}: <b>${Math.round(fromLb(lo,P.wUnit))}–${Math.round(fromLb(hi,P.wUnit))} ${P.wUnit}</b>.`);
     if(ws.length>=2){const first=ws[0],d=lb-first.bodyweight;f.push(`Since your first weigh-in (${fmtDate(first.ts)}): <b>${d>0?'+':''}${wFmt(d,P)}</b>.`);
       const cut=Date.now()-30*DAY,rec=ws.filter(c=>c.ts>=cut);if(rec.length>=2&&rec[0]!==first){const d3=lb-rec[0].bodyweight;f.push(`Last 30 days: <b>${d3>0?'+':''}${wFmt(d3,P)}</b>.`)}
       const span=(last.ts-first.ts)/(7*DAY);if(span>=2){const rate=d/span;f.push(`Average change: <b>${rate>0?'+':''}${wFmt(rate,P)}</b> a week.`)}}
     if(P.goalLb){const togo=P.goalLb-lb;f.push(Math.abs(togo)<0.25*(P.wUnit==='kg'?2.2:1)?`You're at your goal of <b>${wFmt(P.goalLb,P)}</b>.`:`Goal <b>${wFmt(P.goalLb,P)}</b>: <b>${wFmt(Math.abs(togo),P)}</b> to ${togo<0?'lose':'gain'}.`+(P.goalLb<lo?` (That's under the healthy BMI range for your height.)`:P.goalLb>hi?` (That's above the healthy BMI range for your height, which can be fine for a muscular build.)`:''))}
-    if(tdee)f.push(`Daily energy: about <b>${Math.round(bmr/10)*10} calories</b> at rest, around <b>${Math.round(tdee/50)*50}</b> on a normal day before workouts (add roughly 7–10 calories per minute of hard training).`);
+    if(tdee)f.push(`Daily energy: about <b>${Math.round(bmr/10)*10} calories</b> at rest${sc&&sc.bmr?' (your scale)':''}, around <b>${Math.round(tdee/50)*50}</b> on a normal day before workouts (add roughly 7–10 calories per minute of hard training).`);
     else f.push('Add age and sex in Your profile for the body fat and daily energy estimates.');
     h+=`<ul class="bodyfacts">${f.map(x=>`<li>${x}</li>`).join('')}</ul>`;
-    h+=`<p class="note">${adult?'':'Adult BMI ranges apply from age 20. Under 20, BMI is read against age and sex charts, so ask a doctor or use a BMI-for-age chart. '}BMI doesn't tell muscle from fat, so people who train with weights often read higher than their body fat suggests; the waist measure and the trend over weeks say more. Body fat (Deurenberg formula) and daily energy (Mifflin-St Jeor) are estimates, often off by several points or a few hundred calories. Not medical advice. <button class="link" type="button" id="bdProf">Edit profile</button></p>`;
+    h+=`<p class="note">${adult?'':'Adult BMI ranges apply from age 20. Under 20, BMI is read against age and sex charts, so ask a doctor or use a BMI-for-age chart. '}BMI doesn't tell muscle from fat, so people who train with weights often read higher than their body fat suggests; the waist measure and the trend over weeks say more. ${sc?'Scale body fat comes from a small electric current and shifts a few points with water, food and recent training, so weigh in the same way at the same time and watch the trend, not one reading.':'Body fat (Deurenberg formula) is an estimate, often off by several points; a reading from a body composition scale replaces it.'} Daily energy (Mifflin-St Jeor unless your scale gives BMR) can be off by a few hundred calories. Not medical advice. <button class="link" type="button" id="bdProf">Edit profile</button></p>`;
   }
   box.innerHTML=h;const bp=$('bdProf');if(bp)bp.onclick=openProfile;
+  {const r=$('bfGoal');if(r){const sr=scaleReads(),sc=sr[sr.length-1],w0=sc.bodyweight||(ws[ws.length-1]||{}).bodyweight,lean=w0*(1-sc.bf/100);
+    const upd=()=>{const g=+r.value,t=lean/(1-g/100),d=w0-t;$('bfGoalOut').textContent=g+'%';$('bfGoalTxt').innerHTML=`<b>${wFmt(t,P)}</b> ${Math.abs(d)<0.5?'(about where you are now)':d>0?`(${wFmt(d,P)} of fat to lose)`:"(you are already leaner than this)"}`};
+    r.oninput=upd;r.onchange=()=>{S.profile=Object.assign(prof(),{goalBf:+r.value});save()};upd()}}
   // chart
   const pts=ws.slice(-30);
   if(pts.length>=2){const vals=pts.map(c=>fromLb(c.bodyweight,P.wUnit)),g=P.goalLb?fromLb(P.goalLb,P.wUnit):null;
@@ -3101,16 +3147,47 @@ function renderBody(W,H){
     pts.forEach((c,i)=>s+=`<circle class="dot" cx="${px(c.ts)}" cy="${py(vals[i])}" r="${i===pts.length-1?4:2}"/>`);
     const lv=vals[vals.length-1];s+=`<text class="val" x="${px(t1)}" y="${py(lv)-8}" text-anchor="end">${r1(lv)} ${P.wUnit}</text>`;
     s+=`<text class="lbl" x="${X0}" y="${H-6}">${fmtDate(t0)}</text><text class="lbl" x="${X1}" y="${H-6}" text-anchor="end">${fmtDate(t1)}</text>`;
-    $('bwChart').innerHTML=s+'</svg>'}else $('bwChart').innerHTML='';
+    $('bwChart').innerHTML='<p class="hint">Weight</p>'+s+'</svg>'}else $('bwChart').innerHTML='';
+  {const cs=scaleReads().filter(c=>c.bodyweight).slice(-30);
+  if(cs.length>=2){const c0=cs[0],F=c=>fromLb(c.bodyweight*c.bf/100,P.wUnit),Lm=c=>fromLb(c.bodyweight*(1-c.bf/100),P.wUnit);
+    const dl=cs.map(c=>Lm(c)-Lm(c0)),df=cs.map(c=>F(c)-F(c0)),all=dl.concat(df,[0]);
+    const lo=Math.min(...all),hi=Math.max(...all),pad=Math.max(1,(hi-lo)*.15),a=lo-pad,b=hi+pad;
+    const t0=c0.ts,t1=cs[cs.length-1].ts,X0=36,X1=W-12,Y0=14,Y1=H-24,px=t=>X0+(X1-X0)*((t-t0)/Math.max(1,t1-t0)),py=v=>Y1-(Y1-Y0)*((v-a)/(b-a));
+    let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Change in lean and fat mass since your first scale reading">`;
+    [a,b].forEach(v=>{const y=py(v);s+=`<line class="grid" x1="${X0}" x2="${X1}" y1="${y}" y2="${y}"/><text class="lbl" x="${X0-4}" y="${y+3}" text-anchor="end">${v>0?'+':''}${Math.round(v)}</text>`});
+    s+=`<line class="zero" x1="${X0}" x2="${X1}" y1="${py(0)}" y2="${py(0)}"/><text class="lbl" x="${X0-4}" y="${py(0)+3}" text-anchor="end">0</text>`;
+    s+=`<polyline class="line" style="stroke:var(--good)" points="${cs.map((c,i)=>px(c.ts)+','+py(dl[i])).join(' ')}"/><polyline class="line2" points="${cs.map((c,i)=>px(c.ts)+','+py(df[i])).join(' ')}"/>`;
+    const L=cs.length-1;s+=`<text class="val" style="fill:var(--good)" x="${X1}" y="${py(dl[L])-6}" text-anchor="end">lean ${dl[L]>0?'+':''}${r1(dl[L])}</text><text class="val" style="fill:var(--ember)" x="${X1}" y="${py(df[L])+12}" text-anchor="end">fat ${df[L]>0?'+':''}${r1(df[L])}</text>`;
+    s+=`<text class="lbl" x="${X0}" y="${H-6}">${fmtDate(t0)}</text><text class="lbl" x="${X1}" y="${H-6}" text-anchor="end">${fmtDate(t1)} · change in ${P.wUnit}</text>`;
+    $('bcChart').innerHTML='<p class="hint">Lean and fat: change since your first scale reading</p>'+s+'</svg>'}else $('bcChart').innerHTML=''}
   // recent weigh-ins, with delete for typos
   const rc=ws.slice(-8).reverse();
-  $('bwList').innerHTML=rc.length?`<details class="cfold"><summary>Recent weigh-ins (${ws.length})</summary><ul class="bwl">${rc.map(c=>`<li><b>${wFmt(c.bodyweight,P)}</b><span>${fmtDate(c.ts)}${typeof c.waist==='number'?' · waist '+r1(fromIn(c.waist,P.hUnit))+(P.hUnit==='cm'?' cm':' in'):''}</span><button class="link" type="button" data-bwdel="${esc(c.id)}">Remove weight</button></li>`).join('')}</ul></details>`:'';
+  $('bwList').innerHTML=rc.length?`<details class="cfold"><summary>Recent weigh-ins (${ws.length})</summary><ul class="bwl">${rc.map(c=>`<li><b>${wFmt(c.bodyweight,P)}</b><span>${fmtDate(c.ts)}${c.bf?' · '+r1(c.bf)+'% fat':''}${typeof c.waist==='number'?' · waist '+r1(fromIn(c.waist,P.hUnit))+(P.hUnit==='cm'?' cm':' in'):''}</span><button class="link" type="button" data-bwdel="${esc(c.id)}">Remove weight</button></li>`).join('')}</ul></details>`:'';
   $('bwList').querySelectorAll('[data-bwdel]').forEach(b=>b.onclick=async()=>{if(!armTap(b,'Tap again to remove'))return;
     const c=Store.checks.find(x=>x.id===b.dataset.bwdel);if(!c)return;
     // a weigh-in only record goes; a check-in with soreness keeps its soreness and loses just the weight
     const sore=c.soreness&&Object.values(c.soreness).some(v=>v>0);
-    if(!sore)await Store.remove('check',c.id);else{delete c.bodyweight;delete c.waist;Store.saveLocal();renderTrack()}});
+    if(!sore)await Store.remove('check',c.id);else{['bodyweight','waist'].concat(SCALE_F.map(x=>x[1])).forEach(k=>delete c[k]);Store.saveLocal();renderTrack()}});
 }
+
+/* scale readings on check-ins: bf (%), muscle (lb), skm (skeletal muscle %), visc (visceral fat level), water (%), bmr (kcal) */
+const SCALE_F=[['ciBf','bf'],['ciMm','muscle'],['ciSk','skm'],['ciVf','visc'],['ciWat','water'],['ciBmr','bmr']];
+function scaleVals(){const o={};SCALE_F.forEach(([id,k])=>{const v=parseFloat(($(id)||{}).value);if(!isNaN(v)&&v>0)o[k]=v});return Object.keys(o).length?o:null}
+function scaleReads(){return(Store.checks||[]).filter(c=>typeof c.bf==='number'&&c.bf>0).sort((a,b)=>a.ts-b.ts)}
+// reads text from the Apple Health shortcut (or anything like "weight=217.6 lb bodyfat=28.1%")
+function parseHealth(t){t=String(t||'').replace(/,/g,'.');const o={};
+  const num=(re)=>{const m=t.match(re);return m?{v:parseFloat(m[1]),u:(m[2]||'').toLowerCase()}:null};
+  const w=num(/weight\s*[:=]?\s*([\d.]+)\s*(kg|lbs?|pounds?)?/i);if(w&&w.v>0)o.weight={v:w.v,u:/kg/.test(w.u)?'kg':w.u?'lb':''};
+  const f=num(/(?:body\s*)?fat[^\d]{0,20}?([\d.]+)\s*(%)?/i);if(f&&f.v>0)o.bf=f.v<1?r1(f.v*100):f.v;
+  [['muscle',/muscle\s*mass[^\d]{0,5}([\d.]+)/i],['skm',/skeletal[^\d]{0,20}([\d.]+)/i],['visc',/visceral[^\d]{0,10}([\d.]+)/i],['water',/(?:body\s*)?water[^\d]{0,5}([\d.]+)/i],['bmr',/bmr[^\d]{0,5}([\d.]+)/i]].forEach(([k,re])=>{const m=t.match(re);if(m)o[k]=parseFloat(m[1])});
+  return o}
+function fillFromHealth(o){const P=prof(),hint=$('ciPasteHint');const got=[];
+  if(o.weight){let v=o.weight.v;if(o.weight.u&&o.weight.u!==P.wUnit)v=r1(o.weight.u==='kg'?v/0.45359237:v*0.45359237);$('ciBw').value=v;got.push('weight')}
+  SCALE_F.forEach(([id,k])=>{if(o[k]!=null&&!isNaN(o[k])){$(id).value=o[k];got.push(k==='bf'?'body fat':k==='skm'?'skeletal muscle':k==='visc'?'visceral fat':k==='water'?'body water':k==='bmr'?'BMR':'muscle mass')}});
+  hint.textContent=got.length?`Filled in ${got.join(', ')}. Check the numbers, then Save check-in.`:"Couldn't find a weight or body fat in what was copied. Run the shortcut first, or type the numbers in.";}
+$('ciPaste').onclick=async()=>{const hint=$('ciPasteHint');
+  try{if(!navigator.clipboard||!navigator.clipboard.readText)throw 0;fillFromHealth(parseHealth(await navigator.clipboard.readText()))}
+  catch(e){const t=prompt('Paste what the shortcut copied:');if(t)fillFromHealth(parseHealth(t));else hint.textContent='Nothing pasted.'}};
 
 /* ---- check-in ---- */
 const soreVals={};
@@ -3121,8 +3198,9 @@ function renderSoreForm(){
 $('ciSave').onclick=async()=>{
   const bw=parseFloat($('ciBw').value),wa=parseFloat($('ciWa').value),P=prof();const rec={ts:Date.now(),date:todayStr(),soreness:Object.assign({},soreVals)};
   if(!isNaN(bw)&&bw>0)rec.bodyweight=toLb(bw,P.wUnit);if(!isNaN(wa)&&wa>0)rec.waist=toIn(wa,P.hUnit);
+  const sc=scaleVals();if(sc){Object.assign(rec,sc);if(sc.muscle)rec.muscle=toLb(sc.muscle,P.wUnit)}
   const msg=$('ciMsg');$('ciSave').disabled=true;
-  try{await Store.add('check',rec);msg.textContent='Check-in saved.'+(rec.bodyweight?' Weight added to Body stats on Progress.':'');for(const k in soreVals)delete soreVals[k];$('ciBw').value='';$('ciWa').value='';renderSoreForm()}
+  try{await Store.add('check',rec);msg.textContent='Check-in saved.'+(rec.bodyweight?' Weight added to Body stats on Progress.':'');for(const k in soreVals)delete soreVals[k];$('ciBw').value='';$('ciWa').value='';SCALE_F.forEach(([id])=>$(id).value='');renderSoreForm()}
   catch(e){msg.textContent='That did not save. Try again in a moment.'}
   $('ciSave').disabled=false;msg.hidden=false;setTimeout(()=>msg.hidden=true,3000);
 };
