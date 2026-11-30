@@ -633,6 +633,12 @@ textarea{min-height:70px;resize:vertical}
 .bs-s{color:var(--muted);font-size:.86rem;flex:1 1 160px;min-width:0}
 .bsec>section,.bsec>div{padding:0 14px 14px}
 .bsec[open]>.bs-h{border-bottom:1px solid var(--line);margin-bottom:12px}
+.pfoldbar{justify-content:flex-end;margin:-4px 0 8px;gap:16px}
+.mg-row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line)}.mg-row b{font-size:.95rem}.mg-row small{grid-column:1/-1;color:var(--muted);font-size:.82rem}
+.mg-pill{font-family:var(--mono);font-size:.72rem;font-weight:700;border-radius:6px;padding:2px 8px;align-self:start}.mg-up{background:var(--good-soft);color:var(--good)}.mg-hold{background:var(--line);color:var(--ink)}.mg-down{background:var(--warn-soft);color:var(--warn)}.mg-na{background:transparent;color:var(--muted);border:1px dashed var(--line)}
+.mg-verdict{font-size:1.02rem;margin:0 0 6px}.mg-due{border-left:3px solid var(--accent);padding:6px 10px;margin:10px 0;background:var(--accent-soft)}
+.meastbl table{width:100%;border-collapse:collapse;font-size:.88rem}.meastbl td,.meastbl th{padding:5px 6px 5px 0;text-align:left;border-bottom:1px solid var(--line)}.meastbl th{font-family:var(--mono);font-size:.7rem;color:var(--muted);text-transform:uppercase}
+.meastbl .up{color:var(--good);font-weight:700}
 .need{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:8px 12px;margin:8px 0}.need ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:6px}.need li{display:grid;gap:2px}.need li b{display:flex;align-items:center;gap:6px}.need-r{font-size:.9rem;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}.need-l{color:var(--muted)}
 .wkind{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-bottom:4px}
 .wkind b{font-family:var(--mono);font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;border-radius:999px;padding:3px 9px;background:var(--accent-soft);color:var(--accent)}
@@ -872,36 +878,35 @@ html.guiding,html.guiding body{overflow:hidden}
   </div>
 
   <div class="view" id="v-progress" hidden>
-    <section aria-labelledby="pr-h">
-      <h2 id="pr-h">Progress</h2>
+    <h2 id="pr-h">Progress</h2>
+    <div class="go pfoldbar"><button class="link" type="button" id="psOpenAll">Open all</button><button class="link" type="button" id="psCloseAll">Close all</button></div>
+    <details class="bsec psec" id="ps-goal"><summary class="bs-h"><span class="bs-t">Goal and totals</span><span class="bs-s" id="psS-goal"></span></summary><section aria-label="Goal and totals">
       <div id="goalBox"></div>
       <div class="stats" id="stats"></div>
-    </section>
-    <section aria-labelledby="ach-h">
-      <h3 id="ach-h">Achievements</h3>
-      <p class="note" id="achSum"></p>
-      <div id="achRecent"></div>
-      <div id="ach" class="ach"></div>
-    </section>
-    <section aria-labelledby="rec-h">
-      <h3 id="rec-h">Personal records</h3>
-      <div id="records"></div>
-    </section>
-    <section aria-labelledby="wk-h">
-      <h3 id="wk-h">Minutes trained, last 8 weeks</h3>
-      <div class="chartbox" id="weekChart"></div>
-    </section>
-    <section aria-labelledby="st-h">
-      <h3 id="st-h">Weight progression by move</h3>
-      <div class="tbl" id="liftTable"></div>
-    </section>
-    <section aria-labelledby="bw-h" id="bwSec">
-      <h3 id="bw-h">Body stats</h3>
+    </section></details>
+    <details class="bsec psec" id="ps-body" data-was="bwSec"><summary class="bs-h"><span class="bs-t" id="bw-h">Body stats</span><span class="bs-s" id="psS-body"></span></summary><section aria-label="Body stats">
       <div id="bodyBox"></div>
       <div class="chartbox" id="bwChart"></div>
       <div class="chartbox" id="bcChart"></div>
       <div id="bwList"></div>
-    </section>
+    </section></details>
+    <details class="bsec psec" id="ps-musc"><summary class="bs-h"><span class="bs-t">Muscle growth</span><span class="bs-s" id="psS-musc"></span></summary><section aria-label="Muscle growth">
+      <div id="muscGrow"></div>
+    </section></details>
+    <details class="bsec psec" id="ps-lifts"><summary class="bs-h"><span class="bs-t" id="st-h">Weight progression by move</span><span class="bs-s" id="psS-lifts"></span></summary><section aria-label="Weight progression by move">
+      <div class="tbl" id="liftTable"></div>
+    </section></details>
+    <details class="bsec psec" id="ps-week"><summary class="bs-h"><span class="bs-t" id="wk-h">Minutes trained, last 8 weeks</span><span class="bs-s" id="psS-week"></span></summary><section aria-label="Minutes trained, last 8 weeks">
+      <div class="chartbox" id="weekChart"></div>
+    </section></details>
+    <details class="bsec psec" id="ps-ach"><summary class="bs-h"><span class="bs-t" id="ach-h">Achievements</span><span class="bs-s" id="psS-ach"></span></summary><section aria-label="Achievements">
+      <p class="note" id="achSum"></p>
+      <div id="achRecent"></div>
+      <div id="ach" class="ach"></div>
+    </section></details>
+    <details class="bsec psec" id="ps-rec"><summary class="bs-h"><span class="bs-t" id="rec-h">Personal records</span><span class="bs-s" id="psS-rec"></span></summary><section aria-label="Personal records">
+      <div id="records"></div>
+    </section></details>
   </div>
 
   <div class="view" id="v-recovery" hidden>
@@ -927,6 +932,16 @@ html.guiding,html.guiding body{overflow:hidden}
         </div>
         <div class="go"><button class="btn ghost small" type="button" id="ciPaste">Paste from Health</button></div>
         <p class="hint" id="ciPasteHint">Type the numbers from your scale's report, or run your Apple Health shortcut and tap Paste from Health (setup is in Your profile at the bottom of the page). Leave any you don't have blank.</p>
+      </details>
+      <details class="scalebox" id="ciMeas"><summary>Measurements (once a month) <span class="hint" id="ciMeasDue"></span></summary>
+        <p class="hint">Measure before training, same time of day, tape snug but not pressing in. Arm: around the biggest part, flexed. Chest: under the armpits at nipple line. Shoulders: around the widest point, arms relaxed. Thigh: midway between hip and knee. Calf: widest point. Use the same side every time (waist goes in the field above).</p>
+        <div class="row2 scalegrid">
+          <label class="field"><span class="mUnit" data-l="Arm, flexed">Arm, flexed (in)</span><input type="number" id="mArm" min="5" max="40" step="0.1" inputmode="decimal"></label>
+          <label class="field"><span class="mUnit" data-l="Chest">Chest (in)</span><input type="number" id="mChest" min="20" max="80" step="0.1" inputmode="decimal"></label>
+          <label class="field"><span class="mUnit" data-l="Shoulders">Shoulders (in)</span><input type="number" id="mShoul" min="20" max="90" step="0.1" inputmode="decimal"></label>
+          <label class="field"><span class="mUnit" data-l="Thigh">Thigh (in)</span><input type="number" id="mThigh" min="10" max="50" step="0.1" inputmode="decimal"></label>
+          <label class="field"><span class="mUnit" data-l="Calf">Calf (in)</span><input type="number" id="mCalf" min="8" max="35" step="0.1" inputmode="decimal"></label>
+        </div>
       </details>
       <p class="hint" id="ciBwHint">Weigh in at the same time of day (first thing in the morning is steadiest). Each weigh-in adds to Body stats on the Progress tab.</p>
       <div class="go"><button class="btn" id="ciSave">Save check-in</button></div>
@@ -3063,7 +3078,7 @@ function hFmt(P){if(!P.hIn)return'';if(P.hUnit==='cm')return Math.round(P.hIn*2.
 function weighIns(){return(Store.checks||[]).filter(c=>typeof c.bodyweight==='number'&&c.bodyweight>0).sort((a,b)=>a.ts-b.ts)}
 function bmiOf(lb,hIn){return hIn?703*lb/(hIn*hIn):null}
 function bmiCat(b){return BMI_CAT.find(c=>b<c[0])}
-function ciUnits(){const P=prof();const l=$('ciBwL'),w=$('ciWaL');if(l)l.textContent=`Bodyweight (optional, ${P.wUnit})`;if(w)w.textContent=`Waist (optional, ${P.hUnit==='cm'?'cm':'in'})`;const m=$('ciMmL');if(m)m.textContent=`Muscle mass (${P.wUnit})`}
+function ciUnits(){const P=prof();const l=$('ciBwL'),w=$('ciWaL');if(l)l.textContent=`Bodyweight (optional, ${P.wUnit})`;if(w)w.textContent=`Waist (optional, ${P.hUnit==='cm'?'cm':'in'})`;const m=$('ciMmL');if(m)m.textContent=`Muscle mass (${P.wUnit})`;try{measUnits()}catch(e){}}
 function renderProfile(){
   const el=$('profForm');if(!el)return;const P=prof();
   const sg=(id,opts,cur)=>`<div class="seg" id="${id}">${opts.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${cur===v}">${l}</button>`).join('')}</div>`;
@@ -3167,7 +3182,7 @@ function renderBody(W,H){
   $('bwList').querySelectorAll('[data-bwdel]').forEach(b=>b.onclick=async()=>{if(!armTap(b,'Tap again to remove'))return;
     const c=Store.checks.find(x=>x.id===b.dataset.bwdel);if(!c)return;
     // a weigh-in only record goes; a check-in with soreness keeps its soreness and loses just the weight
-    const sore=c.soreness&&Object.values(c.soreness).some(v=>v>0);
+    const sore=(c.soreness&&Object.values(c.soreness).some(v=>v>0))||!!c.meas;
     if(!sore)await Store.remove('check',c.id);else{['bodyweight','waist'].concat(SCALE_F.map(x=>x[1])).forEach(k=>delete c[k]);Store.saveLocal();renderTrack()}});
 }
 
@@ -3190,6 +3205,84 @@ $('ciPaste').onclick=async()=>{const hint=$('ciPasteHint');
   try{if(!navigator.clipboard||!navigator.clipboard.readText)throw 0;fillFromHealth(parseHealth(await navigator.clipboard.readText()))}
   catch(e){const t=prompt('Paste what the shortcut copied:');if(t)fillFromHealth(parseHealth(t));else hint.textContent='Nothing pasted.'}};
 
+/* ---- measurements and muscle growth ----
+   A check-in can carry meas:{arm,chest,shoul,thigh,calf} in inches (entered in the profile's height unit).
+   renderMuscle() fills Progress › Muscle growth from three signals: smoothed lean mass from scale readings,
+   tape measurements, and working weights against bodyweight. It calls growth only when two signals agree. */
+const MEAS=[['mArm','arm','Arm (flexed)'],['mChest','chest','Chest'],['mShoul','shoul','Shoulders'],['mThigh','thigh','Thigh'],['mCalf','calf','Calf']];
+const MEAS_DUE=28;
+function measVals(){const P=prof(),o={};MEAS.forEach(([id,k])=>{const v=parseFloat(($(id)||{}).value);if(!isNaN(v)&&v>0)o[k]=toIn(v,P.hUnit)});return Object.keys(o).length?o:null}
+function measReads(){return(Store.checks||[]).filter(c=>c.meas&&Object.keys(c.meas).length).sort((a,b)=>a.ts-b.ts)}
+function measDueDays(){const m=measReads();if(!m.length)return null;return Math.floor((Date.now()-m[m.length-1].ts)/DAY)}
+function measUnits(){const P=prof(),u=P.hUnit==='cm'?'cm':'in';document.querySelectorAll('.mUnit').forEach(e=>e.textContent=`${e.dataset.l} (${u})`);
+  const d=$('ciMeasDue'),box=$('ciMeas');if(!d||!Store.loaded)return;const n=measDueDays();
+  d.textContent=n==null?'· first one':n>=MEAS_DUE?`· due (last ${n} days ago)`:`· next in ${MEAS_DUE-n} day${MEAS_DUE-n===1?'':'s'}`;if(n==null||n>=MEAS_DUE)box.open=true}
+const avgOf=a=>a.reduce((x,y)=>x+y,0)/a.length;
+function muscleSignals(){
+  const P=prof(),out={};
+  // 1. lean mass from the scale, averaged over three readings at each end so one watery morning can't swing it
+  const sr=scaleReads().filter(c=>c.bodyweight);
+  if(sr.length>=2&&sr[sr.length-1].ts-sr[0].ts>=14*DAY){const lean=c=>c.bodyweight*(1-c.bf/100),n=Math.min(3,Math.floor(sr.length/2))||1;
+    const a=avgOf(sr.slice(0,n).map(lean)),b=avgOf(sr.slice(-n).map(lean)),d=b-a;
+    const mm=sr.filter(c=>c.muscle),nm=Math.min(3,Math.floor(mm.length/2))||1;const md=mm.length>=2?avgOf(mm.slice(-nm).map(c=>c.muscle))-avgOf(mm.slice(0,nm).map(c=>c.muscle)):null;
+    const dr=Math.round(d*10)/10;out.lean={st:dr>=0.5?'up':dr<=-1?'down':'hold',d,md,from:sr[0].ts,n:sr.length,smooth:n>1}}
+  else out.lean={st:'na',why:sr.length<2?'Needs two scale readings with body fat, two weeks apart.':'Needs scale readings at least two weeks apart.'};
+  // 2. tape: average change across the limb and chest sites measured at least twice
+  const mr=measReads(),sites=[];
+  MEAS.forEach(([,k,l])=>{const v=mr.filter(c=>c.meas[k]);if(v.length>=2)sites.push({k,l,a:v[0].meas[k],b:v[v.length-1].meas[k],from:v[0].ts})});
+  const wv=(Store.checks||[]).filter(c=>typeof c.waist==='number').sort((a,b)=>a.ts-b.ts);
+  const waist=wv.length>=2?{a:wv[0].waist,b:wv[wv.length-1].waist}:null;
+  if(sites.length){const d=avgOf(sites.map(x=>x.b-x.a)),dr=Math.round(d*100)/100;out.tape={st:dr>=0.25?'up':dr<=-0.25?'down':'hold',d,sites,waist}}
+  else out.tape={st:'na',why:mr.length?'Needs a second month of measurements.':'Needs your first measurements (Recovery check-in).',waist};
+  // 3. strength: each move's latest working weight vs its first, over at least two weeks
+  const by={};(Store.logs||[]).forEach(l=>(l.moves||[]).forEach(m=>{if(m.wt==null||isNaN(m.wt))return;const k=m.name+'|'+m.eq,kg=mKg(m);if(!kg)return;(by[k]=by[k]||[]).push({ts:l.ts,kg})}));
+  let up=0,dn=0,same=0;const pct=[];let from=Infinity;
+  Object.values(by).forEach(a=>{a.sort((x,y)=>x.ts-y.ts);const f=a[0],L=a[a.length-1];if(a.length<2||L.ts-f.ts<14*DAY)return;from=Math.min(from,f.ts);
+    if(L.kg>f.kg+0.05){up++;pct.push((L.kg/f.kg-1)*100)}else if(L.kg<f.kg-0.05){dn++;pct.push((L.kg/f.kg-1)*100)}else same++});
+  const tot=up+dn+same;
+  if(tot){const ws=weighIns().filter(c=>c.ts>=from-7*DAY),bw=ws.length>=2?ws[ws.length-1].bodyweight-ws[0].bodyweight:null;
+    out.str={st:up>dn&&up>=Math.max(1,tot*0.25)?'up':dn>up?'down':'hold',up,dn,same,tot,avg:pct.length?avgOf(pct):0,bw,from}}
+  else out.str={st:'na',why:'Needs the same move logged with a weight at least two weeks apart.'};
+  return out}
+function muscleVerdict(sg){const n={lean:'lean mass',tape:'measurements',str:'strength'},ks=Object.keys(n);
+  const ups=ks.filter(k=>sg[k].st==='up'),dns=ks.filter(k=>sg[k].st==='down'),have=ks.filter(k=>sg[k].st!=='na');
+  const list=a=>a.map(k=>n[k]).join(a.length>2?', ':' and ').replace(/, ([^,]*)$/,' and $1');
+  if(have.length<2)return{t:'Not enough data yet',s:'Two of the three signals are needed before calling it. '+(have.length?`So far: ${list(have)}.`:'Start with a scale reading and your first measurements.'),c:'na'};
+  if(ups.length>=2)return{t:'Building muscle',s:`${list(ups).replace(/^./,c=>c.toUpperCase())} ${ups.length>2?'all':'both'} point up.`,c:'up'};
+  if(dns.length>=2)return{t:'Losing some muscle',s:`${list(dns).replace(/^./,c=>c.toUpperCase())} are down. If you're cutting, slow the rate of loss, keep protein up and keep the weights heavy; also check sleep and recovery.`,c:'down'};
+  if(ups.length===1)return{t:'Possibly building',s:`Only ${n[ups[0]]} is up so far. Give it a few more weeks for a second signal to agree.`,c:'hold'};
+  return{t:'Holding steady',s:dns.length?`${n[dns[0]].replace(/^./,c=>c.toUpperCase())} dipped, but the other signals hold. One signal alone is often noise.`:'Muscle is holding. While losing fat that is the goal; to build, add weight or reps over time.',c:'hold'}}
+function renderMuscle(){
+  const box=$('muscGrow');if(!box)return;const P=prof(),sg=muscleSignals(),v=muscleVerdict(sg),u=P.hUnit==='cm'?'cm':'in',L=x=>fromIn(x,P.hUnit);
+  const pill={up:'Up',down:'Down',hold:'Holding',na:'Not yet'},sgn=x=>(x>0?'+':'')+x;
+  const row=(t,st,val,note)=>`<div class="mg-row"><b>${t}${val?': '+val:''}</b><span class="mg-pill mg-${st}">${pill[st]}</span><small>${note}</small></div>`;
+  let h=`<p class="mg-verdict"><span class="mg-pill mg-${v.c}">${esc(v.t)}</span></p><p class="note">${esc(v.s)}</p>`;
+  const nd=measDueDays();
+  if(nd==null||nd>=MEAS_DUE)h+=`<p class="mg-due">${nd==null?'Take your first measurements':'Measurements are due'} (arm, chest, shoulders, thigh, calf). <button class="link" type="button" id="mgMeas">Open the check-in</button></p>`;
+  const l=sg.lean;h+=row('Lean mass (scale)',l.st,l.st==='na'?'':`${sgn(r1(fromLb(l.d,P.wUnit)))} ${P.wUnit}`,l.st==='na'?l.why:`Since ${fmtDate(l.from)}, ${l.smooth?'average of first vs last readings':'first vs last reading'} (${l.n} readings).${l.md!=null?` Scale muscle mass ${sgn(r1(fromLb(l.md,P.wUnit)))} ${P.wUnit}.`:''} Water and food move this a pound or two day to day.`);
+  const t=sg.tape;h+=row('Measurements',t.st,t.st==='na'?'':`${sgn(r1(L(t.d)))} ${u} average`,t.st==='na'?t.why:`Across ${t.sites.length} site${t.sites.length>1?'s':''} since ${fmtDate(Math.min(...t.sites.map(x=>x.from)))}.${t.waist?` Waist ${sgn(r1(L(t.waist.b-t.waist.a)))} ${u}: ${t.waist.b<=t.waist.a+0.1&&t.d>0?'limbs up while the waist held or shrank is a strong muscle sign.':t.waist.b>t.waist.a+0.25?'some of the gain may be fat.':'steady.'}`:''}`);
+  const s=sg.str;h+=row('Strength',s.st,s.st==='na'?'':`${s.up} of ${s.tot} moves heavier`,s.st==='na'?s.why:`${s.dn?s.dn+' lighter, ':''}${s.same} the same; average change ${sgn(Math.round(s.avg))}% on the moves that changed.${s.bw!=null?` Bodyweight ${sgn(r1(fromLb(s.bw,P.wUnit)))} ${P.wUnit} over the same time${s.bw<0&&s.up>=s.dn?', so strength is holding or rising while you lose weight':''}.`:''}`);
+  const mr=measReads();if(t.sites&&t.sites.length||mr.length){const rows=MEAS.map(([,k,lab])=>{const vv=mr.filter(c=>c.meas[k]);if(!vv.length)return'';const a=vv[0].meas[k],b=vv[vv.length-1].meas[k],d=b-a;
+      return `<tr><td>${lab}</td><td>${r1(L(a))}</td><td>${r1(L(b))}</td><td class="${d>=0.1?'up':''}">${vv.length>1?sgn(r1(L(d))):'–'}</td></tr>`}).join('');
+    h+=`<div class="meastbl"><table><thead><tr><th>Site (${u})</th><th>First</th><th>Latest</th><th>Change</th></tr></thead><tbody>${rows}</tbody></table></div>`}
+  h+=`<p class="note">No home method measures muscle directly. Tape, scale and strength each have their own noise, so the app only calls growth when two agree. Real gains are slow, often well under two pounds a month and slower with years of training.</p>`;
+  box.innerHTML=h;const b=$('mgMeas');if(b)b.onclick=()=>{go('recovery');const d=$('ciMeas');if(d){d.open=true;setTimeout(()=>{try{d.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}},60)}};
+  measUnits();return v}
+/* Progress cards: each is a details.psec; S.progFold remembers open/closed; only Goal and totals starts open */
+function progFoldInit(){document.querySelectorAll('details.psec').forEach(d=>{const k=d.id;const f=(S.progFold||{})[k];d.open=f==null?k==='ps-goal':f;
+  d.addEventListener('toggle',()=>{S.progFold=Object.assign({},S.progFold,{[k]:d.open});save()})});
+  const all=o=>{document.querySelectorAll('details.psec').forEach(d=>d.open=o)};$('psOpenAll').onclick=()=>all(true);$('psCloseAll').onclick=()=>all(false)}
+function progLabels(mv){const set=(k,t)=>{const e=$('psS-'+k);if(e)e.textContent=t||''};const P=prof();
+  const lg=Store.logs||[],wk=Date.now()-7*DAY;
+  set('goal',lg.length?`${lg.length} workout${lg.length>1?'s':''} logged · ${lg.filter(l=>l.ts>=wk).length} in the last 7 days`:'Nothing logged yet');
+  const ws=weighIns(),lw=ws[ws.length-1],sr=scaleReads(),sc=sr[sr.length-1];
+  set('body',lw?`${wFmt(lw.bodyweight,P)}${P.hIn?' · BMI '+r1(bmiOf(lw.bodyweight,P.hIn)):''}${sc?' · '+r1(sc.bf)+'% fat':''} · ${fmtDate(lw.ts)}`:'Add your profile and a weigh-in');
+  set('musc',mv?mv.t:'');
+  const nm=new Set();lg.forEach(l=>(l.moves||[]).forEach(m=>{if(m.wt!=null&&!isNaN(m.wt))nm.add(m.name+'|'+m.eq)}));set('lifts',nm.size?`${nm.size} move${nm.size>1?'s':''} tracked`:'Log a built workout to start');
+  const mins=lg.filter(l=>l.ts>=wk).reduce((a,l)=>a+(+l.minutes||0),0);set('week',`${mins} min in the last 7 days`);
+  set('ach',`${Object.keys((Store.state&&Store.state.ach)||{}).length} of ${ACH.length} earned`);
+  set('rec',lg.length?'Longest session, biggest week, weight records':'')}
+
 /* ---- check-in ---- */
 const soreVals={};
 function renderSoreForm(){
@@ -3199,9 +3292,10 @@ function renderSoreForm(){
 $('ciSave').onclick=async()=>{
   const bw=parseFloat($('ciBw').value),wa=parseFloat($('ciWa').value),P=prof();const rec={ts:Date.now(),date:todayStr(),soreness:Object.assign({},soreVals)};
   if(!isNaN(bw)&&bw>0)rec.bodyweight=toLb(bw,P.wUnit);if(!isNaN(wa)&&wa>0)rec.waist=toIn(wa,P.hUnit);
+  const ms=measVals();if(ms)rec.meas=ms;
   const sc=scaleVals();if(sc){Object.assign(rec,sc);if(sc.muscle)rec.muscle=toLb(sc.muscle,P.wUnit)}
   const msg=$('ciMsg');$('ciSave').disabled=true;
-  try{await Store.add('check',rec);msg.textContent='Check-in saved.'+(rec.bodyweight?' Weight added to Body stats on Progress.':'');for(const k in soreVals)delete soreVals[k];$('ciBw').value='';$('ciWa').value='';SCALE_F.forEach(([id])=>$(id).value='');renderSoreForm()}
+  try{await Store.add('check',rec);msg.textContent='Check-in saved.'+(rec.bodyweight?' Weight added to Body stats on Progress.':'')+(rec.meas?' Measurements added to Muscle growth.':'');for(const k in soreVals)delete soreVals[k];$('ciBw').value='';$('ciWa').value='';SCALE_F.concat(MEAS).forEach(([id])=>$(id).value='');if(rec.meas)$('ciMeas').open=false;renderSoreForm()}
   catch(e){msg.textContent='That did not save. Try again in a moment.'}
   $('ciSave').disabled=false;msg.hidden=false;setTimeout(()=>msg.hidden=true,3000);
 };
@@ -3450,7 +3544,7 @@ function showToast(){
   const a=achQueue.shift();
   el.innerHTML=`${badgeSVG(a,true)}<div><div class="eyebrow">Achievement earned · ${TIERS[a.tier]}</div><b>${esc(a.t)}</b><small>${esc(a.d)}</small></div><button class="link" type="button" aria-label="Close">✕</button>`;
   el.hidden=false;requestAnimationFrame(()=>el.classList.add('on'));
-  el.onclick=e=>{if(e.target.closest('button')){hideToast();return}hideToast();go('progress');setTimeout(()=>{const s=$('ach-h');if(s)s.scrollIntoView({block:'start'})},50)};
+  el.onclick=e=>{if(e.target.closest('button')){hideToast();return}hideToast();go('progress');setTimeout(()=>{const d=$('ps-ach');if(d)d.open=true;const s=$('ach-h');if(s)s.scrollIntoView({block:'start'})},50)};
   toastT=setTimeout(hideToast,6000);
 }
 function hideToast(){const el=$('toast');clearTimeout(toastT);el.classList.remove('on');setTimeout(()=>{el.hidden=true;toastT=null;showToast()},250)}
@@ -3665,6 +3759,7 @@ function renderTrack(){
     :'<p class="empty">Weights show up here once you log a built workout. When a move moves up a weight, it gets a ▲.</p>';
   // body stats
   try{renderBody(W,H)}catch(e){console.error(e)}
+  {let mv=null;try{mv=renderMuscle()}catch(e){console.error(e)}try{progLabels(mv)}catch(e){console.error(e)}}
   // recovery
   const rs=recoveryState();
   $('musc').innerHTML=Object.entries(GROUPS).map(([g,l])=>{const r=rs[g],[lab,cls]=LVL[r.lvl];
@@ -3986,7 +4081,7 @@ $('suDel').onclick=()=>{const b=$('suDel');if(S.setups.length<2)return;
   S.setups=S.setups.filter(x=>x.id!==S.active);S.active=S.setups[0].id;linkSetups();save();b.classList.remove('armed');b.textContent='Delete this setup';renderRack()};
 $('todayReset').onclick=()=>{S.today=null;save();renderSetupBar();renderPick()};
 {let setup=false;try{setup=localStorage.getItem('ironflow-setup')==='1'}catch(e){}$('gearBox').open=!setup&&!fromStore}
-applyLook();renderRack();renderSettings();renderLib();renderSoreForm();renderLook();paintViewArt();renderProfile();ciUnits();
+applyLook();renderRack();renderSettings();renderLib();renderSoreForm();renderLook();paintViewArt();renderProfile();ciUnits();progFoldInit();
 Store.loadLocal();
 try{recoverFromLogs()}catch(e){}
 try{renderSettings();renderPrograms()}catch(e){}
