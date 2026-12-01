@@ -1005,7 +1005,8 @@ html.guiding,html.guiding body{overflow:hidden}
         <li>Add <b>Get Dictionary from Input</b>. Tap <b>Input</b> and choose <b>Shortcut Input</b>. If it asks what the shortcut receives, choose <b>Text</b>.</li>
         <li>Add <b>Get Dictionary Value</b>: Get <b>Value</b> for key <code>minutes</code> in <b>Dictionary</b>.</li>
         <li>Add a second <b>Get Dictionary Value</b> with key <code>kcal</code>, and a third with key <code>start</code>. On each one, tap the last field and choose <b>Select Variable</b>, then tap the <b>Dictionary</b> from step 2. (Shortcuts fills that field with the step just before it, which is a number, and the shortcut stops with "couldn't convert from Number to Dictionary".)</li>
-        <li>Add <b>Log Workout</b>. Set the type to <b>Functional Strength Training</b>. For each of the other fields, tap it, choose <b>Select Variable</b>, and tap the result of the matching step: <b>Start Date</b> = the <code>start</code> value, <b>Duration</b> = the <code>minutes</code> value (set the unit to <b>min</b>), <b>Calories</b> = the <code>kcal</code> value. Leave Distance empty.</li>
+        <li>Right after the <code>start</code> step, add <b>Get Dates from Input</b> (it should use the <code>start</code> value; if not, tap Input, choose <b>Select Variable</b> and tap it). This turns the text into a date; without it the shortcut stops with "couldn't convert from Text to Date".</li>
+        <li>Add <b>Log Workout</b>. Set the type to <b>Functional Strength Training</b>. For each of the other fields, tap it, choose <b>Select Variable</b>, and tap the result of the matching step: <b>Start Date</b> = the <b>Dates</b> from Get Dates from Input, <b>Duration</b> = the <code>minutes</code> value (set the unit to <b>min</b>), <b>Calories</b> = the <code>kcal</code> value. Leave Distance empty.</li>
         <li>Tap <b>Done</b>, come back here and tap <b>It's set up</b> below.</li>
       </ol>
       <p class="note">Then, when you log a workout, tap <b>Save + send to Health</b>. The Shortcuts app opens for a moment and logs it; tap <b>◀ Arc &amp; Iron</b> at the top left to come back. The first time, your iPhone asks to let the shortcut write workouts to Health: tap Allow. Missed one? Every workout in your history has a <b>Send to Health</b> link.</p>
@@ -3094,8 +3095,9 @@ function hkOn(){return isIOS()||!!S.hkReady}
 function hkKcal(l){const ws=weighIns(),kg=ws.length?ws[ws.length-1].bodyweight*0.4536:80,r=l.rpe||6,
   met=r<=3?3:r<=5?4.5:r<=7?6:r<=8?7:8;return Math.max(1,Math.round((met-1)*3.5*kg/200*l.minutes))}
 function hkStart(l){const d=new Date(l.ts),noon=d.getHours()===12&&d.getMinutes()===0&&d.getSeconds()===0&&d.getMilliseconds()===0;
-  const st=new Date(noon?l.ts:l.ts-l.minutes*60000),p=n=>String(n).padStart(2,'0');
-  return `${st.getFullYear()}-${p(st.getMonth()+1)}-${p(st.getDate())} ${p(st.getHours())}:${p(st.getMinutes())}`}
+  const st=new Date(noon?l.ts:l.ts-l.minutes*60000),h=st.getHours(),M=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  // plain English so Shortcuts' Get Dates from Input reads it on any iPhone
+  return `${M[st.getMonth()]} ${st.getDate()}, ${st.getFullYear()} at ${h%12||12}:${String(st.getMinutes()).padStart(2,'0')} ${h<12?'AM':'PM'}`}
 function hkURL(l){return 'shortcuts://run-shortcut?name='+encodeURIComponent(HK_NAME)+'&input=text&text='+encodeURIComponent(JSON.stringify({start:hkStart(l),minutes:l.minutes,kcal:hkKcal(l),title:l.title||'Arc & Iron'}))}
 function sendHK(l){try{location.href=hkURL(l)}catch(e){}}
 function openHkGuide(){const pb=$('profBox'),g=$('hkWo');if(pb)pb.open=true;if(g){g.open=true;try{g.scrollIntoView({block:'start'})}catch(e){}}}
