@@ -443,6 +443,7 @@ details.cfold[open]>.cf-h{border-bottom:1px solid var(--line);margin-bottom:10px
 .goal-row b{color:var(--ink);font-variant-numeric:tabular-nums}
 .goal-ed{display:grid;gap:12px;border-top:1px solid var(--line);padding-top:12px}
 .goal-ed label{display:grid;gap:6px;font-size:.85rem;font-weight:700}
+.adjbox{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;background:var(--surface)}.adjbox>summary{cursor:pointer;display:grid;gap:2px}.adjbox>summary .hint{font-size:.82rem}.adjbody{display:grid;gap:12px;margin-top:10px}.adjrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.adjbox .stepper output{min-width:72px;text-align:center;font-weight:700}.adjbox .pickeq button[aria-pressed="false"]{opacity:.55}
 .stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface);justify-self:start}
 .stepper button{font:inherit;font-weight:700;font-size:1.2rem;width:46px;height:44px;border:0;background:transparent;color:var(--ink);cursor:pointer}
 .stepper button:disabled{opacity:.35;cursor:default}
@@ -1266,7 +1267,7 @@ function todayTweak(){const t=S.today;return t&&t.date===new Date().toLocaleDate
 function tweakActive(){const t=todayTweak();return !!t&&((t.off||[]).length>0||Object.values(t.offW||{}).some(a=>a.length))}
 // equipment the generator should use: today's selection for single workouts, the whole setup for weekly plans
 function effEq(k){
-  const st=S.eq[k];const t=S.mode==='week'?null:todayTweak();
+  const st=S.eq[k];const t=S.mode==='week'||NO_TODAY?null:todayTweak();
   if(!t)return st;
   const off=(t.off||[]).includes(k),ow=(t.offW||{})[k]||[];
   return {on:st.on&&!off,w:st.w.filter(w=>!ow.includes(w)),pair:st.pair,unit:st.unit};
@@ -1945,13 +1946,56 @@ function needHTML(w){const l=needList(w);if(!l.length)return '';
 function workoutHTML(w,wi,heading){const K=wKind(w);
   return `<div class="sheet"><div class="sheet-head"><div><div class="wkind wk-${K.k}"><b>${K.t}</b><span>${esc(K.name)}${K.when?' · '+esc(K.when):''}</span></div><h2>${GOALS[w.type]} · ${w.minutes} min</h2></div>
     <div class="tags"><span class="tag">${esc(activeSetup().name)}</span><span class="tag">${LEVELS[S.level-1]}</span>${w.eqs.map(k=>`<span class="tag tag-eq eq-${k}">${EQ_ICON[k]}${EQ[k].name}</span>`).join('')}</div></div>
-    ${needHTML(w)}
+    ${adjustHTML(w,wi)}${needHTML(w)}
     <button class="btn startbtn" data-start="${wi}">▶ Start workout</button>
     ${coachHTML(w,wi)}${progOn()&&!(w.opts&&w.opts.noProg)?gearHTML(w,wi):''}${aroundNote(w)}${avoidedNote(w)}${recoveryTip(w)}
     <div class="foldbar"><button class="link" data-foldall="0" type="button">Collapse all</button><button class="link" data-foldall="1" type="button">Expand all</button></div>
     ${skippedHTML(w,wi,'warm')}${w.blocks.map((b,bi)=>blockHTML(b,bi,wi)).join('')}${skippedHTML(w,wi,'cool')}
     <div class="go"><button class="btn" id="logThis">Log this workout</button><button class="btn ghost" id="reroll">Build a different ${S.mode==='week'&&!current.single?'version of this day':'workout'}</button></div></div>`;
 }
+/* ---- adjust one plan or program session ----
+   A plan day or program session can be changed on its own (time, setup, implements, and for plan days the focus)
+   without rebuilding the plan. The rebuilt workout carries tweak:{base,min,eqs,type}; base is the untouched
+   version, so "Back to the plan's version" restores it exactly and later plan weeks refresh from base, not the tweak. */
+let NO_TODAY=false,ADJ=null;
+function sesKey(w){return w.weekRef?'p:'+w.weekRef.id+':'+(w.weekRef.wk||1)+':'+w.weekRef.day:w.program?'g:'+w.program.id+':'+w.program.key:null}
+function adjAvail(){NO_TODAY=true;try{return activeEq()}finally{NO_TODAY=false}}
+function adjInit(w){const k=sesKey(w);if(!ADJ||ADJ.key!==k||ADJ.wid!==w.id)ADJ={key:k,wid:w.id,min:w.minutes,eqs:w.eqs.slice(),type:w.type,setup:S.active};return ADJ}
+function adjustHTML(w,wi){if(!sesKey(w)||w.practice)return'';const A=adjInit(w),av=adjAvail(),plan=!!w.weekRef,src=plan?'plan':'program';
+  const T=w.tweak,base=T&&T.base;
+  const lab=T?`Changed from the ${src}: ${[base.minutes!==w.minutes&&`${w.minutes} min (was ${base.minutes})`,base.eqs.join()!==w.eqs.join()&&eqLabel(w.eqs),base.type!==w.type&&GOALS[w.type]].filter(Boolean).join(' · ')||'rebuilt'}`:`As the ${src} set it. Change time or equipment for just this session.`;
+  const seg=(k,opts,cur)=>`<div class="seg">${opts.map(([v,l])=>`<button type="button" data-adj="${k}:${v}" aria-pressed="${cur===v}">${l}</button>`).join('')}</div>`;
+  const eqs=av.length?av:[];
+  return `<details class="adjbox"${A.open?' open':''} data-adjbox="${wi}"><summary><b>Adjust this session</b><span class="hint">${esc(lab)}</span></summary><div class="adjbody">
+    <div class="field"><span>Time</span><div class="adjrow"><div class="stepper"><button type="button" data-adj="min:-5" aria-label="5 minutes less">−</button><output>${A.min} min</output><button type="button" data-adj="min:5" aria-label="5 minutes more">+</button></div>${A.min!==w.minutes?`<span class="hint">now ${w.minutes} min</span>`:''}</div></div>
+    ${S.setups.length>1?`<div class="field"><span>Where you're training</span>${seg('setup',S.setups.map(s=>[s.id,esc(s.name)]),A.setup)}<span class="hint">Switches your active setup too, so weights come from that rack.</span></div>`:''}
+    <div class="field"><span>Equipment for this session</span><div class="pickeq">${(A.setup===S.active?eqs:Object.keys(EQ).filter(k=>{const st=(S.setups.find(s=>s.id===A.setup)||{}).eq;return st&&st[k]&&st[k].on&&st[k].w.length})).map(k=>`<button type="button" class="tag tag-eq eq-${k}" data-adj="eq:${k}" aria-pressed="${A.eqs.includes(k)}">${EQ_ICON[k]}${EQ[k].name}</button>`).join('')}</div></div>
+    ${plan?`<div class="field"><span>Focus</span>${seg('type',Object.entries(GOALS),A.type)}</div>`:''}
+    <p class="msg" data-adjmsg hidden></p>
+    <div class="go"><button class="btn small" type="button" data-adj="apply:${wi}">Update this session</button>${T?`<button class="link" type="button" data-adj="reset:${wi}">Back to the ${src}'s version</button>`:''}</div>
+    <p class="hint">Only this ${plan?'day':'session'} changes; the rest of the ${src} stays as it is.${plan?'':' It still counts as this program session when you log it.'}${w.opts&&w.opts.light?' This is a lighter week, so the lighter loads stay.':''}</p>
+  </div></details>`}
+function adjCarry(nw,w){['day','weekRef','program','label'].forEach(k=>{if(w[k]!=null)nw[k]=w[k]});return nw}
+function adjStore(nw,wi){if(current.single){current.single=nw;keepBuilt()}else{current.week[wi]=nw;Store.saveState()}ADJ=null;try{renderContinue()}catch(e){}render();showOut()}
+function adjWire(out){
+  out.querySelectorAll('details.adjbox').forEach(d=>d.addEventListener('toggle',()=>{if(ADJ)ADJ.open=d.open}));
+  out.querySelectorAll('[data-adj]').forEach(b=>b.onclick=()=>{const[k,v]=b.dataset.adj.split(':'),box=b.closest('.adjbox'),wi=+box.dataset.adjbox,w=wkAt(wi),A=adjInit(w);A.open=true;
+    const msg=box.querySelector('[data-adjmsg]');
+    if(k==='min'){A.min=Math.max(10,Math.min(90,A.min+(+v)));render();return}
+    if(k==='setup'){A.setup=v;const st=(S.setups.find(s=>s.id===v)||{}).eq||{};A.eqs=A.eqs.filter(e=>st[e]&&st[e].on&&st[e].w.length);if(!A.eqs.length)A.eqs=Object.keys(EQ).filter(e=>st[e]&&st[e].on&&st[e].w.length);render();return}
+    if(k==='eq'){A.eqs=A.eqs.includes(v)?A.eqs.filter(x=>x!==v):A.eqs.concat(v);render();return}
+    if(k==='type'){A.type=v;render();return}
+    if(k==='reset'){const T=w.tweak;if(!T)return;const nw=adjCarry(JSON.parse(JSON.stringify(T.base)),w);delete nw.tweak;adjStore(nw,wi);return}
+    if(k==='apply'){
+      if(A.setup!==S.active){S.active=A.setup;linkSetups();save();try{renderRack()}catch(e){}}
+      const av=adjAvail(),eqs=Object.keys(EQ).filter(e=>A.eqs.includes(e)&&av.includes(e));
+      if(!eqs.length){msg.textContent='Pick at least one implement you have weights for in this setup.';msg.hidden=false;return}
+      if(A.min===w.minutes&&A.type===w.type&&eqs.join()===w.eqs.join()&&!(w.tweak&&w.tweak.setup!==S.active)){msg.textContent='Nothing changed yet. Change the time, equipment or focus first.';msg.hidden=false;return}
+      const base=w.tweak?w.tweak.base:(()=>{const c=JSON.parse(JSON.stringify(w));delete c.tweak;return c})();
+      const o=Object.assign({},w.opts);delete o.noProg;
+      let nw;NO_TODAY=true;try{nw=buildWorkout(A.type,eqs,A.min,o)}finally{NO_TODAY=false}
+      adjCarry(nw,w);nw.tweak={base,min:A.min,eqs,type:A.type,setup:S.active};adjStore(nw,wi)}})}
+
 function wkAt(wi){return current.single||current.week[wi]}
 function swapMove(w,bi,mi){
   const b=w.blocks[bi],m=b.moves[mi];
@@ -2013,13 +2057,14 @@ function render(){
       if(a==='undo'){const d=Object.assign({},p.done),k2=Object.assign({},p.skip);delete d[sKey];delete k2[sKey];p.done=d;p.skip=k2}
       Store.saveState();renderContinue();render()});
   }
+  adjWire(out);
   out.querySelectorAll('[data-bb]').forEach(b=>b.onclick=()=>{const v=b.dataset.bb;
     if(v==='plan'){const p=planNorm(),m=p&&planNext(p);current={week:[]};if(m){selWk=m.k;selDay=m.i}render()}
     else if(showSaved(v.slice(2)))render()});
   $('logThis').onclick=()=>{prefillLog(current.single||current.week[selDay]);go('log')};
   $('reroll').onclick=()=>{
     const w=current.single||current.week[selDay];
-    const nw=Object.assign(buildWorkout(w.type,w.eqs,w.minutes,w.opts),w.day?{day:w.day}:{},w.program?{program:w.program}:{},w.weekRef?{weekRef:w.weekRef}:{});
+    let nw;NO_TODAY=!!(w.weekRef||w.program);try{nw=Object.assign(buildWorkout(w.type,w.eqs,w.minutes,w.opts),w.day?{day:w.day}:{},w.program?{program:w.program}:{},w.weekRef?{weekRef:w.weekRef}:{},w.tweak?{tweak:w.tweak}:{})}finally{NO_TODAY=false}
     if(current.single){current.single=nw;keepBuilt()}else current.week[selDay]=nw;
     render();
   };
@@ -3907,7 +3952,7 @@ function refreshWorkout(src){
 function ensureBuilt(k,i){const p=planNorm();if(!p||!p.plan[k])return null;const d=p.plan[k].days[i];if(!d||!d.stub)return d;
   let w;
   if(d.light)w=buildWorkout(d.type,d.eqs,d.minutes,{light:true,fullMin:d.fullMin});
-  else{const prev=k>0&&p.plan[k-1].days[i],src=prev&&!prev.stub&&!(prev.opts&&prev.opts.light)?prev:p.plan[0].days[i];
+  else{const und=x=>x&&x.tweak&&x.tweak.base?x.tweak.base:x,prev=und(k>0&&p.plan[k-1].days[i]),src=prev&&!prev.stub&&!(prev.opts&&prev.opts.light)?prev:und(p.plan[0].days[i]);
     try{w=src&&!src.stub?refreshWorkout(src):null}catch(e){w=null}
     if(!w)w=buildWorkout(d.type,d.eqs,d.minutes)}
   p.plan[k].days[i]=Object.assign(w,{day:d.day,weekRef:d.weekRef});Store.saveState();return p.plan[k].days[i]}
