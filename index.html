@@ -2765,6 +2765,10 @@ const progLimHTML=p=>{const l=progLimited(p);return l.length?`<p class="hint">So
 const progLockHTML=p=>{const nb=progNeedBasics(p);return nb.length?`<span class="hint">Finish the Basics on your ${esc(eqNames(nb))} path to start this. <button class="link" type="button" data-gopath="${nb[0]}">Go to Basics</button></span>`:''};
 function progEqs(p){const a=activeEq();return p.needs==='any2'?a:p.needs.filter(k=>a.includes(k))}
 const progKey=(w,d)=>`w${w}d${d}`;
+// the saved (possibly adjusted) workout for a program session, and the minutes it will actually take
+function progSaved(pr,w,d){return savedList().find(x=>x.program&&x.program.id===pr.id&&x.program.key===progKey(w,d))||null}
+function progMin(pr,w,d,spec){const s=progSaved(pr,w,d);return s&&s.tweak?s.minutes:(spec||pr.day(w,d)).min}
+function progMinTxt(pr,w,d,spec){spec=spec||pr.day(w,d);const m=progMin(pr,w,d,spec);return m!==spec.min?`${m} min (adjusted from ${spec.min})`:`${m} min`}
 function progNext(p,st){for(let w=1;w<=p.weeks;w++)for(let d=1;d<=p.days;d++)if(!(st.done||{})[progKey(w,d)])return{w,d};return null}
 function openProgramDay(p,w,d){
   const spec=p.day(w,d);
@@ -2815,7 +2819,7 @@ function renderPrograms(){
     const nx=progNext(active,st),doneN=Object.keys(st.done||{}).length,tot=active.weeks*active.days,pid=active.id;
     const nextDate=nx&&upcoming(14).find(u=>u.src==='prog'&&u.id===pid);
     html+=`<div class="progactive">${artHTML(PROG_ART[pid])}<div class="eyebrow">Your program</div><h3>${esc(active.name)}</h3><p class="hint">${doneN} of ${tot} sessions done</p>`;
-    if(nx){const spec=active.day(nx.w,nx.d);html+=`<div class="nextup"><div><b>Next: Week ${nx.w} · Day ${nx.d}${nextDate?' · '+dayWord(nextDate.date):''}</b><span>${esc(spec.label)} · ${spec.min} min</span><p class="hint">${esc(active.notes[nx.w-1])}</p></div>
+    if(nx){const spec=active.day(nx.w,nx.d);html+=`<div class="nextup"><div><b>Next: Week ${nx.w} · Day ${nx.d}${nextDate?' · '+dayWord(nextDate.date):''}</b><span>${esc(spec.label)} · ${progMinTxt(active,nx.w,nx.d,spec)}</span><p class="hint">${esc(active.notes[nx.w-1])}</p></div>
       <div class="go">${progAvail(active)?`<button class="btn" data-po="${pid}:${nx.w}:${nx.d}">Open workout</button>`:'<span class="hint">Turn on the gear this program needs under Build › Your gear.</span>'}<button class="btn ghost small" data-pd="${pid}:${progKey(nx.w,nx.d)}">Mark done</button></div></div>`}
     html+=schedPickHTML(active,st);
     html+=`<div class="pgrid">${Array.from({length:active.weeks},(_,wi)=>`<div class="pweek"><span>Week ${wi+1}</span>${Array.from({length:active.days},(_,di)=>{const k=progKey(wi+1,di+1),dn=(st.done||{})[k];const cur=nx&&nx.w===wi+1&&nx.d===di+1;
@@ -3970,8 +3974,8 @@ function upcoming(n){n=n||14;const out=[],t=todayStr(),at=j=>addDays(t,j);
       ptr=place(w.day,ptr,{src:'plan',k,i,type:w.type,minutes:w.minutes,eqs:w.eqs,w:w.stub?null:w,short:'Plan',why:`your plan's ${GOALS[w.type].toLowerCase()} day`,label:`${many?'Plan week '+(k+1):'Weekly plan'} · ${w.day} · ${GOALS[w.type]} ${w.minutes} min`})}))}
   progList().forEach(st=>{const pr=PROGRAMS.find(x=>x.id===st.id);if(!pr||!st.days||st.days.length!==pr.days)return;let ptr=0;
     for(let w=1;w<=pr.weeks;w++)for(let d=1;d<=pr.days;d++){if((st.done||{})[progKey(w,d)]||ptr>=n)continue;const spec=pr.day(w,d);
-      const lb=savedList().find(x=>x.program&&x.program.id===pr.id&&x.program.key===progKey(w,d));
-      ptr=place(st.days[d-1],ptr,{src:'prog',id:pr.id,pw:w,pd:d,type:spec.type,minutes:spec.min,eqs:progEqs(pr),w:lb||null,short:pr.name.split(' ')[0],why:`${pr.name} Day ${d}`,label:`${pr.name} · Week ${w} · Day ${d} · ${spec.label} ${spec.min} min`})}});
+      const lb=progSaved(pr,w,d),tw=lb&&lb.tweak,mn=tw?lb.minutes:spec.min;
+      ptr=place(st.days[d-1],ptr,{src:'prog',id:pr.id,pw:w,pd:d,type:spec.type,minutes:mn,eqs:tw?lb.eqs:progEqs(pr),w:lb||null,short:pr.name.split(' ')[0],why:`${pr.name} Day ${d}`,label:`${pr.name} · Week ${w} · Day ${d} · ${spec.label} ${mn} min`})}});
   return out.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}
 // what already trains on each weekday (plan days and other programs), for the program day picker
 function busyByDay(exceptId){const b={};WEEK.forEach(d=>b[d]=[]);const p=planNorm();
@@ -4100,7 +4104,7 @@ function renderContinue(){
     const spec=prog.day(nx.w,nx.d),doneN=Object.keys(ps.done||{}).length,tot=prog.weeks*prog.days,when=upcoming(14).find(u=>u.src==='prog'&&u.id===prog.id);
     h+=`<article class="ccard" data-ck="prog-${prog.id}">${artHTML(PROG_ART[prog.id])}<div class="eyebrow">Program · ${doneN} of ${tot} sessions${ps.days?' · '+ps.days.join(', '):''}</div><h3>${esc(prog.name)}</h3>
       <span class="meter"><i class="s-ready" style="width:${Math.round(doneN/tot*100)}%"></i></span>
-      <p class="hint">Next: <b>Week ${nx.w} · Day ${nx.d}</b>${when?' · '+dayWord(when.date):''} · ${esc(spec.label)} · ${spec.min} min</p>
+      <p class="hint">Next: <b>Week ${nx.w} · Day ${nx.d}</b>${when?' · '+dayWord(when.date):''} · ${esc(spec.label)} · ${progMinTxt(prog,nx.w,nx.d,spec)}</p>
       <div class="go">${progAvail(prog)?`<button class="btn" data-c="prog:${prog.id}">Open next session</button>`:'<span class="hint">Turn on the gear this program needs in your setup.</span>'}<button class="btn ghost small" data-c="progs">See program</button></div></article>`});
   if(items.includes('progdone'))progDoneList().filter(x=>Date.now()-x.end<7*DAY&&!contHidden('pd-'+x.id+'-'+x.end)).forEach(x=>{const p=PROGRAMS.find(q=>q.id===x.id);if(!p)return;
     h+=`<article class="ccard" data-ck="pdone-${p.id}" data-dismiss="pd-${p.id}-${x.end}">${artHTML(PROG_ART[p.id])}<div class="eyebrow">Program complete · ${fmtDate(x.end)}</div><h3>✓ ${esc(p.name)}</h3>
