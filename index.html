@@ -555,7 +555,7 @@ textarea{min-height:70px;resize:vertical}
 .stat em{display:block;font-style:normal;font-size:.75rem;font-weight:700;margin-top:2px}.stat em.ok{color:var(--good)}.stat em.mid{color:var(--warn)}.stat em.hi{color:var(--bad)}
 .scalebox{margin:10px 0;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface)}.scalebox>summary{cursor:pointer;font-weight:700}
 .scalegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}.scalegrid input{width:100%}
-.hkhelp ol{padding-left:1.2em;display:grid;gap:6px;font-size:.92rem}.hkhelp code{font-family:var(--mono);background:var(--line);padding:0 4px;border-radius:4px}
+.loglist .hkl{justify-self:start;font-size:.85rem;margin-top:2px}.hkhelp ol{padding-left:1.2em;display:grid;gap:6px;font-size:.92rem}.hkhelp code{font-family:var(--mono);background:var(--line);padding:0 4px;border-radius:4px}
 .lfbar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:14px 0 4px}.lfbar i{display:block;height:100%}.lfbar .lf-l{background:var(--good)}.lfbar .lf-f{background:var(--ember)}
 .lflab{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted)}
 .bfgoal{display:grid;gap:6px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px}.bfgoal .range{display:flex;gap:10px;align-items:center}.bfgoal input{flex:1}
@@ -864,7 +864,8 @@ html.guiding,html.guiding body{overflow:hidden}
           <span class="hint">Used a different weight than planned? Change it here with − and + (or type it). The coach starts next time from what you log.</span></div>
         <div class="field" id="lgEqField" hidden><span>Equipment used</span><div class="seg" id="lgEq"></div></div>
         <label class="field"><span>Notes</span><textarea id="lgNotes" placeholder="How the 360s felt, anything that pinched, what to try next time"></textarea></label>
-        <div class="go"><button class="btn" id="lgSave">Save to log</button><button class="btn ghost" id="lgClear">Clear form</button></div>
+        <div class="go"><button class="btn" id="lgSaveHk" hidden>Save + send to Health</button><button class="btn" id="lgSave">Save to log</button><button class="btn ghost" id="lgClear">Clear form</button></div>
+        <p class="hint" id="lgHkHint" hidden></p>
         <p class="msg" id="lgMsg" hidden></p>
       </div>
     </section>
@@ -994,6 +995,23 @@ html.guiding,html.guiding body{overflow:hidden}
         <li>Add <b>Copy to Clipboard</b> (it copies the Text).</li>
       </ol>
       <p class="note">After you weigh in: run the shortcut (from the Shortcuts app, a home-screen icon or "Hey Siri, Arc and Iron weigh-in"), open the Recovery check-in, open From my scale and tap <b>Paste from Health</b>. The first time, your iPhone asks to allow pasting. Muscle, visceral fat, body water and BMR stay in Fitdays, so type those from its report if you want them.</p>
+      </div>
+    </details>
+    <details class="cfold" id="hkWo"><summary>Send workouts to Apple Health (iPhone)</summary>
+      <div class="hkhelp">
+      <p class="note">A web app can't write to Apple Health by itself, so a Shortcut does it. Arc &amp; Iron hands the Shortcut the start time, minutes and an estimate of calories, and it logs a Functional Strength Training workout. Set it up once:</p>
+      <ol>
+        <li>Open the <b>Shortcuts</b> app and tap <b>+</b>. Name it exactly <b>Arc &amp; Iron workout</b> (the app calls it by this name).</li>
+        <li>Add <b>Get Dictionary from Input</b>. Tap <b>Input</b> and choose <b>Shortcut Input</b>. If it asks what the shortcut receives, choose <b>Text</b>.</li>
+        <li>Add <b>Get Dictionary Value</b>: Get <b>Value</b> for key <code>minutes</code> in <b>Dictionary</b>.</li>
+        <li>Add a second <b>Get Dictionary Value</b> with key <code>kcal</code>, and a third with key <code>start</code>.</li>
+        <li>Add <b>Log Workout</b>. Set the type to <b>Functional Strength Training</b>. For each of the other fields, tap it, choose <b>Select Variable</b>, and tap the result of the matching step: <b>Start Date</b> = the <code>start</code> value, <b>Duration</b> = the <code>minutes</code> value (set the unit to <b>min</b>), <b>Calories</b> = the <code>kcal</code> value. Leave Distance empty.</li>
+        <li>Tap <b>Done</b>, come back here and tap <b>It's set up</b> below.</li>
+      </ol>
+      <p class="note">Then, when you log a workout, tap <b>Save + send to Health</b>. The Shortcuts app opens for a moment and logs it; tap <b>◀ Arc &amp; Iron</b> at the top left to come back. The first time, your iPhone asks to let the shortcut write workouts to Health: tap Allow. Missed one? Every workout in your history has a <b>Send to Health</b> link.</p>
+      <p class="note">Check the first one in Health (Browse › Activity › Workouts). If it shows 0 minutes, open the Log Workout step and make sure Duration uses the <code>minutes</code> value with the unit set to min. Calories are an estimate from your minutes, effort and latest weigh-in, since the app has no heart rate.</p>
+      <div class="go"><button class="btn small" type="button" id="hkReadyBtn">It's set up</button></div>
+      <p class="hint" id="hkReadyMsg"></p>
       </div>
     </details></div>
   </details>
@@ -3039,28 +3057,56 @@ function renderLogForm(){
       b.onclick=()=>{const i=lgEqSel.indexOf(k);i<0?lgEqSel.push(k):lgEqSel.splice(i,1);renderLogForm()};el.appendChild(b)});
   }
   $('rpeOut').textContent=$('lgRpe').value+'/10';
+  hkForm();
 }
 $('lgRpe').oninput=()=>{$('rpeOut').textContent=$('lgRpe').value+'/10'};
 $('lgClear').onclick=()=>{pendingLog=null;lgFeel={};$('lgNotes').value='';$('lgMin').value='';$('lgDate').value='';$('lgRpe').value=6;renderLogForm()};
-$('lgSave').onclick=async()=>{
+async function saveLog(hk){
   const msg=$('lgMsg');const date=$('lgDate').value||todayStr();const minutes=+$('lgMin').value;
   if(!minutes||minutes<1){msg.textContent='Enter how many minutes you trained.';msg.hidden=false;return}
+  if(hk&&!S.hkReady){openHkGuide();msg.textContent='Set up the Apple Health shortcut once first (steps below). Your workout is still here, not saved yet.';msg.hidden=false;return}
   const type=$('lgType').value;
   const moves=pendingLog?pendingLog.moves.map((m,i)=>{const v=parseFloat($('lgw-'+i).value);const o={name:m.name,eq:m.eq,wt:isNaN(v)?null:v,unit:m.unit,flow:!!m.flow,dbl:!!m.dbl};if(lgFeel[i])o.feel=lgFeel[i];return o}):[];
   const ts=date===todayStr()?Date.now():new Date(date+'T12:00').getTime();
   const rec={date,ts,type,minutes,rpe:+$('lgRpe').value,eqs:pendingLog?pendingLog.eqs:lgEqSel.slice(),moves,muscles:musclesFor(moves,type),notes:$('lgNotes').value.trim().slice(0,1000),program:pendingLog&&pendingLog.program?pendingLog.program.key:null,title:pendingLog?pendingLog.title:GOALS[type]+' · '+minutes+' min'};
   if(pendingLog){if(pendingLog.kinds.length)rec.kinds=pendingLog.kinds;if(pendingLog.counts.length)rec.counts=pendingLog.counts;if(pendingLog.guided)rec.guided=true;if(pendingLog.emom)rec.emom=pendingLog.emom}
   if(type==='flow'&&date===todayStr()&&restingGroups().length)rec.restFlow=true;
-  $('lgSave').disabled=true;
+  $('lgSave').disabled=true;$('lgSaveHk').disabled=true;
   const prg=pendingLog&&pendingLog.program,wref=pendingLog&&pendingLog.weekRef,wid=pendingLog&&pendingLog.wid,prac=pendingLog&&pendingLog.practice,pmap=Object.assign({},lgPrac);
   if(prac)rec.practice={eq:prac.eq,solid:Object.keys(pmap).filter(k=>pmap[k])};
+  if(hk)rec.hk=Date.now();
   const gBefore=goalStats(),gAfter=goalStats([rec]),gHit=gBefore&&mondayOf(date)===gAfter.mon&&!gBefore.met&&gAfter.met;
   const recs=recordsIn(rec),recMsg=(recs.list.length?` <b>New best:</b> ${esc(recs.list.join(', '))}.${recs.list.some(x=>/ (kg|lb)$/.test(x))?' Keep every rep clean as the weight climbs.':''}`:'')+(recs.longest?` Your longest session yet.`:'');
   try{await Store.add('log',rec);calSel=date;calMonth=date.slice(0,7);const pFin=prg?markProgDay(prg.id,prg.key,true):false,pNm=pFin&&(PROGRAMS.find(x=>x.id===prg.id)||{}).name;finishedWorkout(wid,wref);const pMast=prac?applyPractice(prac,pmap,date):[];lgFeel={};lgPrac={};if(prac){renderPrograms();renderContinue()}
-    msg.innerHTML=(pMast.length?`<b>Mastered: ${esc(listJoin(pMast))}.</b> `:'')+(pFin?`<b>Program complete: ${esc(pNm)}.</b> Its days are free on your schedule for a new program or plan. `:'')+(gHit?`<b>Weekly goal met.</b> ${gAfter.streak>1?gAfter.streak+'-week streak. ':''}`:'Saved. Nice work. ')+(recMsg?recMsg+' ':'')+'<button class="link" type="button" onclick="go(\'progress\')">See your progress</button>';pendingLog=null;$('lgNotes').value='';$('lgMin').value='';renderLogForm()}
+    msg.innerHTML=(pMast.length?`<b>Mastered: ${esc(listJoin(pMast))}.</b> `:'')+(pFin?`<b>Program complete: ${esc(pNm)}.</b> Its days are free on your schedule for a new program or plan. `:'')+(gHit?`<b>Weekly goal met.</b> ${gAfter.streak>1?gAfter.streak+'-week streak. ':''}`:'Saved. Nice work. ')+(recMsg?recMsg+' ':'')+(hk?'Sending it to Apple Health: tap ◀ Arc &amp; Iron at the top left to come back. ':'')+'<button class="link" type="button" onclick="go(\'progress\')">See your progress</button>';pendingLog=null;$('lgNotes').value='';$('lgMin').value='';renderLogForm();if(hk)sendHK(rec)}
   catch(e){msg.textContent=e&&e.code==='quota_exceeded'?'Your log is full. Delete a few old entries, then save again.':'That did not save. Check your connection and try again.'}
-  $('lgSave').disabled=false;msg.hidden=false;setTimeout(()=>msg.hidden=true,8000);
-};
+  $('lgSave').disabled=false;$('lgSaveHk').disabled=false;msg.hidden=false;setTimeout(()=>msg.hidden=true,hk?15000:8000);
+}
+$('lgSave').onclick=()=>saveLog(false);
+$('lgSaveHk').onclick=()=>saveLog(true);
+
+/* ---- Apple Health: a web app can't write to HealthKit, so the user's "Arc & Iron workout" Shortcut does it.
+   We open shortcuts://run-shortcut with JSON text {start:'YYYY-MM-DD HH:MM', minutes, kcal, title}. No x-success:
+   it would open the site in Safari, not the home-screen app. A log sent this way carries hk (time sent). */
+const HK_NAME='Arc & Iron workout';
+function isIOS(){return /iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
+function hkOn(){return isIOS()||!!S.hkReady}
+function hkKcal(l){const ws=weighIns(),kg=ws.length?ws[ws.length-1].bodyweight*0.4536:80,r=l.rpe||6,
+  met=r<=3?3:r<=5?4.5:r<=7?6:r<=8?7:8;return Math.max(1,Math.round((met-1)*3.5*kg/200*l.minutes))}
+function hkStart(l){const d=new Date(l.ts),noon=d.getHours()===12&&d.getMinutes()===0&&d.getSeconds()===0&&d.getMilliseconds()===0;
+  const st=new Date(noon?l.ts:l.ts-l.minutes*60000),p=n=>String(n).padStart(2,'0');
+  return `${st.getFullYear()}-${p(st.getMonth()+1)}-${p(st.getDate())} ${p(st.getHours())}:${p(st.getMinutes())}`}
+function hkURL(l){return 'shortcuts://run-shortcut?name='+encodeURIComponent(HK_NAME)+'&input=text&text='+encodeURIComponent(JSON.stringify({start:hkStart(l),minutes:l.minutes,kcal:hkKcal(l),title:l.title||'Arc & Iron'}))}
+function sendHK(l){try{location.href=hkURL(l)}catch(e){}}
+function openHkGuide(){const pb=$('profBox'),g=$('hkWo');if(pb)pb.open=true;if(g){g.open=true;try{g.scrollIntoView({block:'start'})}catch(e){}}}
+function hkForm(){const b=$('lgSaveHk'),h=$('lgHkHint');if(!b)return;const on=hkOn();b.hidden=!on;
+  $('lgSave').textContent=on?'Save only':'Save to log';$('lgSave').className=on?'btn ghost':'btn';
+  h.hidden=!on;h.innerHTML=S.hkReady?'Save + send to Health also logs it in Apple Health through your shortcut.':'Want it in Apple Health too? <button class="link" type="button" id="hkSetupLink">Set up the shortcut</button> once (about two minutes).';
+  const l=$('hkSetupLink');if(l)l.onclick=openHkGuide}
+function hkLink(l){return hkOn()&&S.hkReady?`<button class="link hkl" type="button" data-hk="${esc(l.id)}">${l.hk?'In Health ✓ · send again':'Send to Health'}</button>`:''}
+function wireHK(box){box.querySelectorAll('[data-hk]').forEach(b=>b.onclick=()=>{const l=Store.logs.find(x=>x.id===b.dataset.hk);if(!l)return;
+  if(Store.mode!=='cloud'){l.hk=Date.now();Store.saveLocal();b.textContent='In Health ✓ · send again'}sendHK(l)})}
+$('hkReadyBtn').onclick=()=>{S.hkReady=true;save();hkForm();renderTrack();$('hkReadyMsg').textContent="Done. Save + send to Health now shows when you log a workout, and Send to Health on each workout in your history."};
 
 /* ---- profile and body stats ----
    S.profile: {sex:'m'|'f', age, ageAt (time age was entered, so it counts up), hUnit:'imp'|'cm', hIn (height, inches),
@@ -3692,7 +3738,7 @@ function renderRec(force){
 }
 /* ---- log calendar: a month grid with every logged workout on its day, and planned sessions ahead ---- */
 let calMonth=null,calSel=null;
-function logLine(l){return `<li><span class="d">${fmtDate(l.ts)}</span><span class="n"><b>${esc(l.title||GOALS[l.type])}</b><small>${l.minutes} min · effort ${l.rpe}/10${l.eqs&&l.eqs.length?' · '+esc(l.eqs.map(k=>EQ[k]?EQ[k].name:k).join(', ')):''}</small>${(l.moves||[]).some(m=>m.wt!=null)?`<small>${esc(l.moves.filter(m=>m.wt!=null).map(m=>`${m.name} ${m.dbl?'2 × ':''}${EQ[m.eq]?wTxt(m.wt+' '+(m.unit||''),m.eq):m.wt+' '+(m.unit||'')}`).join(' · '))}</small>`:''}${l.notes?`<small>${esc(l.notes)}</small>`:''}</span><button class="link" data-del="${esc(l.id)}">Delete</button></li>`}
+function logLine(l){return `<li><span class="d">${fmtDate(l.ts)}</span><span class="n"><b>${esc(l.title||GOALS[l.type])}</b><small>${l.minutes} min · effort ${l.rpe}/10${l.eqs&&l.eqs.length?' · '+esc(l.eqs.map(k=>EQ[k]?EQ[k].name:k).join(', ')):''}</small>${(l.moves||[]).some(m=>m.wt!=null)?`<small>${esc(l.moves.filter(m=>m.wt!=null).map(m=>`${m.name} ${m.dbl?'2 × ':''}${EQ[m.eq]?wTxt(m.wt+' '+(m.unit||''),m.eq):m.wt+' '+(m.unit||'')}`).join(' · '))}</small>`:''}${l.notes?`<small>${esc(l.notes)}</small>`:''}${hkLink(l)}</span><button class="link" data-del="${esc(l.id)}">Delete</button></li>`}
 function renderCal(){
   const box=$('cal');if(!box)return;const t=todayStr();calMonth=calMonth||t.slice(0,7);calSel=calSel||t;
   const [y,m]=calMonth.split('-').map(Number),first=`${calMonth}-01`,lead=(new Date(first+'T12:00').getDay()+6)%7,dim=new Date(y,m,0).getDate();
@@ -3719,6 +3765,7 @@ function renderCal(){
   $('calDay').querySelectorAll('[data-ca]').forEach(b=>b.onclick=()=>{
     if(b.dataset.ca==='log'){pendingLog=null;lgFeel={};$('lgNotes').value='';$('lgMin').value='';$('lgDate').value=ds;renderLogForm();try{$('log-h').scrollIntoView({block:'start'})}catch(e){}}
     else{go('build');renderRec(true);try{$('recBox').scrollIntoView({block:'start'})}catch(e){}}});
+  wireHK($('calDay'));
   $('calDay').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
     if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='Tap to confirm';setTimeout(()=>{b.classList.remove('armed');b.textContent='Delete'},3000);return}
     try{await Store.remove('log',b.dataset.del)}catch(e){b.textContent='Could not delete'}});
@@ -3730,7 +3777,7 @@ function renderTrack(){
   $('storeNote').textContent=Store.mode==='cloud'?'Saved to your account and private to you. It follows you to any device where you open this app.':'Saved on this device. Use Back up your data on the Build tab to move it to another phone.';
   $('history').innerHTML=logs.length?`<ul class="loglist">${logs.map(logLine).join('')}</ul>`
     :'<p class="empty">No workouts logged yet. Build one, train, then tap "Log this workout". Your history, progress charts and recovery estimates fill in from there.</p>';
-  renderCal();
+  renderCal();wireHK($('history'));
   $('history').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
     if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='Tap to confirm';setTimeout(()=>{b.classList.remove('armed');b.textContent='Delete'},3000);return}
     try{await Store.remove('log',b.dataset.del)}catch(e){b.textContent='Could not delete'}});
