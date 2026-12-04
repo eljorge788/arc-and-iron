@@ -2146,7 +2146,7 @@ function needList(w){const by={};
 /* plates for the workout: walk every plate piece's settings in order of use (as guided mode does) to get each piece's
    starting plates and, per pile, the most of each plate size out at once */
 function plateNeed(w){const loads={},start={},peak={},order=[];
-  (w.blocks||[]).forEach(b=>(b.moves||[]).forEach(m=>{const a=adjOf(m);if(!a)return;const key=wP(m.wt,unitOf(m.eq)).key;
+  (w.blocks||[]).forEach(b=>(b.flow&&b.wt?[{eq:b.flow.eq,wt:b.wt}]:[]).concat(b.moves||[]).forEach(m=>{const a=adjOf(m);if(!a)return;const key=wP(m.wt,unitOf(m.eq)).key;
     if(a.type==='plate')order.push({eq:m.eq,a,key});const a2=isPairWt(m)&&m.piece2?adjFor(m.eq,m.wt,m.piece2):null;if(a2&&a2.id!==a.id&&a2.type==='plate')order.push({eq:m.eq,a:a2,key})}));
   order.forEach(o=>{const k=o.eq+'|'+o.a.id,r=plChange(o.eq,o.a.raw,o.key,loads);if(!r)return;if(!(k in start))start[k]=r.on;
     const src=plSrc(o.a.raw),ps=plPlates(src);
