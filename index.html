@@ -368,6 +368,7 @@ details.cfold[open]>.cf-h{border-bottom:1px solid var(--line);margin-bottom:10px
 .feel button[aria-pressed="true"]{background:var(--accent-soft);color:var(--ink);font-weight:700;box-shadow:inset 0 -3px 0 var(--accent)}
 .upt{display:inline-block;font-family:var(--mono);font-size:.72rem;font-weight:700;border-radius:6px;padding:2px 6px;margin:2px 0}
 .upt.up{background:var(--good-soft);color:var(--good)}.upt.adj{background:var(--line);color:var(--ink);margin-left:4px}
+.adjtype button small{display:block;font-size:.72rem;color:var(--muted);font-weight:400}.adjnm,.pl-grid label,.pl-max{display:grid;gap:4px}.adjnm input,.adjhd input[type=text]{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);min-width:0}.pl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.pl-in{display:flex;gap:6px;align-items:center}.pl-in input,.pl-row input,.pl-grid select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);width:100%;min-width:0}.pl-in input{max-width:110px}.pl-rows{display:grid;gap:6px}.pl-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 70px 28px;gap:6px;align-items:center}.pl-hd{font-size:.75rem;color:var(--muted)}.plsets .adjhd input[type=text]{flex:1}.pcsel{font:inherit;font-size:.8rem;padding:2px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);margin-left:6px}.plsteps{display:grid;gap:8px;margin:8px 0;text-align:left}.plpiece{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface)}.plpiece ol{margin:4px 0;padding-left:20px}
 .adjbox{display:grid;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}.adjit{display:grid;gap:6px;padding:8px;border:1px solid var(--line);border-radius:8px}.adjhd{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.adjnote{opacity:.9}.upt.dn{background:var(--accent-soft);color:var(--ink)}
 .coach{border:1px solid var(--good);border-radius:10px;background:var(--good-soft);padding:12px 14px;margin:10px 0;display:grid;gap:6px}
 .coach.light{border-color:var(--accent);background:var(--accent-soft)}
@@ -1250,6 +1251,74 @@ function renderDays(){
   $('daySum').textContent=on.length?`${on.length} training day${on.length>1?'s':''}, ${tot} minutes total.`:'Pick at least one day.';
 }
 function save(){try{localStorage.setItem('ironflow',JSON.stringify(S))}catch(e){}}
+/* ---------- plate-loaded adjustable gear ----------
+   An adjustable item (S.eq[k].adj) has type 'sel' (built-in settings: dial, pin or lever; its w is picked by hand) or
+   'plate'. Every item may have a name. A plate item keeps base (empty weight key, e.g. "10lb"), pset (the id of a plate
+   set on the setup, or 'own' with own:{p:[{w,n}]} in the base's unit), pairs (false = singles, else plates go on in
+   pairs), max (heaviest load in the plates' unit, optional) and hide (settings left out of workouts). plateSync() works out
+   every setting the plates can make and keeps a.w and the rack's st.w in step, so the rest of the app reads a.w as before.
+   Plate sets live on the setup (setup.plates = [{id,name,u,p:[{w,n}]}]) so pieces of different implements can share one
+   pile: fitAdjust() checks that pieces loaded at the same time fit the pile, and adjSteps() says plate by plate what to
+   add, take off or move from another piece. */
+const r2=n=>Math.round(n*100)/100;
+const NUMW=['no','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
+const numW=n=>NUMW[n]||String(n);
+function plSrc(a,su){su=su||activeSetup();
+  if(a.pset&&a.pset!=='own'){const s=(su.plates||[]).find(x=>x.id===a.pset);if(s)return {id:s.id,name:s.name,shared:true,u:s.u||'lb',p:s.p||[]}}
+  const b=wP(a.base||'0lb');return {id:'own:'+a.id,name:'its own plates',shared:false,u:(b&&b.u)||'lb',p:(a.own&&a.own.p)||[]}}
+function baseIn(a,u){const p=wP(a.base||('0'+u));if(!p)return 0;return p.u===u?p.v:r2(u==='kg'?p.kg:p.kg*LB_PER_KG)}
+function plPlates(src){return (src.p||[]).map(x=>({w:r2(+x.w||0),n:Math.min(20,Math.max(0,Math.floor(+x.n||0)))})).filter(x=>x.w>0&&x.n>0)}
+const PLC={};
+// every way to load a piece: plate counts per size (even counts when plates go on in pairs) and the plate total
+function plCombos(a,src){const ps=plPlates(src),st=a.pairs===false?1:2,key=JSON.stringify([ps,st]);if(PLC[key])return PLC[key];
+  const list=[],c=[];let guard=0;
+  const rec=(i,t)=>{if(guard>60000)return;if(i===ps.length){guard++;list.push({c:c.slice(),t:r2(t)});return}
+    for(let j=0;j*st<=ps[i].n;j++){c[i]=j*st;rec(i+1,t+j*st*ps[i].w)}};
+  rec(0,0);return PLC[key]={ps,list}}
+const plWant=(a,src,key)=>{const p=wP(key,src.u);if(!p)return null;return r2((p.u===src.u?p.v:(src.u==='kg'?p.kg:p.kg*LB_PER_KG))-baseIn(a,src.u))};
+function plateKeys(a,su){const src=plSrc(a,su),b=baseIn(a,src.u),mx=+a.max>0?+a.max:Infinity;
+  return [...new Set(plCombos(a,src).list.map(x=>r2(b+x.t)))].filter(t=>t>0&&t<=mx+1e-9).sort((x,y)=>x-y).map(t=>t+src.u)}
+// keep a plate piece's settings (a.w) and the rack's owned weights (st.w, st.both) in step with its plates
+function plateSync(st,a,su){if(!a||a.type!=='plate')return;st.adj=st.adj||[];st.both=st.both||[];
+  const nw=plateKeys(a,su).filter(k=>!(a.hide||[]).includes(k)),old=a.w||[],other=key=>st.adj.some(x=>x!==a&&(x.w||[]).includes(key));
+  old.filter(k=>!nw.includes(k)).forEach(k=>{if(other(k))return;if(st.both.includes(k))st.both=st.both.filter(x=>x!==k);else st.w=st.w.filter(x=>x!==k)});
+  nw.filter(k=>!old.includes(k)).forEach(k=>{if(st.w.includes(k)&&!other(k)&&!st.both.includes(k))st.both.push(k);if(!st.w.includes(k))st.w.push(k)});
+  a.w=nw;sortRack(st)}
+function plateSyncAll(su){su.plates=Array.isArray(su.plates)?su.plates:[];for(const k in su.eq)(su.eq[k].adj||[]).forEach(a=>plateSync(su.eq[k],a,su))}
+// the plates to put on a piece for one setting: closest to what is on it now, within the plates free to use (null = whole pile)
+function plLoad(a,key,cur,free,su){const src=plSrc(a,su),{list}=plCombos(a,src),want=plWant(a,src,key);if(want==null)return null;
+  let best=null,bs=Infinity;
+  list.forEach(x=>{if(Math.abs(x.t-want)>0.01)return;if(free&&x.c.some((v,i)=>v>(free[i]||0)+((cur&&cur[i])||0)))return;
+    const sc=x.c.reduce((s,v,i)=>s+Math.abs(v-((cur&&cur[i])||0)),0)*100+x.c.reduce((s,v)=>s+v,0);if(sc<bs){bs=sc;best=x.c}});
+  return best}
+// can these pieces (all on one plate set) be loaded to these settings at the same time?
+function plFit(items,su){if(!items.length)return true;const src=plSrc(items[0].a,su),pile=plPlates(src).map(x=>x.n);
+  const opts=items.map(it=>{const want=plWant(it.a,src,it.key);return plCombos(it.a,src).list.filter(x=>Math.abs(x.t-want)<0.01).map(x=>x.c)});
+  const rec=(i,left)=>i===opts.length||opts[i].some(c=>c.every((v,j)=>v<=left[j])&&rec(i+1,left.map((v,j)=>v-c[j])));
+  return rec(0,pile)}
+const plWord=(n,w,u)=>`${numW(n)} ${w} ${u} plate${n===1?'':'s'}`;
+const plList=(c,ps,u)=>listJoin(c.map((n,i)=>n?plWord(n,ps[i].w,u):'').filter(Boolean));
+const plSum=src=>{const ps=plPlates(src);return ps.length?ps.map(x=>`${x.n} × ${x.w} ${src.u}`).join(', '):'no plates yet'};
+/* guided mode: what to do to a plate piece to reach a setting. loads[eq|id] = {src,c,eq,a,key} tracks what is on each
+   piece; plates another piece is holding are borrowed from it when the free ones fall short. */
+function plChange(eq,a,key,loads,su){const src=plSrc(a,su),ps=plPlates(src),u=src.u,k=eq+'|'+a.id,cur=loads[k],pile=ps.map(x=>x.n);
+  const others=Object.keys(loads).filter(x=>x!==k&&loads[x].src===src.id);
+  const free=pile.map((n,i)=>n-others.reduce((s,x)=>s+(loads[x].c[i]||0),0));
+  let c=plLoad(a,key,cur&&cur.c,free,su);const takes=[];
+  if(!c){c=plLoad(a,key,cur&&cur.c,null,su);if(!c)return null;
+    const short=c.map((v,i)=>Math.max(0,v-((cur&&cur.c[i])||0)-free[i]));
+    others.forEach(x=>{const L=loads[x];if(!short.some(Boolean))return;
+      const got=L.c.map((v,i)=>{let t=Math.min(v,short[i]);if(t%2&&L.a.pairs!==false&&t<v)t++;short[i]=Math.max(0,short[i]-t);return t});
+      if(!got.some(Boolean))return;L.c=L.c.map((v,i)=>v-got[i]);L.key=r2(baseIn(L.a,u)+L.c.reduce((s,v,i)=>s+v*ps[i].w,0))+u;
+      takes.push({x,txt:`Take ${plList(got,ps,u)} off your ${adjName(L.eq,L.a)}`,key:L.key})})}
+  const was=cur?cur.c:null,lines=[],pr=a.pairs!==false?' (half on each side)':'';
+  takes.forEach(t=>lines.push(t.txt));
+  if(!was)lines.push(c.some(Boolean)?`Load ${plList(c,ps,u)}${pr}`:'Use it empty, no plates');
+  else{const off=c.map((v,i)=>Math.max(0,was[i]-v)),on=c.map((v,i)=>Math.max(0,v-was[i]));
+    if(off.some(Boolean))lines.push(`Take off ${plList(off,ps,u)}`);if(on.some(Boolean))lines.push(`Add ${plList(on,ps,u)}${pr}`)}
+  loads[k]={src:src.id,c,eq,a,key};
+  return {name:adjName(eq,a),lines,on:c.some(Boolean)?plList(c,ps,u):'no plates',takes}}
+function plStepsHTML(list){return `<div class="plsteps">${list.map(p=>`<div class="plpiece"><div class="eyebrow">${esc(p.name.charAt(0).toUpperCase()+p.name.slice(1))}</div><ol>${p.lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ol><p class="hint">On it when you're done: ${esc(p.on)}.</p></div>`).join('')}</div>`}
 /* ---------- equipment setups ---------- */
 // S.setups holds named setups; S.eq always points at the active setup's equipment so older code
 // and older saved data keep working. S.today holds a today-only tweak that never changes the setup.
@@ -1257,6 +1326,7 @@ function linkSetups(){
   if(!Array.isArray(S.setups)||!S.setups.length)S.setups=[{id:'s1',name:'Home',eq:S.eq}];
   S.setups.forEach(st=>{for(const k in DEFAULT.eq)if(!st.eq[k])st.eq[k]=JSON.parse(JSON.stringify(Object.assign({},DEFAULT.eq[k],{on:false,w:[]})))});
   S.setups.forEach(st=>{for(const k in st.eq){const e=st.eq[k];if(!e.unit)e.unit=(EQ[k]||{}).unit||'kg';if(!Array.isArray(e.w))e.w=[];sortRack(e)}});
+  S.setups.forEach(plateSyncAll);
   let a=S.setups.find(x=>x.id===S.active);if(!a){a=S.setups[0];S.active=a.id}
   S.eq=a.eq;
   const t=S.today;if(t&&t.offW)for(const k in t.offW){const e=S.eq[k];t.offW[k]=(t.offW[k]||[]).map(x=>typeof x==='number'?x+((e&&e.unit)||'kg'):x)}
@@ -1279,6 +1349,35 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ---------- UI: gear ---------- */
+const ADJ_PH={kb:'Blue bell',mace:'Loadable mace',club:'Loadable club'};
+// plate rows (size, how many, total) for a piece's own plates ('o'+index) or a shared set ('s'+index)
+function plRowsHTML(id,src){const u=src.u;return `<div class="pl-rows"><div class="pl-row pl-hd"><span>Plate weight (${u})</span><span>How many</span><span></span><span></span></div>${(src.p||[]).map((x,i)=>`<div class="pl-row"><input type="number" min="0" max="100" step="0.25" inputmode="decimal" data-plw="${id}:${i}" value="${x.w||''}" aria-label="Plate weight in ${u}"><input type="number" min="0" max="20" step="1" inputmode="numeric" data-pln="${id}:${i}" value="${x.n||''}" aria-label="How many"><span class="hint">${r2((+x.w||0)*(+x.n||0))} ${u}</span><button type="button" class="link" data-plx="${id}:${i}" aria-label="Remove this plate size">✕</button></div>`).join('')}
+  <button type="button" class="btn ghost small" data-pla="${id}">+ Add a plate size</button></div>`}
+function plWire(root,listOf,after){
+  const at=d=>{const i=d.lastIndexOf(':');return [d.slice(0,i),+d.slice(i+1)]};
+  root.querySelectorAll('[data-plw]').forEach(el=>el.onchange=()=>{const[id,i]=at(el.dataset.plw),l=listOf(id);if(!l||!l[i])return;l[i].w=Math.max(0,Math.round(parseFloat(el.value)*100)/100||0);after()});
+  root.querySelectorAll('[data-pln]').forEach(el=>el.onchange=()=>{const[id,i]=at(el.dataset.pln),l=listOf(id);if(!l||!l[i])return;l[i].n=Math.max(0,Math.min(20,Math.floor(+el.value||0)));after()});
+  root.querySelectorAll('[data-plx]').forEach(b=>b.onclick=()=>{const[id,i]=at(b.dataset.plx),l=listOf(id);if(!l)return;l.splice(i,1);after()});
+  root.querySelectorAll('[data-pla]').forEach(b=>b.onclick=()=>{const l=listOf(b.dataset.pla);if(!l)return;const last=l[l.length-1];l.push({w:last?last.w*2:(listOf.unit||5),n:2});after()})}
+// Plate sets: one pile of plates any plate-loaded piece in this setup can draw from
+function plSetsRender(r){const su=activeSetup();su.plates=su.plates||[];
+  const users=pid=>{const o=[];for(const k in su.eq)(su.eq[k].adj||[]).forEach((a,i)=>{if(a.type==='plate'&&a.pset===pid)o.push((a.name||'').trim()||`Adjustable ${EQ[k].name.toLowerCase()}${su.eq[k].adj.length>1?' '+(i+1):''}`)});return o};
+  const any=Object.keys(su.eq).some(k=>(su.eq[k].adj||[]).some(a=>a.type==='plate'));if(!any&&!su.plates.length)return;
+  const box=document.createElement('div');box.className='implement plsets';
+  box.innerHTML=`<div class="imp-head"><b>Plate sets</b></div><p class="hint">A plate set is one pile of plates that more than one piece can use, even across kettlebell, mace and club. Workouts check that pieces loaded at the same time fit the pile, and guided mode tells you which plates to move.</p>
+    ${su.plates.map((x,si)=>{const us=users(x.id);return `<div class="adjit"><div class="adjhd"><input type="text" maxlength="40" data-sn="${si}" value="${esc(x.name)}" aria-label="Plate set name"><span class="seg unitseg" role="group" aria-label="Plate unit"><button type="button" data-su="${si}:lb" aria-pressed="${(x.u||'lb')==='lb'}">lb</button><button type="button" data-su="${si}:kg" aria-pressed="${x.u==='kg'}">kg</button></span><button type="button" class="link" data-sx="${si}">Remove</button></div>
+      ${plRowsHTML('s'+si,{u:x.u||'lb',p:x.p})}<p class="hint">Used by: ${us.length?esc(us.join(', ')):'nothing yet. Pick it under Plates from on a plate-loaded piece.'}</p></div>`}).join('')}
+    <button type="button" class="btn ghost small" data-sa="1">+ New plate set</button>`;
+  r.appendChild(box);
+  const all=()=>{plateSyncAll(su);save();renderRack();try{render()}catch(e){}};
+  plWire(box,id=>{const x=su.plates[+id.slice(1)];return x&&(x.p=x.p||[])},all);
+  box.querySelectorAll('[data-sn]').forEach(el=>el.onchange=()=>{const x=su.plates[+el.dataset.sn];x.name=el.value.trim().slice(0,40)||x.name;all()});
+  box.querySelectorAll('[data-su]').forEach(b=>b.onclick=()=>{const[i,nu]=b.dataset.su.split(':');su.plates[+i].u=nu;all()});
+  box.querySelectorAll('[data-sx]').forEach(b=>b.onclick=()=>{const x=su.plates[+b.dataset.sx];
+    // pieces that used it keep the same plates as their own
+    for(const k in su.eq)(su.eq[k].adj||[]).forEach(a=>{if(a.pset===x.id){a.pset='own';a.own={p:JSON.parse(JSON.stringify(x.p||[]))};const bp=wP(a.base||'0lb');if(bp&&bp.u!==(x.u||'lb'))a.base=baseIn(a,x.u||'lb')+(x.u||'lb')}});
+    su.plates.splice(+b.dataset.sx,1);all()});
+  box.querySelector('[data-sa]').onclick=()=>{let n=su.plates.length+1,name='Plate set '+n;while(su.plates.some(x=>x.name===name))name='Plate set '+(++n);su.plates.push({id:'p'+Date.now().toString(36)+su.plates.length,name,u:'lb',p:[{w:5,n:2}]});all()}}
 const rackBrowse={};
 function renderRack(){
   const r=$('rack');r.innerHTML='';
@@ -1300,13 +1399,28 @@ function renderRack(){
       <p class="hint rk-own">${fixed.length||adjW.length?`${fixed.length?'Fixed: '+fixed.map(p=>esc(wLab(p))).join(', '):''}${fixed.length&&adjW.length?' · ':''}${adjW.length?'Adjustable: '+adjW.map(p=>esc(wLab(p))).join(', '):''}`:'Tap the weights you own. Mix kg and lb if your gear comes from different makers.'}</p>
       <div class="unit">Fixed ${EQWORD[k]}s</div>${fx.html}
       ${e.pair?`<label class="pairrow"><input type="checkbox" id="pair-${k}" ${st.pair?'checked':''}> I have matching pairs (unlocks double ${k==='kb'?'bell':'club'} moves)</label>`:''}
-      <div class="adjbox"><div class="unit">Adjustable ${EQWORD[k]}s</div>${st.adj.map((a,ai)=>{const pk=picker('a'+ai,a.w||[],key=>(a.w||[]).includes(key));
-        return `<div class="adjit"><div class="adjhd"><b>Adjustable ${esc(e.name.toLowerCase())}${st.adj.length>1?' '+(ai+1):''}</b>
+      <div class="adjbox"><div class="unit">Adjustable ${EQWORD[k]}s</div>${st.adj.map((a,ai)=>{const plate=a.type==='plate',nm=(a.name||'').trim(),dflt=`Adjustable ${e.name.toLowerCase()}${st.adj.length>1?' '+(ai+1):''}`;
+        const head=`<div class="adjhd"><b>${esc(nm||dflt)}</b><button type="button" class="link" data-ax="${ai}">Remove</button></div>
+          <label class="adjnm"><span class="unit">Name (optional)</span><input type="text" maxlength="40" data-an="${ai}" value="${esc(nm)}" placeholder="${esc(ADJ_PH[k]||'My adjustable')}"></label>
+          <span class="unit">How does it change weight?</span>
+          <div class="seg adjtype" role="group" aria-label="How it changes weight"><button type="button" data-at="${ai}:sel" aria-pressed="${!plate}">Built-in settings<small>dial, pin or lever</small></button><button type="button" data-at="${ai}:plate" aria-pressed="${plate}">Plate-loaded<small>add your own plates</small></button></div>
+          <span class="unit">Change speed</span>
           <div class="seg" role="group" aria-label="How fast it changes"><button type="button" data-aq="${ai}:quick" aria-pressed="${a.speed==='quick'}">Quick change</button><button type="button" data-aq="${ai}:slow" aria-pressed="${a.speed!=='quick'}">Slow change</button></div>
-          <button type="button" class="link" data-ax="${ai}">Remove</button></div>
-          <p class="hint">${a.speed==='quick'?'A pin, dial or click: a few seconds to change.':'Screws, plates or collars: a minute or more to change.'} Tap every weight it can be set to.${(a.w||[]).length?' Set to: '+(a.w||[]).map(x=>esc(wLab(wP(x,u)))).join(', ')+'.':''}</p>${pk.html}</div>`}).join('')}
+          <p class="hint">${a.speed==='quick'?'A few seconds to change.':'A minute or more to change.'} ${plate?'Plate-loaded gear is usually a slow change.':'Built-in settings are usually a quick change.'}</p>`;
+        if(!plate){const pk=picker('a'+ai,a.w||[],key=>(a.w||[]).includes(key));
+          return `<div class="adjit">${head}<p class="hint">Tap every weight it can be set to.${(a.w||[]).length?' Set to: '+(a.w||[]).map(x=>esc(wLab(wP(x,u)))).join(', ')+'.':''}</p>${pk.html}</div>`}
+        const su=activeSetup(),src=plSrc(a,su),bp=wP(a.base||('0'+u))||{v:0,u},all=plateKeys(a,su),hid=a.hide||[];
+        return `<div class="adjit">${head}
+          <div class="pl-grid"><label><span class="unit">Empty weight (no plates on)</span><span class="pl-in"><input type="number" min="0" max="200" step="0.25" inputmode="decimal" data-ab="${ai}" value="${bp.v}" aria-label="Empty weight"><span class="seg unitseg" role="group" aria-label="Empty weight unit"><button type="button" data-abu="${ai}:lb" aria-pressed="${bp.u==='lb'}">lb</button><button type="button" data-abu="${ai}:kg" aria-pressed="${bp.u==='kg'}">kg</button></span></span></label>
+          <label><span class="unit">Plates from</span><select data-ap="${ai}"><option value="own" ${src.shared?'':'selected'}>Its own plates</option>${(su.plates||[]).map(x=>`<option value="${x.id}" ${a.pset===x.id?'selected':''}>${esc(x.name)} (shared)</option>`).join('')}<option value="new">New shared plate set…</option></select></label></div>
+          ${src.shared?`<p class="hint">${esc(src.name)}: ${esc(plSum(src))}. Edit it under Plate sets below.</p>`:plRowsHTML('o'+ai,src)}
+          <span class="unit">How plates go on</span>
+          <div class="seg adjtype" role="group" aria-label="How plates go on"><button type="button" data-apr="${ai}:1" aria-pressed="${a.pairs!==false}">In pairs<small>one each side</small></button><button type="button" data-apr="${ai}:0" aria-pressed="${a.pairs===false}">Singles<small>any number</small></button></div>
+          <label class="pl-max"><span class="unit">Heaviest it can hold (optional)</span><span class="pl-in"><input type="number" min="0" max="400" step="0.5" inputmode="decimal" data-am="${ai}" value="${a.max>0?a.max:''}" placeholder="No limit" aria-label="Heaviest it can hold"><span class="unit">${src.u}</span></span></label>
+          <span class="unit">Settings you can make (${(a.w||[]).length})</span>
+          ${all.length?`<div class="weights">${all.map(key=>{const q=wP(key);return `<button type="button" class="chip" data-ah="${ai}:${key}" aria-pressed="${!hid.includes(key)}">${q.v}<i>${q.u}</i>${conv(q)}</button>`}).join('')}</div><p class="hint">Tap a setting to leave it out of workouts.</p>`:'<p class="hint">Add plates to see the weights it can make.</p>'}</div>`}).join('')}
         <button type="button" class="btn ghost small" data-aa="1">+ Add an adjustable ${EQWORD[k]}</button>
-        <p class="hint">Workouts set slow-change gear once per section (or once per superset pair), and guided mode pauses for every change until you tap Done.</p></div>`;
+        <p class="hint">Workouts set slow-change gear once per section (or once per superset pair), and guided mode pauses for every change until you tap Done. For plate-loaded gear it lists the plates to add or take off.</p></div>`;
     r.appendChild(div);
     const done=()=>{sortRack(st);save();renderRack();try{render()}catch(e){}};
     // fixed weights
@@ -1315,7 +1429,7 @@ function renderRack(){
     // a weight on an adjustable item (each weight belongs to one adjustable at most)
     const toggleAdj=(ai,key)=>{const a=st.adj[ai];a.w=a.w||[];
       if(a.w.includes(key)){a.w=a.w.filter(x=>x!==key);if(st.both.includes(key))st.both=st.both.filter(x=>x!==key);else if(!inAdj(key))st.w=st.w.filter(x=>x!==key)}
-      else{const wasFixed=isFixed(key);st.adj.forEach(x=>{x.w=(x.w||[]).filter(y=>y!==key)});a.w.push(key);if(!st.w.includes(key))st.w.push(key);if(wasFixed&&!st.both.includes(key))st.both.push(key)}};
+      else{const wasFixed=isFixed(key);st.adj.forEach(x=>{if(x.type!=='plate')x.w=(x.w||[]).filter(y=>y!==key)});a.w.push(key);if(!st.w.includes(key))st.w.push(key);if(wasFixed&&!st.both.includes(key))st.both.push(key)}};
     const target=id=>id==='f'?toggleFixed:key=>toggleAdj(+id.slice(1),key);
     div.querySelector(`#on-${k}`).onchange=ev=>{st.on=ev.target.checked;save();renderRack()};
     ['lb','kg'].forEach(nu=>{div.querySelector(`#u-${k}-${nu}`).onclick=()=>{if(nu===u)return;st.unit=nu;if(!rackBrowse[k])rackBrowse[k]=u;save();renderRack();try{render()}catch(e){}}});
@@ -1326,10 +1440,26 @@ function renderRack(){
         const on=id==='f'?isFixed(key):(st.adj[+id.slice(1)].w||[]).includes(key);if(!on)target(id)(key);done()};
       b.onclick=addIt;inp.onkeydown=ev=>{if(ev.key==='Enter')addIt()}});
     if(e.pair)div.querySelector(`#pair-${k}`).onchange=ev=>{st.pair=ev.target.checked;save()};
-    div.querySelectorAll('[data-aa]').forEach(b=>b.onclick=()=>{st.adj.push({id:'a'+Date.now().toString(36)+st.adj.length,speed:'slow',w:[]});done()});
+    div.querySelectorAll('[data-aa]').forEach(b=>b.onclick=()=>{st.adj.push({id:'a'+Date.now().toString(36)+st.adj.length,type:'sel',speed:'quick',w:[]});done()});
+    const su=activeSetup(),pdone=a=>{plateSync(st,a,su);done()},num=v=>{const n=parseFloat(v);return n>0?Math.round(n*100)/100:0};
+    div.querySelectorAll('[data-an]').forEach(el=>el.onchange=()=>{st.adj[+el.dataset.an].name=el.value.trim().slice(0,40);done()});
+    div.querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>{const[i,v]=b.dataset.at.split(':'),a=st.adj[+i];if((a.type||'sel')===v)return;a.type=v;a.speed=v==='plate'?'slow':'quick';
+      if(v==='plate'){a.base=a.base||('0'+u);a.pset=a.pset||'own';a.own=a.own||{p:[]};a.hide=a.hide||[]}pdone(a)});
+    div.querySelectorAll('[data-ab]').forEach(el=>el.onchange=()=>{const a=st.adj[+el.dataset.ab],bu=(wP(a.base||'0'+u)||{u}).u;a.base=num(el.value)+bu;pdone(a)});
+    div.querySelectorAll('[data-abu]').forEach(b=>b.onclick=()=>{const[i,nu]=b.dataset.abu.split(':'),a=st.adj[+i],bp=wP(a.base||'0'+u)||{v:0};a.base=bp.v+nu;pdone(a)});
+    div.querySelectorAll('[data-ap]').forEach(el=>el.onchange=()=>{const a=st.adj[+el.dataset.ap];
+      if(el.value==='new'){let n=su.plates.length+1,name='Plate set '+n;while(su.plates.some(x=>x.name===name))name='Plate set '+(++n);
+        const ns={id:'p'+Date.now().toString(36)+su.plates.length,name,u:(wP(a.base||'0'+u)||{u}).u,p:JSON.parse(JSON.stringify((a.own&&a.own.p)||[]))};su.plates.push(ns);a.pset=ns.id}
+      else a.pset=el.value;pdone(a)});
+    div.querySelectorAll('[data-apr]').forEach(b=>b.onclick=()=>{const[i,v]=b.dataset.apr.split(':'),a=st.adj[+i];a.pairs=v==='1';pdone(a)});
+    div.querySelectorAll('[data-am]').forEach(el=>el.onchange=()=>{const a=st.adj[+el.dataset.am];a.max=num(el.value)||null;pdone(a)});
+    div.querySelectorAll('[data-ah]').forEach(b=>b.onclick=()=>{const i=b.dataset.ah.indexOf(':'),a=st.adj[+b.dataset.ah.slice(0,i)],key=b.dataset.ah.slice(i+1);a.hide=a.hide||[];
+      if(a.hide.includes(key))a.hide=a.hide.filter(x=>x!==key);else{if((a.w||[]).length<=1)return;a.hide.push(key)}pdone(a)});
+    plWire(div,id=>{const a=st.adj[+id.slice(1)];a.own=a.own||{p:[]};return a.own.p},()=>{st.adj.forEach(a=>plateSync(st,a,su));done()});
     div.querySelectorAll('[data-ax]').forEach(b=>b.onclick=()=>{const a=st.adj[+b.dataset.ax];(a.w||[]).slice().forEach(key=>toggleAdj(+b.dataset.ax,key));st.adj.splice(+b.dataset.ax,1);done()});
     div.querySelectorAll('[data-aq]').forEach(b=>b.onclick=()=>{const[i,v]=b.dataset.aq.split(':');st.adj[+i].speed=v;done()});
   }
+  plSetsRender(r);
   const sl=document.createElement('label');sl.className='pairrow rk-listed';
   sl.innerHTML=`<input type="checkbox" id="showListed" ${showListed()?'checked':''}> When a weight is converted, also show it as listed on the bell, mace or club (e.g. 15.9 kg (35 lb))`;
   r.appendChild(sl);sl.querySelector('input').onchange=ev=>{S.showListed=ev.target.checked;save();try{render()}catch(e){}};
@@ -1343,9 +1473,9 @@ function renderRack(){
 function gearGroups(k,eq){const st=(eq||S.eq)[k],adj=(st.adj||[]).filter(a=>(a.w||[]).some(x=>st.w.includes(x))),both=st.both||[],word=EQWORD[k];
   const fixed=st.w.filter(x=>!adj.some(a=>a.w.includes(x))||both.includes(x)),out=[];
   if(fixed.length)out.push({label:`Fixed ${word}${fixed.length>1?'s':''} (${fixed.length})`,w:fixed});
-  adj.forEach((a,i)=>out.push({label:`Adjustable ${word}${adj.length>1?' '+(i+1):''}`,speed:a.speed==='quick'?'quick':'slow',w:st.w.filter(x=>a.w.includes(x))}));
+  adj.forEach((a,i)=>{const nm=(a.name||'').trim();out.push({label:nm||`Adjustable ${word}${adj.length>1?' '+(i+1):''}`,named:!!nm,plate:a.type==='plate',speed:a.speed==='quick'?'quick':'slow',w:st.w.filter(x=>a.w.includes(x))})});
   return out}
-function setupSummary(st){const p=Object.keys(EQ).filter(k=>st.eq[k].on&&st.eq[k].w.length).map(k=>`${EQ[k].name}: `+gearGroups(k,st.eq).map(g=>`${g.label.replace(/ \(\d+\)$/,'').toLowerCase()}${g.speed?' ('+g.speed+' change)':''} ${g.w.map(x=>{const q=wP(x,st.eq[k].unit);return q?wLab(q):x}).join(', ')}`).join('; '));return p.length?p.join(' · '):'No equipment yet'}
+function setupSummary(st){const p=Object.keys(EQ).filter(k=>st.eq[k].on&&st.eq[k].w.length).map(k=>`${EQ[k].name}: `+gearGroups(k,st.eq).map(g=>`${g.named?g.label:g.label.replace(/ \(\d+\)$/,'').toLowerCase()}${g.speed?' ('+g.speed+' change)':''} ${g.w.map(x=>{const q=wP(x,st.eq[k].unit);return q?wLab(q):x}).join(', ')}`).join('; '));return p.length?p.join(' · '):'No equipment yet'}
 function renderSetupBar(){
   const sg=$('setupSeg');sg.innerHTML='';
   S.setups.forEach(st=>{const b=document.createElement('button');b.type='button';b.textContent=st.name;b.setAttribute('aria-pressed',String(st.id===S.active));
@@ -1430,32 +1560,34 @@ const midItem=l=>l[Math.min(l.length-1,Math.floor((l.length-1)/2))];
    adjSteps() adds the weight changes to guided mode. */
 const ADJ_QUICK=15,ADJ_ONE={Tabata:1,AMRAP:1,Ladder:1,'Deck of cards':1};
 function adjItems(eq){const st=S.eq[eq];if(!st||!Array.isArray(st.adj)||!st.adj.length)return [];const own=new Set(effEq(eq).w||[]);
-  return st.adj.map(a=>({id:a.id,speed:a.speed==='quick'?'quick':'slow',w:(a.w||[]).filter(k=>own.has(k))})).filter(a=>a.w.length)}
-function adjFor(eq,wt){if(!eq||!wt)return null;const p=wP(wt,unitOf(eq));if(!p||(S.eq[eq].both||[]).includes(p.key))return null;return adjItems(eq).find(a=>a.w.includes(p.key))||null}
-function adjName(eq,a){const all=(S.eq[eq].adj||[]).filter(x=>(x.w||[]).length),n=all.findIndex(x=>x.id===a.id);return 'adjustable '+EQWORD[eq]+(all.length>1?' '+(n+1):'')}
+  return st.adj.map(a=>({id:a.id,speed:a.speed==='quick'?'quick':'slow',type:a.type==='plate'?'plate':'sel',name:(a.name||'').trim(),raw:a,w:(a.w||[]).filter(k=>own.has(k))})).filter(a=>a.w.length)}
+// the adjustable piece a weight needs; pid picks one when more than one piece can make it (m.piece on a move)
+function adjFor(eq,wt,pid){if(!eq||!wt)return null;const p=wP(wt,unitOf(eq));if(!p||(S.eq[eq].both||[]).includes(p.key))return null;const l=adjItems(eq).filter(a=>a.w.includes(p.key));return l.find(a=>a.id===pid)||l[0]||null}
+const adjOf=m=>m&&m.eq&&m.wt?adjFor(m.eq,m.wt,m.piece):null;
+function adjName(eq,a){const raw=(S.eq[eq].adj||[]).find(x=>x.id===a.id);if(raw&&(raw.name||'').trim())return raw.name.trim();const all=(S.eq[eq].adj||[]).filter(x=>(x.w||[]).length),n=all.findIndex(x=>x.id===a.id);return 'adjustable '+EQWORD[eq]+(all.length>1?' '+(n+1):'')}
 const adjKey=(m)=>{const p=wP(m.wt,unitOf(m.eq));return p?p.key:''};
 function adjSet(m,p){const pair=/^2 ×/.test(String(m.wt));if(adjKey(m)===p.key)return;m.adjFrom=m.wt;m.wt=(pair?'2 × ':'')+wLab(p);delete m.up;delete m.need}
 function adjPairs(b){
   // strength supersets: pair the moves so each pair needs one setting of a slow adjustable, then run lighter settings first
   const ms=b.moves;if(ms.length!==4)return;
-  const cost=(x,y)=>{const a=adjFor(x.eq,x.wt),c=adjFor(y.eq,y.wt);if(!a||!c||a.id!==c.id||x.eq!==y.eq||adjKey(x)===adjKey(y))return 0;return a.speed==='slow'?10:1};
+  const cost=(x,y)=>{const a=adjOf(x),c=adjOf(y);if(!a||!c||a.id!==c.id||x.eq!==y.eq||adjKey(x)===adjKey(y))return 0;return a.speed==='slow'?10:1};
   const opts=[[0,1,2,3],[0,2,1,3],[0,3,1,2]];let best=opts[0],bc=1e9;
   opts.forEach(o=>{const c=cost(ms[o[0]],ms[o[1]])+cost(ms[o[2]],ms[o[3]]);if(c<bc){bc=c;best=o}});
   let pr=[[ms[best[0]],ms[best[1]]],[ms[best[2]],ms[best[3]]]];
-  const lo=q=>{const k=q.map(m=>adjFor(m.eq,m.wt)?wP(m.wt,unitOf(m.eq)).kg:null).filter(x=>x!=null);return k.length?Math.min(...k):null};
-  const a0=pr[0].map(m=>adjFor(m.eq,m.wt)).find(Boolean),a1=pr[1].map(m=>adjFor(m.eq,m.wt)).find(Boolean);
+  const lo=q=>{const k=q.map(m=>adjOf(m)?wP(m.wt,unitOf(m.eq)).kg:null).filter(x=>x!=null);return k.length?Math.min(...k):null};
+  const a0=pr[0].map(m=>adjOf(m)).find(Boolean),a1=pr[1].map(m=>adjOf(m)).find(Boolean);
   if(a0&&a1&&a0.id===a1.id&&lo(pr[1])<lo(pr[0]))pr=[pr[1],pr[0]];
   b.moves=[...pr[0],...pr[1]];b.moves.forEach((m,i)=>{m.tag=(i<2?'A':'B')+(i%2+1)});
 }
 function fitAdjust(w){
   if(!w||!w.blocks)return w;
   w.blocks.forEach(b=>{delete b.adjNote;if(!b.moves||b.flow||['Warm-up','Cool-down','Practice'].includes(b.kind))return;
-    if(!b.moves.some(m=>adjFor(m.eq,m.wt)))return;
+    if(!b.moves.some(m=>adjOf(m)))return;
     if(b.kind==='Strength'){adjPairs(b);
-      for(let i=0;i+1<b.moves.length;i+=2){const x=b.moves[i],y=b.moves[i+1],a=adjFor(x.eq,x.wt),c=adjFor(y.eq,y.wt);
+      for(let i=0;i+1<b.moves.length;i+=2){const x=b.moves[i],y=b.moves[i+1],a=adjOf(x),c=adjOf(y);
         if(a&&c&&a.id===c.id&&x.eq===y.eq&&a.speed==='slow'&&adjKey(x)!==adjKey(y)){const px=wP(x.wt,unitOf(x.eq)),py=wP(y.wt,unitOf(y.eq)),p=px.kg<=py.kg?px:py;adjSet(x,p);adjSet(y,p)}}}
-    if(b.kind==='Intervals'||b.kind==='EMOM'){const kg=m=>adjFor(m.eq,m.wt)?wP(m.wt,unitOf(m.eq)).kg:-1;b.moves=b.moves.map((m,i)=>[m,i]).sort((x,y)=>kg(x[0])-kg(y[0])||x[1]-y[1]).map(x=>x[0])}
-    const by={};b.moves.forEach(m=>{const a=adjFor(m.eq,m.wt);if(!a)return;const k=m.eq+'|'+a.id;(by[k]=by[k]||{a,eq:m.eq,ms:[]}).ms.push(m)});
+    if(b.kind==='Intervals'||b.kind==='EMOM'){const kg=m=>adjOf(m)?wP(m.wt,unitOf(m.eq)).kg:-1;b.moves=b.moves.map((m,i)=>[m,i]).sort((x,y)=>kg(x[0])-kg(y[0])||x[1]-y[1]).map(x=>x[0])}
+    const by={};b.moves.forEach(m=>{const a=adjOf(m);if(!a)return;const k=m.eq+'|'+a.id;(by[k]=by[k]||{a,eq:m.eq,ms:[]}).ms.push(m)});
     const notes=[];
     Object.values(by).forEach(g=>{const nm=adjName(g.eq,g.a),ps=g.ms.map(m=>wP(m.wt,unitOf(m.eq))),keys=[...new Set(ps.map(p=>p.key))];
       if(keys.length<2){if(b.kind==='Strength'||g.a.speed==='quick')return;notes.push(`Your ${nm} stays at ${wTxt(ps[0].key,g.eq)} for this whole section.`);return}
@@ -1464,21 +1596,42 @@ function fitAdjust(w){
         notes.push(`Your ${nm} is ${g.a.speed==='slow'?'slow':'too slow mid-section'} to change, so it is set once: ${wTxt(lo.key,g.eq)} for every move it is used for here.`)}
       else if(g.a.speed==='quick')notes.push(`Quick change: switch your ${nm} between moves (${ps.filter((p,i,a)=>a.findIndex(q=>q.key===p.key)===i).sort((x,y)=>x.kg-y.kg).map(p=>wTxt(p.key,g.eq)).join(', ')}). Guided mode gives you the time.`);
       else notes.push(`Each pair uses one setting of your ${nm}. Between pairs, guided mode pauses so you can change it and waits for you to tap Done.`)});
+    plateShare(b,notes);
     if(notes.length)b.adjNote=notes.join(' ');
   });
   return w;
 }
+// pieces that share a plate set and are used in one section are loaded at the same time: make sure the pile covers
+// them all, stepping the heaviest down a setting at a time when it does not
+function plateShare(b,notes){const by={};
+  b.moves.forEach(m=>{const a=adjOf(m);if(!a||a.type!=='plate')return;const src=plSrc(a.raw);if(!src.shared)return;
+    const g=by[src.id]=by[src.id]||{src,ps:{}},k=m.eq+'|'+a.id;(g.ps[k]=g.ps[k]||{a,eq:m.eq,ms:[]}).ms.push(m)});
+  Object.values(by).forEach(g=>{const ps=Object.values(g.ps);if(ps.length<2)return;
+    const top=p=>p.ms.map(m=>wP(m.wt,unitOf(m.eq))).reduce((x,y)=>y.kg>x.kg?y:x),fits=()=>plFit(ps.map(p=>({a:p.a.raw,key:top(p).key})));
+    const lowerTo=(p,q)=>{p.ms.forEach(m=>{if(wP(m.wt,unitOf(m.eq)).kg>q.kg+1e-6)adjSet(m,q)});p.drop=q};
+    const below=p=>p.a.w.map(k=>wP(k)).filter(q=>q.kg<top(p).kg-1e-6).sort((x,y)=>y.kg-x.kg);
+    let ok=fits();
+    if(!ok){// lower one piece as little as possible
+      let best=null;ps.forEach(p=>{const t=top(p);for(const q of below(p)){if(plFit(ps.map(o=>({a:o.a.raw,key:o===p?q.key:top(o).key})))){const d=t.kg-q.kg;if(!best||d<best.d)best={p,q,d};break}}});
+      if(best){lowerTo(best.p,best.q);ok=true}}
+    for(let n=0;!ok&&n<40;n++){const hv=ps.slice().sort((x,y)=>top(y).kg-top(x).kg)[0],lower=below(hv)[0];if(!lower)break;lowerTo(hv,lower);ok=fits()}
+    const nm=p=>adjName(p.eq,p.a);
+    ps.filter(p=>p.drop).forEach(p=>notes.push(`Your ${nm(p)} shares ${g.src.name} with your ${listJoin(ps.filter(q=>q!==p).map(nm))}, so it is set to ${wTxt(p.drop.key,p.eq)} here and both can be loaded at once.`));
+    if(!ok)notes.push(`${g.src.name} can't load your ${listJoin(ps.map(nm))} at these weights at the same time. Guided mode tells you which plates to move between them.`)});
+}
 // guided mode: insert or fold in a weight change wherever an adjustable item needs a new setting
-function adjSteps(steps){
+function adjSteps(steps,w){
   if(!Object.keys(EQ).some(k=>adjItems(k).length))return steps;
-  const cur={},out=[];
-  const uses=s=>{if(s.rest||s.prep)return [];const ms=s.list?s.list:[{eq:s.eq,wt:s.wt}],r=[],seen=new Set();
-    ms.forEach(m=>{const a=adjFor(m.eq,m.wt);if(!a)return;const k=m.eq+'|'+a.id;if(seen.has(k))return;seen.add(k);r.push({a,k,eq:m.eq,key:wP(m.wt,unitOf(m.eq)).key})});return r};
+  const cur={},out=[],loads={};
+  const pc=(m,bi)=>m.piece||(((w&&w.blocks[bi])||{}).moves||[]).filter(x=>x.name===m.name&&x.eq===m.eq).map(x=>x.piece).find(Boolean);
+  const uses=s=>{if(s.rest||s.prep)return [];const ms=(s.list?s.list:[{eq:s.eq,wt:s.wt,name:s.name}]).map(m=>({eq:m.eq,wt:m.wt,piece:pc(m,s.bi)})),r=[],seen=new Set();
+    ms.forEach(m=>{const a=adjOf(m);if(!a)return;const k=m.eq+'|'+a.id;if(seen.has(k))return;seen.add(k);r.push({a,k,eq:m.eq,key:wP(m.wt,unitOf(m.eq)).key})});return r};
   steps.forEach(s=>{
     const need=uses(s).filter(u=>cur[u.k]!==u.key);
     if(need.length){
       const slow=need.some(u=>u.a.speed==='slow'),first=need.every(u=>cur[u.k]==null);
-      const txt='Set '+listJoin(need.map(u=>`your ${adjName(u.eq,u.a)} to ${wTxt(u.key,u.eq)}`));
+      const pl=[];need.forEach(u=>{if(u.a.type!=='plate')return;const r=plChange(u.eq,u.a.raw,u.key,loads);if(!r)return;pl.push(r);r.takes.forEach(t=>{cur[t.x]=t.key})});
+      const txt='Set '+listJoin(need.map(u=>`your ${adjName(u.eq,u.a)} to ${wTxt(u.key,u.eq)}`))+(pl.length?'. '+pl.map(r=>r.lines.join(', then ').replace(/^./,c=>c.toUpperCase())).join('. '):'');
       const to=need.map(u=>({eq:u.eq,wt:u.key})),prev=out[out.length-1],pr=prev&&(prev.rest||prev.prep)&&!prev.adjust;
       if(slow){
         if(pr){prev.secs=null;prev.adjust=true;prev.adjTo=to;prev.adjTxt=txt+'.';if(!prev.prep){prev.name='Change weight';prev.detail=`${txt}. Rest while you do it, then tap Done. Next: ${s.name}.`}else prev.detail=(prev.detail||'')+` ${txt}, then tap Done.`}
@@ -1489,12 +1642,17 @@ function adjSteps(steps){
         else out.push({bi:s.bi,block:s.block,kind:s.kind,name:'Quick weight change',detail:`${txt}. Next: ${s.name}.`,rest:true,adjust:true,adjTo:to,adjTxt:txt+'.',secs:ADJ_QUICK});
       }
       need.forEach(u=>cur[u.k]=u.key);
+      if(pl.length){const tgt=out[out.length-1]&&out[out.length-1].adjTo===to?out[out.length-1]:s;tgt.adjPl=pl}
     }
     out.push(s);
   });
   return out;
 }
-const adjTag=m=>{if(!m||!m.eq||!m.wt)return '';const a=adjFor(m.eq,m.wt);return a?`<span class="upt adj">⚙ Adjustable · ${a.speed==='slow'?'slow':'quick'} change</span>`:''};
+const adjTag=m=>{if(!m||!m.eq||!m.wt)return '';const a=adjOf(m);if(!a)return '';const nm=a.name||'Adjustable';return `<span class="upt adj">⚙ ${esc(nm)} · ${a.speed==='slow'?'slow':'quick'} change${a.type==='plate'?' · plates':''}</span>`};
+// pick which adjustable piece to use when more than one can make the move's weight
+function pieceSel(wi,bi,mi,m){if(!m||!m.eq||!m.wt)return '';const p=wP(m.wt,unitOf(m.eq));if(!p||(S.eq[m.eq].both||[]).includes(p.key))return '';
+  const l=adjItems(m.eq).filter(a=>a.w.includes(p.key));if(l.length<2)return '';const cur=adjOf(m);
+  return `<select class="pcsel" data-pc="${wi}:${bi}:${mi}" aria-label="Which ${EQWORD[m.eq]} to use">${l.map(a=>`<option value="${a.id}" ${cur&&cur.id===a.id?'selected':''}>${esc(adjName(m.eq,a))}</option>`).join('')}</select>`}
 function moveHist(name,eq,dbl){
   const out=[],u=unitOf(eq);
   Store.logs.slice().sort((a,b)=>a.ts-b.ts).forEach(l=>(l.moves||[]).forEach(m=>{
@@ -1895,7 +2053,7 @@ function blockHTML(b,bi,wi){
       <div class="go">${hasFlowAnim(b.flow)?flowDemoBtn(b.flow):b.flow.video?`<a class="demo vid" href="https://www.youtube.com/watch?v=${b.flow.video}" target="_blank" rel="noopener">▶ Watch a similar sequence</a>`:''}<button class="link" data-sf="${wi}:${bi}">⇄ Different flow</button></div>`;
   }else{
     body=`<ol class="moves">${b.moves.map((m,mi)=>{const lt=m.eq?lastTxt(m.name,m.eq):'';
-      return `<li class="${m.eq?'has-eq eq-'+m.eq:''}">${m.eq?`<div class="wline">${eqBanner(m.eq,m.wt,{light:!m.wt})}${b.kind==='Warm-up'||b.kind==='Cool-down'?'':wtAdj(wi,bi,mi,m.eq,m)+handSeg('wh',wi+':'+bi+':'+mi,m.name,m.eq)}</div>`:''}<span class="mv-name">${m.tag?`<span class="tag">${esc(m.tag)}</span> `:''}${esc(m.name)}${handsTag(m)}</span><span class="mv-dose">${esc(m.dose)}</span>${m.eq?upTag(m,m.eq)+adjTag(m):''}${lt?`<span class="last">${esc(lt)}</span>`:''}<span class="mv-cue">${m.cue?esc(m.cue)+' ':''}${demo(m.name,m.eq)}${SWAPPABLE(b)&&m.eq?` <button class="link swap" data-sw="${wi}:${bi}:${mi}" aria-label="Swap ${esc(m.name)} for a similar move">⇄ Swap</button>`:''}</span></li>`}).join('')}</ol>`;
+      return `<li class="${m.eq?'has-eq eq-'+m.eq:''}">${m.eq?`<div class="wline">${eqBanner(m.eq,m.wt,{light:!m.wt})}${b.kind==='Warm-up'||b.kind==='Cool-down'?'':wtAdj(wi,bi,mi,m.eq,m)+handSeg('wh',wi+':'+bi+':'+mi,m.name,m.eq)+pieceSel(wi,bi,mi,m)}</div>`:''}<span class="mv-name">${m.tag?`<span class="tag">${esc(m.tag)}</span> `:''}${esc(m.name)}${handsTag(m)}</span><span class="mv-dose">${esc(m.dose)}</span>${m.eq?upTag(m,m.eq)+adjTag(m):''}${lt?`<span class="last">${esc(lt)}</span>`:''}<span class="mv-cue">${m.cue?esc(m.cue)+' ':''}${demo(m.name,m.eq)}${SWAPPABLE(b)&&m.eq?` <button class="link swap" data-sw="${wi}:${bi}:${mi}" aria-label="Swap ${esc(m.name)} for a similar move">⇄ Swap</button>`:''}</span></li>`}).join('')}</ol>`;
   }
   const prep=b.kind==='Warm-up'||b.kind==='Cool-down';
   const peek=b.flow?b.flow.steps.slice(0,3).join(' → ')+(b.flow.steps.length>3?' …':''):(b.moves||[]).map(m=>m.name).slice(0,3).join(', ')+((b.moves||[]).length>3?` +${b.moves.length-3} more`:'');
@@ -1931,14 +2089,14 @@ function wKind(w){if(!w)return null;
   return{k:'single',t:'Single workout',name:'Built '+ago(w.built||Date.now()),when:''}}
 // the gear a workout needs: per implement, fixed weights (2 × when a pair is used) and each adjustable piece with its settings in order of use
 function needList(w){const by={};
-  const add=(eq,wt)=>{if(!eq)return;const e=by[eq]=by[eq]||{keys:[],pair:{},light:false};if(!wt){e.light=true;return}
-    const p=wP(wt,unitOf(eq));if(!p)return;if(!e.keys.includes(p.key))e.keys.push(p.key);if(/^2 ×/.test(String(wt)))e.pair[p.key]=1};
-  (w.blocks||[]).forEach(b=>{if(b.flow)add(b.flow.eq,b.wt);(b.moves||[]).forEach(m=>add(m.eq,m.wt))});
+  const add=(eq,wt,pid)=>{if(!eq)return;const e=by[eq]=by[eq]||{keys:[],pair:{},light:false};if(!wt){e.light=true;return}
+    const p=wP(wt,unitOf(eq));if(!p)return;const a=adjFor(eq,p.key,pid),kk=(a?a.id:'')+'@'+p.key;if(!e.keys.includes(kk))e.keys.push(kk);if(/^2 ×/.test(String(wt)))e.pair[p.key]=1};
+  (w.blocks||[]).forEach(b=>{if(b.flow)add(b.flow.eq,b.wt);(b.moves||[]).forEach(m=>add(m.eq,m.wt,m.piece))});
   return Object.keys(EQ).filter(k=>by[k]).map(k=>{const e=by[k],rows=[],fx=[],items={};
-    e.keys.forEach(key=>{const a=adjFor(k,key);if(a){(items[a.id]=items[a.id]||{a,keys:[]}).keys.push(key)}else fx.push(key)});
+    e.keys.forEach(kk=>{const i=kk.indexOf('@'),id=kk.slice(0,i),key=kk.slice(i+1),a=id?adjFor(k,key,id):null;if(a){const g=items[a.id]=items[a.id]||{a,keys:[]};if(!g.keys.includes(key))g.keys.push(key)}else if(!fx.includes(key))fx.push(key)});
     const t=key=>(e.pair[key]?'2 × ':'')+wTxt(key,k);
     if(fx.length)rows.push({label:'Fixed',txt:fx.slice().sort((x,y)=>wP(x).kg-wP(y).kg).map(t).join(', ')});
-    Object.values(items).forEach(g=>rows.push({label:adjName(k,g.a).replace(/^a/,'A'),speed:g.a.speed,txt:(g.keys.length>1?'set to ':'at ')+g.keys.map(t).join(', then ')}));
+    Object.values(items).forEach(g=>{const src=g.a.type==='plate'?plSrc(g.a.raw):null;rows.push({label:adjName(k,g.a).replace(/^a/,'A'),speed:g.a.speed,txt:(g.keys.length>1?'set to ':'at ')+g.keys.map(t).join(', then ')+(src?` (plates: ${src.shared?src.name:'its own'})`:'')})});
     if(!rows.length&&e.light)rows.push({label:'',txt:'your lightest one (warm-up drills)'});
     return {eq:k,rows}})}
 function needHTML(w){const l=needList(w);if(!l.length)return '';
@@ -2073,6 +2231,7 @@ function render(){
     const nb=flowBlock([old.flow.eq],old.min,new Set([old.flow.name]));if(nb&&nb.flow.name!==old.flow.name){w.blocks[bi]=nb;if(current.single)keepBuilt();render()}else{b.textContent='No other flows at your level';b.disabled=true}});
   const after=()=>{if(current.single)keepBuilt();render()};
   out.querySelectorAll('[data-wh]').forEach(b=>b.onclick=()=>{const[wi,bi,mi,name]=b.dataset.wh.split(':'),bl=wkAt(+wi).blocks[+bi];if(switchHands(bl,+mi,name))after()});
+  out.querySelectorAll('[data-pc]').forEach(el=>el.onchange=()=>{const[wi,bi,mi]=el.dataset.pc.split(':').map(Number),w=wkAt(wi),m=w.blocks[bi].moves[mi];m.piece=el.value;fitAdjust(w);after()});
   out.querySelectorAll('[data-wa]').forEach(b=>b.onclick=()=>{const[wi,bi,mi,d]=b.dataset.wa.split(':').map(Number),bl=wkAt(wi).blocks[bi],o=mi<0?bl:bl.moves[mi],eq=mi<0?bl.flow.eq:o.eq;
     if(stepWt(o,eq,d)){if(bl.kind==='Tabata'&&bl.timer)bl.timer.phases=tabataPhases(bl.moves);after()}else{b.disabled=true;b.title=d>0?'Heaviest in your rack':'Lightest in your rack'}});
   out.querySelectorAll('[data-skip]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();const[wi,bi]=b.dataset.skip.split(':').map(Number);skipPrep(wkAt(wi),bi);after()});
@@ -2207,7 +2366,7 @@ function guidedSteps(w){
       steps.push(Object.assign({},base,{name:ph.name,detail:`${ph.label}${m.dose&&!/ s$/.test(m.dose)?' · '+m.dose:''}${half?' · switch lead side halfway':emom?' · switch lead side halfway through the reps':''}`,wt:m.wt,eq:m.eq,cue:m.cue,secs:ph.secs,half,one,lastKey:m.eq?[m.name,m.eq]:null}));
     });
   });
-  const st2=adjSteps(steps);steps.length=0;steps.push(...st2);
+  const st2=adjSteps(steps,w);steps.length=0;steps.push(...st2);
   // number the working sets of each section and of each move, for the "sets done / left" line in guided mode
   const work=x=>!x.rest&&!x.prep&&!x.nocount,sec={},mv={};
   steps.forEach(x=>{if(!work(x))return;sec[x.bi]=(sec[x.bi]||0)+1;x.secI=sec[x.bi];const k=x.bi+'|'+x.name;mv[k]=(mv[k]||0)+1;x.mvI=mv[k]});
@@ -2400,6 +2559,7 @@ function gDraw(){
       if(c){const m=s.list[c.s%s.list.length];const r=cardReps(c.v);cardHTML=`<div class="card ${c.s===1||c.s===2?'red':''}"><span>${cardLabel(c.v)}${SUITS[c.s]}</span></div><p class="card-do"><b>${esc(m.name)}</b> × ${sided(m)?Math.ceil(r/2)+' per side, then switch lead side':r}</p>`}
       ex+=`<div class="deckrow">${cardHTML}</div><div class="ctr"><button class="btn" data-g="draw">Draw a card</button><span class="hint">${G.deck[s.bi]?left+' left in the deck':'52 cards'}</span></div>${G.w.blocks[s.bi]&&G.w.blocks[s.bi].target?`<p class="hint">Target: ${G.w.blocks[s.bi].target} cards</p>`:''}`}
   }
+  if(s.adjPl&&s.adjPl.length)ex=plStepsHTML(s.adjPl)+ex;
   $('gExtra').innerHTML=ex;
   $('gExtra').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{
     const k=b.dataset.g;
