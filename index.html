@@ -641,7 +641,7 @@ textarea{min-height:70px;resize:vertical}
 .mg-verdict{font-size:1.02rem;margin:0 0 6px}.mg-due{border-left:3px solid var(--accent);padding:6px 10px;margin:10px 0;background:var(--accent-soft)}
 .meastbl table{width:100%;border-collapse:collapse;font-size:.88rem}.meastbl td,.meastbl th{padding:5px 6px 5px 0;text-align:left;border-bottom:1px solid var(--line)}.meastbl th{font-family:var(--mono);font-size:.7rem;color:var(--muted);text-transform:uppercase}
 .meastbl .up{color:var(--good);font-weight:700}
-.need{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:8px 12px;margin:8px 0}.need ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:6px}.need li{display:grid;gap:2px}.need li b{display:flex;align-items:center;gap:6px}.need-r{font-size:.9rem;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}.need-l{color:var(--muted)}
+.need-st{display:block;font-size:.85em;color:var(--muted)}.need{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:8px 12px;margin:8px 0}.need ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:6px}.need li{display:grid;gap:2px}.need li b{display:flex;align-items:center;gap:6px}.need-r{font-size:.9rem;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}.need-l{color:var(--muted)}
 .wkind{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-bottom:4px}
 .wkind b{font-family:var(--mono);font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;border-radius:999px;padding:3px 9px;background:var(--accent-soft);color:var(--accent)}
 .wkind.wk-program b{background:var(--eq-club-soft);color:var(--eq-club-ink)}
@@ -1286,10 +1286,14 @@ function plateSync(st,a,su){if(!a||a.type!=='plate')return;st.adj=st.adj||[];st.
   a.w=nw;sortRack(st)}
 function plateSyncAll(su){su.plates=Array.isArray(su.plates)?su.plates:[];for(const k in su.eq)(su.eq[k].adj||[]).forEach(a=>plateSync(su.eq[k],a,su))}
 // the plates to put on a piece for one setting: closest to what is on it now, within the plates free to use (null = whole pile)
+const plLess=(x,y)=>{for(let i=0;i<x.length;i++)if(x[i]!==y[i])return x[i]<y[i];return false};
 function plLoad(a,key,cur,free,su){const src=plSrc(a,su),{list}=plCombos(a,src),want=plWant(a,src,key);if(want==null)return null;
-  let best=null,bs=Infinity;
+  let best=null,bs=null;const ps=plPlates(src),small=a.load==='small';
+  // the piece's plate choice comes first (fewest plates, or the smallest plates for a low profile), then fewest changes
+  const pref=c=>small?ps.map((p,i)=>i).sort((i,j)=>ps[j].w-ps[i].w).map(i=>c[i]):[c.reduce((s,v)=>s+v,0)];
   list.forEach(x=>{if(Math.abs(x.t-want)>0.01)return;if(free&&x.c.some((v,i)=>v>(free[i]||0)+((cur&&cur[i])||0)))return;
-    const sc=x.c.reduce((s,v,i)=>s+Math.abs(v-((cur&&cur[i])||0)),0)*100+x.c.reduce((s,v)=>s+v,0);if(sc<bs){bs=sc;best=x.c}});
+    const sc=[...pref(x.c),x.c.reduce((s,v,i)=>s+Math.abs(v-((cur&&cur[i])||0)),0),x.c.reduce((s,v)=>s+v,0)];
+    if(!bs||plLess(sc,bs)){bs=sc;best=x.c}});
   return best}
 // can these pieces (all on one plate set) be loaded to these settings at the same time?
 function plFit(items,su){if(!items.length)return true;const src=plSrc(items[0].a,su),pile=plPlates(src).map(x=>x.n);
@@ -1414,6 +1418,8 @@ function renderRack(){
           <div class="pl-grid"><label><span class="unit">Empty weight (no plates on)</span><span class="pl-in"><input type="number" min="0" max="200" step="0.25" inputmode="decimal" data-ab="${ai}" value="${bp.v}" aria-label="Empty weight"><span class="seg unitseg" role="group" aria-label="Empty weight unit"><button type="button" data-abu="${ai}:lb" aria-pressed="${bp.u==='lb'}">lb</button><button type="button" data-abu="${ai}:kg" aria-pressed="${bp.u==='kg'}">kg</button></span></span></label>
           <label><span class="unit">Plates from</span><select data-ap="${ai}"><option value="own" ${src.shared?'':'selected'}>Its own plates</option>${(su.plates||[]).map(x=>`<option value="${x.id}" ${a.pset===x.id?'selected':''}>${esc(x.name)} (shared)</option>`).join('')}<option value="new">New shared plate set…</option></select></label></div>
           ${src.shared?`<p class="hint">${esc(src.name)}: ${esc(plSum(src))}. Edit it under Plate sets below.</p>`:plRowsHTML('o'+ai,src)}
+          <span class="unit">How to pick plates</span>
+          <div class="seg adjtype" role="group" aria-label="How to pick plates"><button type="button" data-ald="${ai}:few" aria-pressed="${a.load!=='small'}">Fewest plates<small>heaviest plates first</small></button><button type="button" data-ald="${ai}:small" aria-pressed="${a.load==='small'}">Smallest plates<small>low profile</small></button></div>
           <label class="pairrow"><input type="checkbox" data-abal="${ai}" ${a.bal===true?'checked':''}> Balanced load required (plates must go on in pairs, one each side)</label>
           <label class="pl-max"><span class="unit">Heaviest it can hold (optional)</span><span class="pl-in"><input type="number" min="0" max="400" step="0.5" inputmode="decimal" data-am="${ai}" value="${a.max>0?a.max:''}" placeholder="No limit" aria-label="Heaviest it can hold"><span class="unit">${src.u}</span></span></label>
           <span class="unit">Settings you can make (${(a.w||[]).length})</span>
@@ -1450,6 +1456,7 @@ function renderRack(){
       if(el.value==='new'){let n=su.plates.length+1,name='Plate set '+n;while(su.plates.some(x=>x.name===name))name='Plate set '+(++n);
         const ns={id:'p'+Date.now().toString(36)+su.plates.length,name,u:(wP(a.base||'0'+u)||{u}).u,p:JSON.parse(JSON.stringify((a.own&&a.own.p)||[]))};su.plates.push(ns);a.pset=ns.id}
       else a.pset=el.value;pdone(a)});
+    div.querySelectorAll('[data-ald]').forEach(b=>b.onclick=()=>{const[i,v]=b.dataset.ald.split(':'),a=st.adj[+i];a.load=v==='small'?'small':'few';pdone(a)});
     div.querySelectorAll('[data-abal]').forEach(el=>el.onchange=()=>{const a=st.adj[+el.dataset.abal];a.bal=el.checked;pdone(a)});
     div.querySelectorAll('[data-am]').forEach(el=>el.onchange=()=>{const a=st.adj[+el.dataset.am];a.max=num(el.value)||null;pdone(a)});
     div.querySelectorAll('[data-ah]').forEach(b=>b.onclick=()=>{const i=b.dataset.ah.indexOf(':'),a=st.adj[+b.dataset.ah.slice(0,i)],key=b.dataset.ah.slice(i+1);a.hide=a.hide||[];
@@ -1578,10 +1585,17 @@ function adjPairs(b){
   if(a0&&a1&&a0.id===a1.id&&lo(pr[1])<lo(pr[0]))pr=[pr[1],pr[0]];
   b.moves=[...pr[0],...pr[1]];b.moves.forEach((m,i)=>{m.tag=(i<2?'A':'B')+(i%2+1)});
 }
+// a move set on an adjustable piece uses a fixed implement instead when one is the same weight (within half a kilo, so a
+// 16 kg bell stands in for a 35 lb setting); pair moves only when the setup has matching fixed pairs
+function preferFixed(b){b.moves.forEach(m=>{const a=adjOf(m);if(!a)return;const p=wP(m.wt,unitOf(m.eq)),e=effEq(m.eq);if(!p)return;
+  if(isPairWt(m)&&!e.pair)return;
+  const fx=(e.w||[]).filter(k=>!adjFor(m.eq,k)).map(k=>wP(k)).filter(q=>q&&Math.abs(q.kg-p.kg)<=0.5).sort((x,y)=>Math.abs(x.kg-p.kg)-Math.abs(y.kg-p.kg))[0];
+  if(!fx)return;if(fx.key!==p.key){if(!m.adjFrom)m.adjFrom=m.wt;m.wt=(isPairWt(m)?'2 × ':'')+wLab(fx)}delete m.piece;delete m.piece2})}
 function fitAdjust(w){
   if(!w||!w.blocks)return w;
   w.blocks.forEach(b=>{delete b.adjNote;if(!b.moves||b.flow||['Warm-up','Cool-down','Practice'].includes(b.kind))return;
     if(!b.moves.some(m=>adjOf(m)))return;
+    preferFixed(b);if(!b.moves.some(m=>adjOf(m)))return;
     if(b.kind==='Strength'){adjPairs(b);
       for(let i=0;i+1<b.moves.length;i+=2){const x=b.moves[i],y=b.moves[i+1],a=adjOf(x),c=adjOf(y);
         if(a&&c&&a.id===c.id&&x.eq===y.eq&&a.speed==='slow'&&adjKey(x)!==adjKey(y)){const px=wP(x.wt,unitOf(x.eq)),py=wP(y.wt,unitOf(y.eq)),p=px.kg<=py.kg?px:py;adjSet(x,p);adjSet(y,p)}}}
@@ -2126,11 +2140,22 @@ function needList(w){const by={};
     e.keys.forEach(kk=>{const i=kk.indexOf('@'),id=kk.slice(0,i),key=kk.slice(i+1),a=id?adjFor(k,key,id):null;if(a){const g=items[a.id]=items[a.id]||{a,keys:[]};if(!g.keys.includes(key))g.keys.push(key)}else if(!fx.includes(key))fx.push(key)});
     const t=key=>(e.pair[key]?'2 × ':'')+wTxt(key,k);
     if(fx.length)rows.push({label:'Fixed',txt:fx.slice().sort((x,y)=>wP(x).kg-wP(y).kg).map(t).join(', ')});
-    Object.values(items).forEach(g=>{const src=g.a.type==='plate'?plSrc(g.a.raw):null;rows.push({label:adjName(k,g.a).replace(/^a/,'A'),speed:g.a.speed,txt:(g.keys.length>1?'set to ':'at ')+g.keys.map(t).join(', then ')+(src?` (plates: ${src.shared?src.name:'its own'})`:'')})});
+    Object.values(items).forEach(g=>{const src=g.a.type==='plate'?plSrc(g.a.raw):null;rows.push({label:adjName(k,g.a).replace(/^a/,'A'),speed:g.a.speed,pid:k+'|'+g.a.id,plate:!!src,txt:(g.keys.length>1?'set to ':'at ')+g.keys.map(t).join(', then ')+(src?` (plates: ${src.shared?src.name:'its own'})`:'')})});
     if(!rows.length&&e.light)rows.push({label:'',txt:'your lightest one (warm-up drills)'});
     return {eq:k,rows}})}
-function needHTML(w){const l=needList(w);if(!l.length)return '';
-  return `<div class="need"><div class="eyebrow">You'll need</div><ul>${l.map(n=>`<li class="eq-${n.eq}"><b>${EQ_ICON[n.eq]}${EQ[n.eq].name}</b>${n.rows.map(r=>`<span class="need-r">${r.label?`<span class="need-l">${esc(r.label)}</span>${r.speed?`<i class="tg-sp tg-${r.speed}">${r.speed==='slow'?'Slow change':'Quick change'}</i>`:''} `:''}${esc(r.txt)}</span>`).join('')}</li>`).join('')}</ul></div>`}
+/* plates for the workout: walk every plate piece's settings in order of use (as guided mode does) to get each piece's
+   starting plates and, per pile, the most of each plate size out at once */
+function plateNeed(w){const loads={},start={},peak={},order=[];
+  (w.blocks||[]).forEach(b=>(b.moves||[]).forEach(m=>{const a=adjOf(m);if(!a)return;const key=wP(m.wt,unitOf(m.eq)).key;
+    if(a.type==='plate')order.push({eq:m.eq,a,key});const a2=isPairWt(m)&&m.piece2?adjFor(m.eq,m.wt,m.piece2):null;if(a2&&a2.id!==a.id&&a2.type==='plate')order.push({eq:m.eq,a:a2,key})}));
+  order.forEach(o=>{const k=o.eq+'|'+o.a.id,r=plChange(o.eq,o.a.raw,o.key,loads);if(!r)return;if(!(k in start))start[k]=r.on;
+    const src=plSrc(o.a.raw),ps=plPlates(src);
+    const P=peak[src.id]=peak[src.id]||{name:src.shared?src.name:`${adjName(o.eq,o.a).replace(/^a/,'A')}'s own plates`,ps,u:src.u,c:ps.map(()=>0)};
+    ps.forEach((_,i)=>{const v=Object.values(loads).filter(L=>L.src===src.id).reduce((s,L)=>s+(L.c[i]||0),0);P.c[i]=Math.max(P.c[i],v)})});
+  const piles=Object.values(peak).map(P=>({name:P.name,txt:P.ps.map((p,i)=>({p,n:P.c[i]})).filter(x=>x.n).sort((x,y)=>y.p.w-x.p.w).map(x=>`${x.n} × ${x.p.w} ${P.u}`).join(', ')||'none'}));
+  return {start,piles}}
+function needHTML(w){const l=needList(w);if(!l.length)return '';const pn=plateNeed(w);
+  return `<div class="need"><div class="eyebrow">You'll need</div><ul>${l.map(n=>`<li class="eq-${n.eq}"><b>${EQ_ICON[n.eq]}${EQ[n.eq].name}</b>${n.rows.map(r=>`<span class="need-r">${r.label?`<span class="need-l">${esc(r.label)}</span>${r.speed?`<i class="tg-sp tg-${r.speed}">${r.speed==='slow'?'Slow change':'Quick change'}</i>`:''} `:''}${esc(r.txt)}${r.plate&&pn.start[r.pid]?`<span class="need-st">Start with ${esc(pn.start[r.pid])} on it</span>`:''}</span>`).join('')}</li>`).join('')}${pn.piles.length?`<li class="need-pl"><b>Plates to have out</b>${pn.piles.map(x=>`<span class="need-r"><span class="need-l">${esc(x.name)}</span> ${esc(x.txt)}</span>`).join('')}</li>`:''}</ul></div>`}
 function workoutHTML(w,wi,heading){const K=wKind(w);
   return `<div class="sheet"><div class="sheet-head"><div><div class="wkind wk-${K.k}"><b>${K.t}</b><span>${esc(K.name)}${K.when?' · '+esc(K.when):''}</span></div><h2>${GOALS[w.type]} · ${w.minutes} min</h2></div>
     <div class="tags"><span class="tag">${esc(activeSetup().name)}</span><span class="tag">${LEVELS[S.level-1]}</span>${w.eqs.map(k=>`<span class="tag tag-eq eq-${k}">${EQ_ICON[k]}${EQ[k].name}</span>`).join('')}</div></div>
