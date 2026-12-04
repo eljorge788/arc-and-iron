@@ -1254,8 +1254,8 @@ function save(){try{localStorage.setItem('ironflow',JSON.stringify(S))}catch(e){
 /* ---------- plate-loaded adjustable gear ----------
    An adjustable item (S.eq[k].adj) has type 'sel' (built-in settings: dial, pin or lever; its w is picked by hand) or
    'plate'. Every item may have a name. A plate item keeps base (empty weight key, e.g. "10lb"), pset (the id of a plate
-   set on the setup, or 'own' with own:{p:[{w,n}]} in the base's unit), pairs (false = singles, else plates go on in
-   pairs), max (heaviest load in the plates' unit, optional) and hide (settings left out of workouts). plateSync() works out
+   set on the setup, or 'own' with own:{p:[{w,n}]} in the base's unit), bal (true = balanced load required, plates go on
+   in pairs; default singles on one rack), max (heaviest load in the plates' unit, optional) and hide (settings left out of workouts). plateSync() works out
    every setting the plates can make and keeps a.w and the rack's st.w in step, so the rest of the app reads a.w as before.
    Plate sets live on the setup (setup.plates = [{id,name,u,p:[{w,n}]}]) so pieces of different implements can share one
    pile: fitAdjust() checks that pieces loaded at the same time fit the pile, and adjSteps() says plate by plate what to
@@ -1270,7 +1270,7 @@ function baseIn(a,u){const p=wP(a.base||('0'+u));if(!p)return 0;return p.u===u?p
 function plPlates(src){return (src.p||[]).map(x=>({w:r2(+x.w||0),n:Math.min(20,Math.max(0,Math.floor(+x.n||0)))})).filter(x=>x.w>0&&x.n>0)}
 const PLC={};
 // every way to load a piece: plate counts per size (even counts when plates go on in pairs) and the plate total
-function plCombos(a,src){const ps=plPlates(src),st=a.pairs===false?1:2,key=JSON.stringify([ps,st]);if(PLC[key])return PLC[key];
+function plCombos(a,src){const ps=plPlates(src),st=a.bal===true?2:1,key=JSON.stringify([ps,st]);if(PLC[key])return PLC[key];
   const list=[],c=[];let guard=0;
   const rec=(i,t)=>{if(guard>60000)return;if(i===ps.length){guard++;list.push({c:c.slice(),t:r2(t)});return}
     for(let j=0;j*st<=ps[i].n;j++){c[i]=j*st;rec(i+1,t+j*st*ps[i].w)}};
@@ -1308,10 +1308,10 @@ function plChange(eq,a,key,loads,su){const src=plSrc(a,su),ps=plPlates(src),u=sr
   if(!c){c=plLoad(a,key,cur&&cur.c,null,su);if(!c)return null;
     const short=c.map((v,i)=>Math.max(0,v-((cur&&cur.c[i])||0)-free[i]));
     others.forEach(x=>{const L=loads[x];if(!short.some(Boolean))return;
-      const got=L.c.map((v,i)=>{let t=Math.min(v,short[i]);if(t%2&&L.a.pairs!==false&&t<v)t++;short[i]=Math.max(0,short[i]-t);return t});
+      const got=L.c.map((v,i)=>{let t=Math.min(v,short[i]);if(t%2&&L.a.bal===true&&t<v)t++;short[i]=Math.max(0,short[i]-t);return t});
       if(!got.some(Boolean))return;L.c=L.c.map((v,i)=>v-got[i]);L.key=r2(baseIn(L.a,u)+L.c.reduce((s,v,i)=>s+v*ps[i].w,0))+u;
       takes.push({x,txt:`Take ${plList(got,ps,u)} off your ${adjName(L.eq,L.a)}`,key:L.key})})}
-  const was=cur?cur.c:null,lines=[],pr=a.pairs!==false?' (half on each side)':'';
+  const was=cur?cur.c:null,lines=[],pr=a.bal===true?' (half on each side)':'';
   takes.forEach(t=>lines.push(t.txt));
   if(!was)lines.push(c.some(Boolean)?`Load ${plList(c,ps,u)}${pr}`:'Use it empty, no plates');
   else{const off=c.map((v,i)=>Math.max(0,was[i]-v)),on=c.map((v,i)=>Math.max(0,v-was[i]));
@@ -1414,8 +1414,7 @@ function renderRack(){
           <div class="pl-grid"><label><span class="unit">Empty weight (no plates on)</span><span class="pl-in"><input type="number" min="0" max="200" step="0.25" inputmode="decimal" data-ab="${ai}" value="${bp.v}" aria-label="Empty weight"><span class="seg unitseg" role="group" aria-label="Empty weight unit"><button type="button" data-abu="${ai}:lb" aria-pressed="${bp.u==='lb'}">lb</button><button type="button" data-abu="${ai}:kg" aria-pressed="${bp.u==='kg'}">kg</button></span></span></label>
           <label><span class="unit">Plates from</span><select data-ap="${ai}"><option value="own" ${src.shared?'':'selected'}>Its own plates</option>${(su.plates||[]).map(x=>`<option value="${x.id}" ${a.pset===x.id?'selected':''}>${esc(x.name)} (shared)</option>`).join('')}<option value="new">New shared plate set…</option></select></label></div>
           ${src.shared?`<p class="hint">${esc(src.name)}: ${esc(plSum(src))}. Edit it under Plate sets below.</p>`:plRowsHTML('o'+ai,src)}
-          <span class="unit">How plates go on</span>
-          <div class="seg adjtype" role="group" aria-label="How plates go on"><button type="button" data-apr="${ai}:1" aria-pressed="${a.pairs!==false}">In pairs<small>one each side</small></button><button type="button" data-apr="${ai}:0" aria-pressed="${a.pairs===false}">Singles<small>any number</small></button></div>
+          <label class="pairrow"><input type="checkbox" data-abal="${ai}" ${a.bal===true?'checked':''}> Balanced load required (plates must go on in pairs, one each side)</label>
           <label class="pl-max"><span class="unit">Heaviest it can hold (optional)</span><span class="pl-in"><input type="number" min="0" max="400" step="0.5" inputmode="decimal" data-am="${ai}" value="${a.max>0?a.max:''}" placeholder="No limit" aria-label="Heaviest it can hold"><span class="unit">${src.u}</span></span></label>
           <span class="unit">Settings you can make (${(a.w||[]).length})</span>
           ${all.length?`<div class="weights">${all.map(key=>{const q=wP(key);return `<button type="button" class="chip" data-ah="${ai}:${key}" aria-pressed="${!hid.includes(key)}">${q.v}<i>${q.u}</i>${conv(q)}</button>`}).join('')}</div><p class="hint">Tap a setting to leave it out of workouts.</p>`:'<p class="hint">Add plates to see the weights it can make.</p>'}</div>`}).join('')}
@@ -1451,7 +1450,7 @@ function renderRack(){
       if(el.value==='new'){let n=su.plates.length+1,name='Plate set '+n;while(su.plates.some(x=>x.name===name))name='Plate set '+(++n);
         const ns={id:'p'+Date.now().toString(36)+su.plates.length,name,u:(wP(a.base||'0'+u)||{u}).u,p:JSON.parse(JSON.stringify((a.own&&a.own.p)||[]))};su.plates.push(ns);a.pset=ns.id}
       else a.pset=el.value;pdone(a)});
-    div.querySelectorAll('[data-apr]').forEach(b=>b.onclick=()=>{const[i,v]=b.dataset.apr.split(':'),a=st.adj[+i];a.pairs=v==='1';pdone(a)});
+    div.querySelectorAll('[data-abal]').forEach(el=>el.onchange=()=>{const a=st.adj[+el.dataset.abal];a.bal=el.checked;pdone(a)});
     div.querySelectorAll('[data-am]').forEach(el=>el.onchange=()=>{const a=st.adj[+el.dataset.am];a.max=num(el.value)||null;pdone(a)});
     div.querySelectorAll('[data-ah]').forEach(b=>b.onclick=()=>{const i=b.dataset.ah.indexOf(':'),a=st.adj[+b.dataset.ah.slice(0,i)],key=b.dataset.ah.slice(i+1);a.hide=a.hide||[];
       if(a.hide.includes(key))a.hide=a.hide.filter(x=>x!==key);else{if((a.w||[]).length<=1)return;a.hide.push(key)}pdone(a)});
@@ -1587,8 +1586,8 @@ function fitAdjust(w){
       for(let i=0;i+1<b.moves.length;i+=2){const x=b.moves[i],y=b.moves[i+1],a=adjOf(x),c=adjOf(y);
         if(a&&c&&a.id===c.id&&x.eq===y.eq&&a.speed==='slow'&&adjKey(x)!==adjKey(y)){const px=wP(x.wt,unitOf(x.eq)),py=wP(y.wt,unitOf(y.eq)),p=px.kg<=py.kg?px:py;adjSet(x,p);adjSet(y,p)}}}
     if(b.kind==='Intervals'||b.kind==='EMOM'){const kg=m=>adjOf(m)?wP(m.wt,unitOf(m.eq)).kg:-1;b.moves=b.moves.map((m,i)=>[m,i]).sort((x,y)=>kg(x[0])-kg(y[0])||x[1]-y[1]).map(x=>x[0])}
+    const notes=[];pairFit(b,notes);plateShare(b,notes);
     const by={};b.moves.forEach(m=>{const a=adjOf(m);if(!a)return;const k=m.eq+'|'+a.id;(by[k]=by[k]||{a,eq:m.eq,ms:[]}).ms.push(m)});
-    const notes=[];
     Object.values(by).forEach(g=>{const nm=adjName(g.eq,g.a),ps=g.ms.map(m=>wP(m.wt,unitOf(m.eq))),keys=[...new Set(ps.map(p=>p.key))];
       if(keys.length<2){if(b.kind==='Strength'||g.a.speed==='quick')return;notes.push(`Your ${nm} stays at ${wTxt(ps[0].key,g.eq)} for this whole section.`);return}
       const one=g.a.speed==='slow'?b.kind!=='Strength':!!ADJ_ONE[b.kind];
@@ -1596,27 +1595,57 @@ function fitAdjust(w){
         notes.push(`Your ${nm} is ${g.a.speed==='slow'?'slow':'too slow mid-section'} to change, so it is set once: ${wTxt(lo.key,g.eq)} for every move it is used for here.`)}
       else if(g.a.speed==='quick')notes.push(`Quick change: switch your ${nm} between moves (${ps.filter((p,i,a)=>a.findIndex(q=>q.key===p.key)===i).sort((x,y)=>x.kg-y.kg).map(p=>wTxt(p.key,g.eq)).join(', ')}). Guided mode gives you the time.`);
       else notes.push(`Each pair uses one setting of your ${nm}. Between pairs, guided mode pauses so you can change it and waits for you to tap Done.`)});
-    plateShare(b,notes);
     if(notes.length)b.adjNote=notes.join(' ');
   });
   return w;
 }
+/* Pair moves ("2 × 20 lb": two bells or two clubs) on adjustable gear need two pieces set to that weight. A move keeps
+   m.piece and m.piece2; pairFit() picks the two (pieces on different plates first, then two that fit a shared pile
+   together) and steps the weight to the nearest one two pieces can make when needed. */
+const isPairWt=m=>/^2 ×/.test(String(m&&m.wt||''));
+// two adjustable pieces that can both be set to this weight at once, or null
+function pairFor(eq,key,pref){const l=adjItems(eq).filter(a=>a.w.includes(key));if(l.length<2)return null;
+  const ok=(x,y)=>{if(x.type!=='plate'||y.type!=='plate')return true;const sx=plSrc(x.raw),sy=plSrc(y.raw);return sx.id!==sy.id||plFit([{a:x.raw,key},{a:y.raw,key}])};
+  const sorted=l.slice().sort((x,y)=>(y.id===pref)-(x.id===pref));let best=null;
+  for(let i=0;i<sorted.length;i++)for(let j=i+1;j<sorted.length;j++){const x=sorted[i],y=sorted[j];if(!ok(x,y))continue;
+    const sep=x.type!=='plate'||y.type!=='plate'||plSrc(x.raw).id!==plSrc(y.raw).id;if(!best||(sep&&!best.sep))best={a:x,b:y,sep};if(best.sep&&(i===0))return best}
+  return best}
+// can this implement do pair moves: matching fixed pairs, or two adjustable pieces that share a weight
+function hasPair(eq){const e=effEq(eq);if(e&&e.pair)return true;if(!e||!e.on)return false;
+  const ks=new Set();for(const a of adjItems(eq))for(const k of a.w){if(ks.has(k)&&pairFor(eq,k))return true;ks.add(k)}return false}
+function pairFit(b,notes){
+  b.moves.forEach(m=>{if(!isPairWt(m))return;delete m.piece2;const eq=m.eq,p=wP(m.wt,unitOf(eq));if(!p)return;
+    if(!adjFor(eq,p.key,m.piece))return; // a fixed pair
+    let pr=pairFor(eq,p.key,m.piece);
+    if(!pr){const fixed=(effEq(eq).pair?(effEq(eq).w||[]).filter(k=>!adjFor(eq,k)):[]).map(k=>wP(k));
+      const cands=[...new Set(adjItems(eq).flatMap(a=>a.w))].map(k=>wP(k)).filter(q=>pairFor(eq,q.key)).concat(fixed);
+      if(!cands.length){notes.push(`${m.name} needs two ${EQWORD[eq]}s at the same weight, and your gear can't make a matching pair. Use the one-hand version, or add a matching pair to your setup.`);return}
+      const under=cands.filter(q=>q.kg<=p.kg+1e-6).sort((x,y)=>y.kg-x.kg),over=cands.filter(q=>q.kg>p.kg).sort((x,y)=>x.kg-y.kg),q=under[0]||over[0];
+      adjSet(m,q);pr=adjFor(eq,q.key)?pairFor(eq,q.key,m.piece):null;
+      notes.push(`${m.name} needs two ${EQWORD[eq]}s at the same weight, so it is set to 2 × ${wTxt(q.key,eq)}${pr?` (your ${adjName(eq,pr.a)} and ${adjName(eq,pr.b)})`:''}.`)}
+    if(pr){m.piece=pr.a.id;m.piece2=pr.b.id}});
+}
 // pieces that share a plate set and are used in one section are loaded at the same time: make sure the pile covers
 // them all, stepping the heaviest down a setting at a time when it does not
 function plateShare(b,notes){const by={};
-  b.moves.forEach(m=>{const a=adjOf(m);if(!a||a.type!=='plate')return;const src=plSrc(a.raw);if(!src.shared)return;
-    const g=by[src.id]=by[src.id]||{src,ps:{}},k=m.eq+'|'+a.id;(g.ps[k]=g.ps[k]||{a,eq:m.eq,ms:[]}).ms.push(m)});
+  b.moves.forEach(m=>{const a2=isPairWt(m)&&m.piece2?adjFor(m.eq,m.wt,m.piece2):null;[adjOf(m),a2&&a2.id!==(adjOf(m)||{}).id?a2:null].forEach(a=>{if(!a||a.type!=='plate')return;const src=plSrc(a.raw);if(!src.shared)return;
+    const g=by[src.id]=by[src.id]||{src,ps:{}},k=m.eq+'|'+a.id;(g.ps[k]=g.ps[k]||{a,eq:m.eq,ms:[]}).ms.push(m)})});
   Object.values(by).forEach(g=>{const ps=Object.values(g.ps);if(ps.length<2)return;
     const top=p=>p.ms.map(m=>wP(m.wt,unitOf(m.eq))).reduce((x,y)=>y.kg>x.kg?y:x),fits=()=>plFit(ps.map(p=>({a:p.a.raw,key:top(p).key})));
     const lowerTo=(p,q)=>{p.ms.forEach(m=>{if(wP(m.wt,unitOf(m.eq)).kg>q.kg+1e-6)adjSet(m,q)});p.drop=q};
-    const below=p=>p.a.w.map(k=>wP(k)).filter(q=>q.kg<top(p).kg-1e-6).sort((x,y)=>y.kg-x.kg);
+    const both=(m,k)=>!isPairWt(m)||!m.piece2||[m.piece,m.piece2].every(id=>{const a=adjItems(m.eq).find(x=>x.id===id);return a&&a.w.includes(k)});
+    const below=p=>p.a.w.filter(k=>p.ms.every(m=>both(m,k))).map(k=>wP(k)).filter(q=>q.kg<top(p).kg-1e-6).sort((x,y)=>y.kg-x.kg);
     let ok=fits();
     if(!ok){// lower one piece as little as possible
-      let best=null;ps.forEach(p=>{const t=top(p);for(const q of below(p)){if(plFit(ps.map(o=>({a:o.a.raw,key:o===p?q.key:top(o).key})))){const d=t.kg-q.kg;if(!best||d<best.d)best={p,q,d};break}}});
-      if(best){lowerTo(best.p,best.q);ok=true}}
+      // the two pieces of a pair move drop together
+      const linked=(o,p)=>o===p||o.ms.some(m=>isPairWt(m)&&p.ms.includes(m));
+      let best=null;ps.forEach(p=>{const t=top(p);for(const q of below(p)){if(plFit(ps.map(o=>({a:o.a.raw,key:linked(o,p)&&o.a.w.includes(q.key)?q.key:top(o).key})))){const d=(t.kg-q.kg)/t.kg;if(!best||d<best.d)best={p,q,d};break}}});
+      if(best){ps.filter(o=>linked(o,best.p)).forEach(o=>lowerTo(o,best.q));ok=true}}
     for(let n=0;!ok&&n<40;n++){const hv=ps.slice().sort((x,y)=>top(y).kg-top(x).kg)[0],lower=below(hv)[0];if(!lower)break;lowerTo(hv,lower);ok=fits()}
     const nm=p=>adjName(p.eq,p.a);
-    ps.filter(p=>p.drop).forEach(p=>notes.push(`Your ${nm(p)} shares ${g.src.name} with your ${listJoin(ps.filter(q=>q!==p).map(nm))}, so it is set to ${wTxt(p.drop.key,p.eq)} here and both can be loaded at once.`));
+    const done=new Set();ps.filter(p=>p.drop).forEach(p=>{if(done.has(p))return;const grp=ps.filter(o=>o.drop&&o.drop.key===p.drop.key&&o.ms.some(m=>p.ms.includes(m)));grp.forEach(o=>done.add(o));
+      const rest=ps.filter(o=>!grp.includes(o)),many=grp.length>1;
+      notes.push(`Your ${listJoin(grp.map(nm))} ${many?'share':'shares'} ${g.src.name}${rest.length?` with your ${listJoin(rest.map(nm))}`:''}, so ${many?'they are':'it is'} set to ${wTxt(p.drop.key,p.eq)} here and everything can be loaded at once.`)});
     if(!ok)notes.push(`${g.src.name} can't load your ${listJoin(ps.map(nm))} at these weights at the same time. Guided mode tells you which plates to move between them.`)});
 }
 // guided mode: insert or fold in a weight change wherever an adjustable item needs a new setting
@@ -1624,14 +1653,15 @@ function adjSteps(steps,w){
   if(!Object.keys(EQ).some(k=>adjItems(k).length))return steps;
   const cur={},out=[],loads={};
   const pc=(m,bi)=>m.piece||(((w&&w.blocks[bi])||{}).moves||[]).filter(x=>x.name===m.name&&x.eq===m.eq).map(x=>x.piece).find(Boolean);
-  const uses=s=>{if(s.rest||s.prep)return [];const ms=(s.list?s.list:[{eq:s.eq,wt:s.wt,name:s.name}]).map(m=>({eq:m.eq,wt:m.wt,piece:pc(m,s.bi)})),r=[],seen=new Set();
+  const pc2=(m,bi)=>m.piece2||(((w&&w.blocks[bi])||{}).moves||[]).filter(x=>x.name===m.name&&x.eq===m.eq).map(x=>x.piece2).find(Boolean);
+  const uses=s=>{if(s.rest||s.prep)return [];const ms=(s.list?s.list:[{eq:s.eq,wt:s.wt,name:s.name}]).flatMap(m=>{const o={eq:m.eq,wt:m.wt,piece:pc(m,s.bi)},p2=isPairWt(m)?pc2(m,s.bi):null;return p2?[o,{eq:m.eq,wt:m.wt,piece:p2}]:[o]}),r=[],seen=new Set();
     ms.forEach(m=>{const a=adjOf(m);if(!a)return;const k=m.eq+'|'+a.id;if(seen.has(k))return;seen.add(k);r.push({a,k,eq:m.eq,key:wP(m.wt,unitOf(m.eq)).key})});return r};
   steps.forEach(s=>{
     const need=uses(s).filter(u=>cur[u.k]!==u.key);
     if(need.length){
       const slow=need.some(u=>u.a.speed==='slow'),first=need.every(u=>cur[u.k]==null);
       const pl=[];need.forEach(u=>{if(u.a.type!=='plate')return;const r=plChange(u.eq,u.a.raw,u.key,loads);if(!r)return;pl.push(r);r.takes.forEach(t=>{cur[t.x]=t.key})});
-      const txt='Set '+listJoin(need.map(u=>`your ${adjName(u.eq,u.a)} to ${wTxt(u.key,u.eq)}`))+(pl.length?'. '+pl.map(r=>r.lines.join(', then ').replace(/^./,c=>c.toUpperCase())).join('. '):'');
+      const txt='Set '+listJoin(need.map(u=>`your ${adjName(u.eq,u.a)} to ${wTxt(u.key,u.eq)}`))+(pl.length?'. '+pl.map(r=>{const t=r.lines.join(', then ');return pl.length>1?r.name.replace(/^./,c=>c.toUpperCase())+': '+t.replace(/^./,c=>c.toLowerCase()):t.replace(/^./,c=>c.toUpperCase())}).join('. '):'');
       const to=need.map(u=>({eq:u.eq,wt:u.key})),prev=out[out.length-1],pr=prev&&(prev.rest||prev.prep)&&!prev.adjust;
       if(slow){
         if(pr){prev.secs=null;prev.adjust=true;prev.adjTo=to;prev.adjTxt=txt+'.';if(!prev.prep){prev.name='Change weight';prev.detail=`${txt}. Rest while you do it, then tap Done. Next: ${s.name}.`}else prev.detail=(prev.detail||'')+` ${txt}, then tap Done.`}
@@ -1648,7 +1678,7 @@ function adjSteps(steps,w){
   });
   return out;
 }
-const adjTag=m=>{if(!m||!m.eq||!m.wt)return '';const a=adjOf(m);if(!a)return '';const nm=a.name||'Adjustable';return `<span class="upt adj">⚙ ${esc(nm)} · ${a.speed==='slow'?'slow':'quick'} change${a.type==='plate'?' · plates':''}</span>`};
+const adjTag=m=>{if(!m||!m.eq||!m.wt)return '';const a=adjOf(m);if(!a)return '';const a2=isPairWt(m)&&m.piece2?adjFor(m.eq,m.wt,m.piece2):null;const nm=(a.name||'Adjustable')+(a2&&a2.id!==a.id?' + '+(a2.name||'adjustable'):'');return `<span class="upt adj">⚙ ${esc(nm)} · ${a.speed==='slow'?'slow':'quick'} change${a.type==='plate'?' · plates':''}</span>`};
 // pick which adjustable piece to use when more than one can make the move's weight
 function pieceSel(wi,bi,mi,m){if(!m||!m.eq||!m.wt)return '';const p=wP(m.wt,unitOf(m.eq));if(!p||(S.eq[m.eq].both||[]).includes(p.key))return '';
   const l=adjItems(m.eq).filter(a=>a.w.includes(p.key));if(l.length<2)return '';const cur=adjOf(m);
@@ -1755,9 +1785,9 @@ function undoProg(w){
 
 let BUILD_CTX=null;
 function pool(eqs,maxLvl,noGate){
-  const base=x=>eqs.includes(x.eq)&&(x.lvl<=maxLvl||masteredMove(x.name,x.eq))&&(!x.d||effEq(x.eq).pair);
+  const base=x=>eqs.includes(x.eq)&&(x.lvl<=maxLvl||masteredMove(x.name,x.eq))&&(!x.d||hasPair(x.eq));
   let p;
-  if(!noGate&&followPaths()){const ok=x=>eqs.includes(x.eq)&&(!x.d||effEq(x.eq).pair)&&!limitedX(x);
+  if(!noGate&&followPaths()){const ok=x=>eqs.includes(x.eq)&&(!x.d||hasPair(x.eq))&&!limitedX(x);
     // mastered moves plus the next few you are learning; open a few more steps if that is too few to build from
     for(const n of [PATH_WIN,6,10,16]){p=X.filter(x=>ok(x)&&!skillLocked(x,n));if(p.length>=3)break}}
   if(!p||p.length<3)p=X.filter(x=>base(x)&&!limitedX(x));
@@ -2030,7 +2060,7 @@ const handRank=x=>x.d?2:(x.u||x.one)?0:1;
 const handLabel=x=>x.d?(x.eq==='kb'?'Two bells':'Two clubs'):(x.u||x.one)?'One hand':'Two hands';
 function handOpts(name,eq,anyPair){const set=HAND_SETS.find(z=>z.includes(name));if(!set)return null;
   const xs=set.map(n=>xOf(n,eq)).filter(Boolean).sort((a,b)=>handRank(a)-handRank(b));if(xs.length<2)return null;
-  return xs.map(x=>({name:x.name,label:handLabel(x),ok:anyPair||!x.d||!!(effEq(eq)||{}).pair}))}
+  return xs.map(x=>({name:x.name,label:handLabel(x),ok:anyPair||!x.d||hasPair(eq)}))}
 function handSeg(attr,key,name,eq,anyPair){const o=handOpts(name,eq,anyPair);if(!o)return '';
   return `<span class="hseg" role="group" aria-label="One or two hands">${o.map(h=>`<button type="button" data-${attr}="${key}:${esc(h.name)}" aria-pressed="${h.name===name}"${h.ok?'':' disabled title="Turn on matching pairs in your setup"'} aria-label="${esc(h.label)}: ${esc(h.name)}">${h.label}</button>`).join('')}</span>`}
 function switchHands(bl,mi,name){const m=bl.moves[mi],x=m&&xOf(name,m.eq);if(!x||x.name===m.name)return false;
@@ -2091,7 +2121,7 @@ function wKind(w){if(!w)return null;
 function needList(w){const by={};
   const add=(eq,wt,pid)=>{if(!eq)return;const e=by[eq]=by[eq]||{keys:[],pair:{},light:false};if(!wt){e.light=true;return}
     const p=wP(wt,unitOf(eq));if(!p)return;const a=adjFor(eq,p.key,pid),kk=(a?a.id:'')+'@'+p.key;if(!e.keys.includes(kk))e.keys.push(kk);if(/^2 ×/.test(String(wt)))e.pair[p.key]=1};
-  (w.blocks||[]).forEach(b=>{if(b.flow)add(b.flow.eq,b.wt);(b.moves||[]).forEach(m=>add(m.eq,m.wt,m.piece))});
+  (w.blocks||[]).forEach(b=>{if(b.flow)add(b.flow.eq,b.wt);(b.moves||[]).forEach(m=>{if(isPairWt(m)&&m.piece2&&adjOf(m)){const k=wP(m.wt,unitOf(m.eq)).key;add(m.eq,k,m.piece);add(m.eq,k,m.piece2)}else add(m.eq,m.wt,m.piece)})});
   return Object.keys(EQ).filter(k=>by[k]).map(k=>{const e=by[k],rows=[],fx=[],items={};
     e.keys.forEach(kk=>{const i=kk.indexOf('@'),id=kk.slice(0,i),key=kk.slice(i+1),a=id?adjFor(k,key,id):null;if(a){const g=items[a.id]=items[a.id]||{a,keys:[]};if(!g.keys.includes(key))g.keys.push(key)}else if(!fx.includes(key))fx.push(key)});
     const t=key=>(e.pair[key]?'2 × ':'')+wTxt(key,k);
