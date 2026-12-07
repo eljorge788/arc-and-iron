@@ -94,6 +94,20 @@
     return K;
   }
 
+  // halves for the two-gear program scenes: each draws one implement (or the bodyweight gear) centred on x
+  const HALF={
+    bell(K,cx){const cy=26,R=118,at=t=>pol(cx,cy,R,180+t);
+      return `<path d="${arc(cx,cy,R,140,232)}" fill="none" style="stroke:var(--eq-kb)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="2 9" opacity=".75"/>`
+        +[-30,-8].map((t,i)=>{const[x,y]=at(t);return K.kb(x,y,1.05,t,.18+i*.14)}).join('')+(()=>{const[x,y]=at(36);return K.kb(x,y,1.35,36)})()},
+    mace(K,px){const py=178,L=92;
+      return K.trail(px,py,L+14,-96,40,'mace',3.5)+[-80,-52,-24].map((a,i)=>K.mace(px,py,a,L,12,.14+i*.12)).join('')+K.mace(px,py,10,L,13)},
+    club(K,x){return `<ellipse cx="${x-8}" cy="62" rx="52" ry="26" fill="none" style="stroke:var(--eq-club)" stroke-width="2.2" stroke-dasharray="3 7" opacity=".7" transform="rotate(18 ${x-8} 62)"/>`
+        +K.club(x,186,-14,150,13,.25)+K.club(x-4,186,8,150,13)},
+    ground(K,x){return K.bar(x-80,x+80,30,false)+K.gring(x-22,100,x-18,30,14)+K.gring(x+18,100,x+22,30,14)+K.parallette(x,186,80,26)+K.chalk(x-68,178,.6)}
+  };
+  const pair=(a,b,seed)=>K=>K.glow()+K.dust(12,seed)+(a==='ground'?HALF.ground(K,110):'')+(b==='ground'?HALF.ground(K,300):'')
+    +(a!=='ground'?HALF[a](K,a==='bell'?120:a==='club'?110:118):'')+(b!=='ground'?HALF[b](K,b==='bell'?300:b==='club'?300:296):'')+K.floor(188);
+
   // ---- scenes ----
   const SCENES={
     // the 360: mace circling around the grip, ghosts trace the path
@@ -135,6 +149,8 @@
       return K.glow()+K.dust(12,29)+K.bar(220,380,30,false)+K.trail(px,py,L+14,-96,40,'mace',3.5)
         +[-80,-52,-24].map((a,i)=>K.mace(px,py,a,L,12,.14+i*.12)).join('')+K.mace(px,py,10,L,13)
         +K.gring(278,100,282,30,14)+K.gring(318,100,322,30,14)+K.parallette(300,186,80,26)+K.chalk(232,178,.6)+K.floor(186)},
+    // the other two-gear programs, built from the halves above
+    bellbody:pair('bell','ground',31),maceclub:pair('mace','club',33),bellmace:pair('bell','mace',35),clubground:pair('club','ground',37),
     // the rack: bells by size, a mace and a club leaning on the wall
     rack(K){return K.glow()+K.floor(176)
         +[[70,.75],[118,.9],[172,1.05],[232,1.25]].map(([x,s])=>K.kb(x,176-s*12,s)).join('')

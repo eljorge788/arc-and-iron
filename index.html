@@ -3188,6 +3188,34 @@ const PROGRAMS=[
        {type:'flow',min:m,flow:['Foundation Flow','Beast & Crab Flow','Gravedigger Flow','Foundations Ladder','Squat · Lunge · 360','Beast & Crab Flow'][w-1],label:'Flow: mace and ground in turn'},
        {type:'conditioning',min:m,format:['intervals','intervals','emom','amrap','tabata','intervals'][w-1],label:'Mace & ground conditioning'}][d-1]},
    notes:['Light mace. Own the 10-to-2 and the beast hold before anything fast.','Ground flow week: crawl slowly, knees low, back flat.','Gravedigger Flow on the mace; harder push-up or squat version if your last sessions felt easy.','Foundations Ladder: one clean rep of each, add a round where it feels smooth.','Full 360s join the flow. Best week for holds and rounds.','Lighter week: shorter sessions, easy effort.']},
+  {id:'bell-body',name:'Bell & Body',weeks:6,days:3,needs:['kb','bw'],level:'Beginner',
+   blurb:'Six weeks with one kettlebell and your bodyweight, the simplest home setup: bell and bodyweight strength, swing and push-up EMOMs, and bell and ground flows.',
+   day(w,d){const m=[25,25,30,30,35,20][w-1],reps=[6,8,8,10,10,6][w-1];
+     return [{type:'strength',min:m,label:'Bell & bodyweight strength'},
+       {type:'conditioning',min:m,format:'emom',force:['Two-hand swing','Push-up'],reps,label:'Swing & push-up EMOM'},
+       {type:'flow',min:m,flow:['Halo Flow','Beast & Crab Flow','Halo Flow','Foundations Ladder','Swing–Clean–Press–Squat','Beast & Crab Flow'][w-1],label:'Flow: bell and ground in turn'}][d-1]},
+   notes:['Swings and goblet squats on the bell; find the push-up version you can do cleanly (incline is fine).','Same plan, steadier. Crawl slowly, knees low.','Step one bell move up a weight, or one bodyweight move to its next version, if it felt easy.','Foundations Ladder week: one clean rep of each, add a round where it feels smooth.','Best week. The flow day adds the clean and press.','Lighter week: shorter sessions, fewer reps, easy effort.']},
+  {id:'mace-club',name:'Mace & Club',weeks:6,days:3,needs:['mace','club'],level:'Beginner',
+   blurb:'Six weeks of the two swinging tools: strong, mobile shoulders, rotation and grip, with mace and club flow weeks in turn.',
+   day(w,d){const m=[25,25,30,30,35,20][w-1];
+     return [{type:'strength',min:m,label:'Mace & club strength'},
+       {type:'flow',min:m,flow:['Foundation Flow','Club Foundations','Gravedigger Flow','Two-Hand Lunge Cast & Flag','Squat · Lunge · 360','Three-Club Mini Flow'][w-1],label:'Flow: mace and club in turn'},
+       {type:'conditioning',min:m,format:['intervals','emom','ladder','amrap','tabata','intervals'][w-1],label:'Mace & club conditioning'}][d-1]},
+   notes:['Light tools, two hands. Pendulum swings and side swings before anything overhead.','Club flow week: smooth arcs, elbows soft.','Gravedigger Flow on the mace. Go lighter if your grip fades.','Add the lunge to your club casts.','Full 360s join the mace flow. Best week for rounds.','Lighter week: shorter sessions, easy effort.']},
+  {id:'bell-mace',name:'Bell & Mace',weeks:4,days:3,needs:['kb','mace'],level:'Beginner',
+   blurb:'Four weeks pairing a kettlebell for hip power and leg strength with a steel mace for rotation and shoulders.',
+   day(w,d){const m=[25,25,30,30][w-1];
+     return [{type:'strength',min:m,eqs:['kb'],label:'Bell strength'},
+       {type:'flow',min:m,eqs:['mace'],flow:['Foundation Flow','Gravedigger Flow','Squat · Lunge · 360','360 Uppercut Flow'][w-1],label:'Mace flow'},
+       {type:'conditioning',min:m,format:['intervals','emom','ladder','amrap'][w-1],label:'Bell & mace conditioning'}][d-1]},
+   notes:['Swings and goblet squats on the bell, 10-to-2s and pendulum swings on the mace.','Gravedigger Flow week. Keep the bell work crisp.','Step one bell move up a weight if it felt easy; full 360s join the mace flow.','Link the 360 into the uppercut and push the AMRAP.']},
+  {id:'club-body',name:'Club & Body',weeks:6,days:3,needs:['club','bw'],level:'Beginner',
+   blurb:'Six weeks of steel club swings and casts with bodyweight strength and ground flows, for shoulders that are strong, mobile and steady.',
+   day(w,d){const m=[25,25,30,30,35,20][w-1];
+     return [{type:'strength',min:m,label:'Club & bodyweight strength'},
+       {type:'flow',min:m,flow:['Club Foundations','Beast & Crab Flow','Two-Hand Lunge Cast & Flag','Foundations Ladder','Three-Club Mini Flow','Beast & Crab Flow'][w-1],label:'Flow: club and ground in turn'},
+       {type:'conditioning',min:m,format:['intervals','intervals','emom','amrap','tabata','intervals'][w-1],label:'Club & ground conditioning'}][d-1]},
+   notes:['Two-hand club work and the push-up and squat versions you can do cleanly.','Ground flow week: crawl slowly, knees low, back flat.','Add the lunge to your club casts.','Foundations Ladder week: add a round where it feels smooth.','Start one-hand club work in the mini flow. Best week.','Lighter week: shorter sessions, easy effort.']},
   {id:'arsenal',name:'Full Arsenal',weeks:6,days:4,needs:['kb','mace','club','bw'],level:'Intermediate',
    blurb:'Six weeks using all four: kettlebell and bodyweight strength, mace and club flows, and conditioning and mixed days that draw on everything.',
    day(w,d){const m=[30,30,35,35,40,25][w-1];
@@ -4379,7 +4407,7 @@ function renderTrack(){
 }
 
 /* ---- artwork ---- */
-const PROG_ART={'mace-found':'mace360','club-found':'clubs','swing':'swing','hybrid':'hybrid','bw-found':'ground','arsenal':'arsenal','bell-club':'bellclub','mace-ground':'maceground'};
+const PROG_ART={'mace-found':'mace360','club-found':'clubs','swing':'swing','hybrid':'hybrid','bw-found':'ground','arsenal':'arsenal','bell-club':'bellclub','mace-ground':'maceground','bell-body':'bellbody','mace-club':'maceclub','bell-mace':'bellmace','club-body':'clubground'};
 const PATH_ART={mace:'mace360',club:'clubs',kb:'swing',bw:'ground'};
 const VIEW_ART={continue:'resume',build:'rack',programs:'hybrid',log:'ledger',progress:'progress',recovery:'recovery'};
 const artStyle=()=>S.art||'poster';

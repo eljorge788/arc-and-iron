@@ -11,7 +11,8 @@ and the art needed to follow the app's four themes, so every color reads a theme
   swing (Swing Builder, kettlebell path), hybrid (Iron Hybrid, Programs tab), rack (Build),
   progress (Progress), recovery (Recovery), resume (Continue), ledger (Log),
   ground (Bodyweight Foundations, bodyweight path: pull-up bar, swinging rings, parallettes, chalk; no implements),
-  arsenal (Full Arsenal), bellclub (Bell & Club), maceground (Mace & Ground).
+  arsenal (Full Arsenal), bellclub (Bell & Club), maceground (Mace & Ground), and from pair() over HALF:
+  bellbody, maceclub, bellmace, clubground (the other two-gear programs).
 - Bodyweight gear helpers: K.bar, K.gring (a ring on its strap), K.parallette, K.chalk.
 - Add a scene: write a function in SCENES using K.kb / K.mace / K.club / K.trail / K.floor, then map it in
   PROG_ART, PATH_ART or VIEW_ART in index.html.
