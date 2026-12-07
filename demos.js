@@ -479,8 +479,8 @@ function offsetRow(){
   const base={P:[0,86,-18],pitch:55,yaw:0,feet:{L:[16,8,4],R:[-16,8,4]},turn:12};
   const grip={D:[1,0,0.03],choke:6,gR:0,gL:32};
   const low=Object.assign({},STAND,grip,{feet:base.feet,turn:12,G:[-17,90,20],eL:[1,-0.4,-0.3],eR:[-1,-0.4,-0.3]});
-  const hang=Object.assign({},base,grip,{G:onBody(base,-16,44,52),eL:[1,-0.3,-0.4],eR:[-1,-0.3,-0.4]});
-  const row=Object.assign({},base,grip,{G:onBody(base,-16,24,16),eL:[0.6,0.6,-0.6],eR:[-0.6,0.6,-0.6]});
+  const hang=Object.assign({},base,grip,{G:onBody(base,-16,44,52),eL:[1,-0.3,-0.4],eR:[-1,-0.3,-0.4],sc:[0,2]});
+  const row=Object.assign({},base,grip,{G:onBody(base,-16,24,16),eL:[0.6,0.6,-0.6],eR:[-0.6,0.6,-0.6],sc:[0,-3]});
   const lift=Object.assign({},STAND,{G:[-8,100,26],D:norm([0.7,0.6,0.1]),gR:0,gL:20,pass:true});
   const one=[[0,STAND],[0.35,lift],[0.75,low],[1.1,{}],[1.7,hang],[1.9,{}],[2.4,row],[2.6,{}],[3.1,hang],[3.25,{}],[3.75,row],[3.95,{}],[4.45,hang],
     [5.05,Object.assign({},low)],[5.3,{}],[5.65,Object.assign({},lift)],[6.0,Object.assign({},STAND)],[6.2,{}]];
@@ -518,7 +518,7 @@ function plankPullThrough(){
   const feet={L:[16,8,-108],R:[-16,8,-108]};
   const plank=Object.assign({},STAND,{P:[0,40,-28],pitch:70,yaw:0,hipYaw:0,feet,turn:0,tL:1,tR:1,
     G:[18,4,-50],D:[0,0,1],gR:70,gL:70,choke:6,offL:1,offR:1,freeL:[17,3,18],freeR:[-17,3,18],
-    eL:[1,0,-0.5],eR:[-1,0,-0.5]});
+    eL:[1,0,-0.5],eR:[-1,0,-0.5],sc:[0,2]});
   const dip={P:[0,34,-28],pitch:72};
   const grabR=Object.assign({offR:0,eR:[-0.6,0.4,-0.4]},dip);
   const dragR={G:[-18,4,-50],D:[0,0,1],P:[0,38,-28],pitch:70};
@@ -1738,8 +1738,8 @@ function kbBentOverRow(){
   const body=overXZ(B,sR,bellAt);
   const F=torsoFrame(body.P,body.pitch,body.yaw,0),hipL=add(body.P,mul(F.l,9)),kneeL=vl(hipL,body.feet.L,0.45);
   const brace={freeL:add(kneeL,[0,6,0]),eL:[1,0.2,-0.4]};
-  const grip=R1(Object.assign({},body,FLOOR_IN,{W:[0,0,1],eR:[-1,0,-0.3]},brace));
-  const rowTop=R1(Object.assign({},body,{G:onBody(body,-15,24,-10),D:[0,-1,0],W:norm([0.4,0,0.9]),eR:[-0.6,1,-0.2]},brace));
+  const grip=R1(Object.assign({},body,FLOOR_IN,{W:[0,0,1],eR:[-1,0,-0.3],scR:[0,2]},brace));
+  const rowTop=R1(Object.assign({},body,{G:onBody(body,-15,24,-10),D:[0,-1,0],W:norm([0.4,0,0.9]),eR:[-0.6,1,-0.2],scR:[0,-3]},brace));
   const low=Object.assign({},grip,{G:add(FLOOR_IN.G,[0,6,0])});
   const st=standFree(FLOOR_IN),turned=Object.assign(free_(Object.assign({},body,FLOOR_IN)),brace,{offL:1});
   const kf=[[0,st],[0.35,{}],[1.2,turned],[1.45,grip],[1.65,{}]];let t=1.65;
@@ -1757,10 +1757,10 @@ function kbGorillaRow(){
   const bR={G:[sR[0]+2,25.5,sR[2]],D:[0,-1,0],W:[0,0,1]},bL={G:[sL[0]-2,25.5,sL[2]],D:[0,-1,0],W:[0,0,1]};
   const two=(b,r,l,extra)=>Object.assign({},b,{G:r.G,D:r.D,W:r.W,G2:l.G,D2:l.D,W2:l.W,hR:0,hL:0,hD:0,eR:[-1,0,-0.3],eL:[1,0,-0.3]},extra||{});
   const rowR={G:onBody(B,-15,24,-10),D:[0,-1,0],W:[0,0,1]},rowL={G:onBody(B,15,24,-10),D:[0,-1,0],W:[0,0,1]};
-  const hold=two(B,bR,bL,{offL:0,offR:0,freeL:[20,86,2],freeR:[-20,86,2]});
+  const hold=two(B,bR,bL,{offL:0,offR:0,freeL:[20,86,2],freeR:[-20,86,2],sc:[0,1]});
   const standF=two(Object.assign({},UP_KB,{feet:W2F,turn:12}),bR,bL,{offL:1,offR:1,freeL:add(shoulderOf(UP_KB,'L'),[4,-52,6]),freeR:add(shoulderOf(UP_KB,'R'),[-4,-52,6])});
   const reach=two(B,bR,bL,{offL:1,offR:1,freeL:add(bL.G,[0,14,0]),freeR:add(bR.G,[0,14,0])});
-  const upR=Object.assign({},hold,{G:rowR.G,eR:[-0.6,1,-0.2]}),upL=Object.assign({},hold,{G2:rowL.G,eL:[0.6,1,-0.2]});
+  const upR=Object.assign({},hold,{G:rowR.G,eR:[-0.6,1,-0.2],scR:[0,-3]}),upL=Object.assign({},hold,{G2:rowL.G,eL:[0.6,1,-0.2],scL:[0,-3]});
   const kf=[[0,standF],[0.35,{}],[1.2,reach],[1.45,hold],[1.65,{}]];let t=1.65;
   for(const up of [upR,upR,upL,upL]){kf.push([t+0.55,up],[t+0.8,{}],[t+1.45,hold],[t+1.6,{}]);t+=1.6}
   kf.push([t+0.25,reach],[t+1.1,standF],[t+1.35,{}]);
@@ -1801,7 +1801,7 @@ function windmillKF(reps){
   // twist turns the chest about the spine toward the lead side, so at the bottom the spine is level and the
   // shoulders stack one over the other: bell, both shoulders and the support hand on one vertical line
   const B=(P,pitch,yaw,roll,kneeL,twist)=>Object.assign({},UP_KB,{P,pitch,yaw,roll,twist,hipYaw:40,feet,turn:4,fyL:40,fyR:40,kneeOut:kneeL});
-  const stand=B([0,94,0],0,40,0,0.3,0),mid=B([-10,92,-2],48,46,0,0.4,45),low=B([-21,88,-3],93,52,0,0.5,90);
+  const stand=Object.assign(B([0,94,0],0,40,0,0.3,0),{neck:-20,nturn:-15}),mid=Object.assign(B([-10,92,-2],48,46,0,0.4,45),{neck:-5,nturn:-45}),low=Object.assign(B([-21,88,-3],93,52,0,0.5,90),{nturn:-70});
   // the support hand slides down the inside of the other leg, as low as the arm reaches (to the floor if it can)
   const glide=(b,f)=>{const F=torsoFrame(b.P,b.pitch,b.yaw,b.roll,b.twist||0),target=add(vl(add(b.P,mul(F.l,9)),b.feet.L,f),[-5,f>0.9?-3:2,0]);
     const sL=shoulderOf(b,'L'),d=sub(target,sL),r=Math.hypot(...d);return add(sL,mul(d,Math.min(1,54/r)))};
@@ -1823,11 +1823,11 @@ function kbTurkishGetUp(){
   const LEGS_FLAT={L:[14,8,84],R:[-12,8,44]};
   const handF=[40,4,-14];
   const B=(P,pitch,roll,feet,extra)=>Object.assign({},UP_KB,{P,pitch,yaw:0,roll,hipYaw:0,feet,turn:10,kneeOut:0.3,tL:0,tR:0,fyL:0,fyR:0},extra||{});
-  const lie=bellUp(B([0,11,0],-88,0,LEGS_FLAT,{kneeOut:0.2}),{offL:1,freeL:[44,4,-22],eL:[1,-0.2,0]});
-  const elbow=bellUp(B([0,13,0],-58,18,LEGS_FLAT),{offL:1,freeL:[34,4,-18],eL:[0.4,-1,-0.3]});
-  const hand=bellUp(B([2,16,2],-32,28,LEGS_FLAT),{offL:1,freeL:handF,eL:[1,0,0]});
-  const bridge=bellUp(B([0,40,8],-50,32,{L:[14,8,80],R:[-12,8,44]},{kneeOut:0.4}),{offL:1,freeL:handF,eL:[1,0,0],pass:true});
-  const knee=bellUp(B([4,48,8],-8,58,{L:[12,10,-26],R:[-12,8,44]},{kneeOut:0.3,tL:1}),{offL:1,freeL:[36,4,4],eL:[1,0,0]});
+  const lie=bellUp(B([0,11,0],-88,0,LEGS_FLAT,{kneeOut:0.2,nturn:-15}),{offL:1,freeL:[44,4,-22],eL:[1,-0.2,0]});
+  const elbow=bellUp(B([0,13,0],-58,18,LEGS_FLAT,{neck:-15,nturn:-30}),{offL:1,freeL:[34,4,-18],eL:[0.4,-1,-0.3]});
+  const hand=bellUp(B([2,16,2],-32,28,LEGS_FLAT,{neck:-25,nturn:-35}),{offL:1,freeL:handF,eL:[1,0,0]});
+  const bridge=bellUp(B([0,40,8],-50,32,{L:[14,8,80],R:[-12,8,44]},{kneeOut:0.4,neck:-25,nturn:-30}),{offL:1,freeL:handF,eL:[1,0,0],pass:true});
+  const knee=bellUp(B([4,48,8],-8,58,{L:[12,10,-26],R:[-12,8,44]},{kneeOut:0.3,tL:1,neck:-30,nturn:-20}),{offL:1,freeL:[36,4,4],eL:[1,0,0]});
   const tall=bellUp(B([0,58,10],0,0,{L:[12,10,-28],R:[-12,8,44]},{kneeOut:0.3,tL:1}),{offL:1,freeL:add([0,58,10],[24,4,6]),eL:[1,-0.5,0]});
   const up=bellUp(B([0,94,10],0,0,{L:[12,8,20],R:[-12,8,20]},{kneeOut:0.3}),{offL:1,freeL:[20,88,14],eL:[1,-0.5,0]});
   const seq=[lie,elbow,hand,bridge,knee,tall,up],dur=[0,1.0,0.9,0.9,1.0,0.9,1.2];
@@ -2078,6 +2078,61 @@ Object.assign(MOVES,{
 });
 MOVES['mace:360']={kf:both(threeSixty()),cue:'One 360 each way. Elbows vertical and tight to the head: press just off one side, pull over, circle behind the back, finish in a press just off the other side.'};
 MOVES['mace:gravedigger']={kf:both(gravedigger()),cue:'Shovel grip. Dig the head down and across to the floor by the opposite foot, pivoting the back foot. Both sides.'};
+// numbered steps for the moves with the most to learn (Demos.open shows them; times before TEMPO; a fourth
+// item lists the times the same step comes round again on later reps)
+const MOVE_PHASES={
+  'kb:turkish get-up':[[0,'Lie and press','On your back, bell straight up over the right shoulder, right knee bent, foot flat. Eyes on the bell.'],
+    [0.6,'Roll to the elbow','Punch the bell to the ceiling and roll onto the left elbow. The bell stays straight up.'],
+    [1.85,'Up to the hand','Push from the elbow up onto a straight left arm, hand flat on the floor.'],
+    [3.0,'Bridge the hips','Push through the right foot and lift the hips off the floor.'],
+    [4.15,'Sweep to the knee','Sweep the left leg back under you and rest on the left knee.'],
+    [5.4,'Tall kneel','Lift the hand off the floor and kneel tall. The bell is still straight up.'],
+    [6.55,'Stand up','Stand up as in a lunge, bell locked out overhead.'],
+    [8.0,'Reverse to the floor','The same steps backwards: to the knee, hand down, leg out, elbow, shoulder, all the way down.'],
+    [15.5,'Same on the left side','Bell in the left hand, left knee bent: the whole get-up again.']],
+  'kb:windmill':[[0,'Overhead hold','Bell locked out straight up over the right shoulder. Eyes on the bell.'],
+    [0.4,'Turn the feet','Turn both feet about 45° to the left. Weight on the right leg, kept straight.'],
+    [1.15,'Hinge and slide down','Push the hips back to the right; the left hand slides down the inside of the left leg as the chest turns up.',[4.5]],
+    [2.55,'Stack at the bottom','Bell, both shoulders and the left hand on one vertical line. Eyes on the bell.',[5.9]],
+    [2.85,'Drive back up','Hips forward and stand tall, the bell still straight up.',[6.2]],
+    [7.85,'Feet back to the front','Turn the feet back and lower the bell.'],
+    [8.7,'Same on the left side','Bell in the left hand, feet turned to the right.']],
+  'mace:10-to-2':[[0,'Order','Left hand on top, hands at the belly button, mace straight up.'],
+    [0.25,'Over the right shoulder','Pull the mace over the right shoulder, the side your top hand points to.'],
+    [0.9,'Behind the back','The head swings low behind your back while the hands pass over the head.'],
+    [1.8,'Over the left shoulder','Bring it up over the left shoulder.'],
+    [2.3,'Back behind','Swing it back behind your back the other way.'],
+    [3.2,'Over the right shoulder again','Up over the right shoulder.'],
+    [3.7,'Return to order','Pull it back in front, mace straight up.']],
+  'mace:360':[[0,'Order','Left hand on top, mace straight up.'],
+    [0.25,'Press off to the side','Press it up just off to the right, elbows vertical.'],
+    [0.8,'Pull over the shoulder','Pull the head over the right shoulder, elbows tight to the head.'],
+    [1.35,'Circle behind the back','The head circles low behind your back; hands stay over the head.'],
+    [1.85,'Over the other shoulder','Bring it up over the left shoulder.'],
+    [2.1,'Press and back to order','Finish in a vertical press off to the left, then back to order.'],
+    [3.3,'The other way round','Right hand on top: the same 360 the other way.']],
+  'mace:gravedigger':[[0,'Into high ready','From order, set the offset grip in high ready: lead hand along the shaft, base hand at the other hip.'],
+    [0.9,'Dig down','Turn toward the support side; the straight support arm reaches out and the head drops low toward the lead foot.',[4.0]],
+    [1.8,'Sweep up','Turn back toward the lead side for a big sweep up in front, arms long.',[4.9]],
+    [2.55,'Throw over the shoulder','Finish with the mace level and high over the lead shoulder, head behind.',[5.65]],
+    [3.2,'Back to high ready','Bring it back across into high ready.',[6.3]],
+    [7.2,'Back to order','Return to order.'],
+    [8.0,'Other lead hand','The other hand leads: the same on the other side.']],
+  'club:swipe':[[0,'Order','Club upright in the right hand at the shoulder.'],
+    [0.25,'Cast out in front','Push the club out in front to full extension, arm straight.'],
+    [0.6,'Swing down and back','Arm straight; hinge as it passes outside the knee and behind you.'],
+    [1.4,'Drive the hips','Snap the hips through to swing it back up to full extension in front.'],
+    [2.1,'Cast behind the shoulder','Bring it in and let it drop behind the shoulder, elbow in at 90°.'],
+    [2.85,'Pull back to order','Pull it back up in front to order.'],
+    [3.85,'Same with the left hand','Left hand: the same swipe.']],
+  'club:mill':[[0,'Order','Club upright in the right hand.'],
+    [0.9,'Push out','Push the club out in front, arm long.'],
+    [1.45,'Big circle','Let it drop in across the body, down and out, rising up the right side. Turn against the weight.'],
+    [2.82,'Elbow out to the side','At the side, lift the elbow out with the club upright.'],
+    [3.14,'Cast behind the head','Small circle: drop it behind the head and the right shoulder.'],
+    [3.89,'Round and back to order','Pull it round and back in front to order.'],
+    [5.19,'Same with the left hand','Left hand: the same mill.']]};
+for(const k in MOVE_PHASES)if(MOVES[k])MOVES[k].phases=MOVE_PHASES[k];
 MOVES['mace:reverse lunge']={kf:join([MOVES['mace:reverse lunge:left'],MOVES['mace:reverse lunge:right']]).kf.map(([t,p])=>[t/TEMPO,p]),
   cue:'Alternate legs. Front shin stays near vertical; the mace stays in the order position.'};
 
@@ -2594,7 +2649,7 @@ Object.assign(BWM,{
 for(const n in BWM){const [f,cue]=BWM[n];MOVES['bw:'+n]={kf:f(),cue}}MOVES['bw:underswitch'].phases=UNDER_PHASES;
 
 /* ---------- names ---------- */
-const ALIAS={kb:{'one-arm swing ladder':'hand-to-hand swing','offset rack front squat':'front squat','bottoms-up press':'crush press','skull crushers':'tricep press','skull crusher':'tricep press','tricep press/skull crushers':'tricep press','thruster':'thrusters','horn hold squat':'horn hold goblet squat','goblet':'goblet squat','bottoms-up goblet squat':'goblet squat','bottoms-up goblet':'goblet squat','goblet squat by the horns':'goblet squat',
+const ALIAS={bw:{'wrist circles and rocks':'wrist prep','bodyweight squat pry':'deep squat hold'},kb:{'goblet hold squat pry':'goblet squat','one-arm swing ladder':'hand-to-hand swing','offset rack front squat':'front squat','bottoms-up press':'crush press','skull crushers':'tricep press','skull crusher':'tricep press','tricep press/skull crushers':'tricep press','thruster':'thrusters','horn hold squat':'horn hold goblet squat','goblet':'goblet squat','bottoms-up goblet squat':'goblet squat','bottoms-up goblet':'goblet squat','goblet squat by the horns':'goblet squat',
     'goblet squat, hands under the bell':'hands-under goblet squat','hands under goblet squat':'hands-under goblet squat',
     'single kettlebell front squat':'front squat','kettlebell front squat':'front squat','single front squat':'front squat','figure 8':'figure-8','figure 8 front to back':'figure-8','figure-8 front to back':'figure-8','figure 8s':'figure-8',
     'figure 8 back to front':'figure-8 back to front','alternating-direction halo':'alternating halo','alternating halos':'alternating halo',
@@ -2606,7 +2661,7 @@ const ALIAS={kb:{'one-arm swing ladder':'hand-to-hand swing','offset rack front 
     'clean and press':'clean & press','start stop':'start-stop','two hand swing':'two-hand swing','2-hand swing':'two-hand swing','swing':'two-hand swing',
     'two hand deadlift':'two-hand deadlift','two-hand deadlift practice':'two-hand deadlift','2-hand deadlift':'two-hand deadlift','deadlift':'two-hand deadlift',
     'around the world':'around-the-world','halos':'halo','light halos':'halo','single-direction halo':'halo'},
-  mace:{'ballistic curl':'ballistic curl 360','ballistic curls':'ballistic curl 360','sword switches':'sword switch','seatbelt':'high ready','seatbelt hold':'high ready','high ready position':'high ready','high ready hold':'high ready','hand switch':'prayer switch','hand switches':'prayer switch','mace overhead press':'offset press','one-hand pendulum swing':'one-arm pendulum swing','single-arm pendulum swing':'one-arm pendulum swing','rotational uppercut':'uppercut','overhead press':'offset press',
+  mace:{'slow 10-to-2 practice':'10-to-2','ballistic curl':'ballistic curl 360','ballistic curls':'ballistic curl 360','sword switches':'sword switch','seatbelt':'high ready','seatbelt hold':'high ready','high ready position':'high ready','high ready hold':'high ready','hand switch':'prayer switch','hand switches':'prayer switch','mace overhead press':'offset press','one-hand pendulum swing':'one-arm pendulum swing','single-arm pendulum swing':'one-arm pendulum swing','rotational uppercut':'uppercut','overhead press':'offset press',
   'squat':'front squat','bent-over row':'offset bent-over row','offset row':'offset bent-over row','pendulum swings':'pendulum swing'},
   club:{'switch mill':'mill','switch swipe':'swipe','switch shield casts':'switch shield cast','switch 180s':'switch 180',"switch 180's":'switch 180','switch reverse mills':'switch reverse mill','half mill rotational torch press':'rotational torch press','side swipes':'side swipe','one-hand swipe':'swipe','one-arm swipe':'swipe','inside and outside circles':'inside circle','inside circles':'inside circle','outside circles':'outside circle','mills':'mill','reverse mills':'reverse mill','pullover':'two-hand arm cast','pullovers':'two-hand arm cast','club pullover':'two-hand arm cast','two-hand pullover':'two-hand arm cast','two-handed pullover':'two-hand arm cast','one-hand pullover':'arm cast','one-handed pullover':'arm cast','one-arm pullover':'arm cast','arm casts':'arm cast','two-handed flag press':'two-hand flag press','one-hand flag press':'flag press','two-handed torch press':'two-hand torch press','one-hand torch press':'torch press','side cleans':'side clean','two-hand side clean':'side clean','two-hand side swing':'side swing','two-handed side swing':'side swing','two-hand side swings':'side swing','side swings':'side swing','steel club side swing':'side swing','single-arm side swing':'single-arm side swing','single side swing':'single-arm side swing','one-arm side swing':'single-arm side swing','one-hand side swing':'single-arm side swing','single-arm side swings':'single-arm side swing','two-handed side rocker':'side rocker','two-hand side rocker':'side rocker','cross-body swing':'lateral swing','cross-body swings':'lateral swing','side rock-it':'side rocker','side rocket':'side rocker',
     'swing':'lateral swing','swings':'lateral swing','one-arm arm cast':'arm cast','two-hand swipe':'swipe','swipes':'swipe',
@@ -2888,7 +2943,7 @@ function Player(views,tl,onMark){
     speed(s){speed=s},
     seek(s){t=Math.max(0,Math.min(s,tl.dur));render()},
     seekFrac(x){api.seek(x*tl.dur)},
-    goto(i){api.seek(tl.marks[i].t)},
+    goto(i){let k=tl.marks.findIndex(m=>m.ph===i);if(k<0)k=i;api.pause();api.seek(tl.marks[k].t+0.01)},
     destroy(){api.pause();for(const k in views)views[k].textContent=''},
     autoplay:!reduce,onstate:null,ontime:null
   };
@@ -2914,7 +2969,7 @@ function ensureDialog(){
     <div class="dm-mus" id="dmMus"></div>
     <p class="dm-cue" id="dmCue"></p>
     <div class="dm-ctl"><button type="button" class="btn small" id="dmPlay">❚❚ Pause</button>
-      <div class="seg dm-speed" role="group" aria-label="Speed"><button type="button" data-sp="0.5" aria-pressed="false">½×</button><button type="button" data-sp="1" aria-pressed="true">1×</button></div></div>
+      <div class="seg dm-speed" role="group" aria-label="Speed"><button type="button" data-sp="0.25" aria-pressed="false">¼×</button><button type="button" data-sp="0.5" aria-pressed="false">½×</button><button type="button" data-sp="1" aria-pressed="true">1×</button></div></div>
     <p class="hint">Lighter limbs are on the far side of the body. Anything faded and dashed is behind the body. The thin trail shows the path the end of the mace, club or bell just took.</p>`;
   document.body.appendChild(dlg);
   dlg.querySelector('.dm-x').onclick=()=>dlg.close();
@@ -2947,8 +3002,9 @@ function show(title,eye,tl,stepNames,variants){
     if(player)player.destroy();
     player=Player({front:d.querySelector('#dmFront'),side:d.querySelector('#dmSide')},tl,(i,m)=>{
       d.querySelector('#dmCue').textContent=m.cue||'';
-      if(window.DemoMuscles)try{DemoMuscles.step(i,m,stepNames&&stepNames[i])}catch(e){}
-      steps.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-current',j===i?'step':'false'));
+      const si=m.ph!=null?m.ph:i;
+      if(window.DemoMuscles)try{DemoMuscles.step(si,m,stepNames&&stepNames[si])}catch(e){}
+      steps.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-current',j===si?'step':'false'));
     });
     const sp=d.querySelector('[data-sp][aria-pressed="true"]');if(sp)player.speed(+sp.dataset.sp);
     player.onstate=on=>{playBtn.textContent=on?'❚❚ Pause':'▶ Play'};
@@ -3217,7 +3273,9 @@ window.Demos={
   open(name,eq){const k=key(name,eq);if(!k)return false;const mv=MOVES[k];ctxNow={name,eq};
     const vars=mv.alt?[{label:mv.label,tl:join([mv])},{label:MOVES[mv.alt].label,tl:join([MOVES[mv.alt]])}]:null;
     // a move with phases shows them as numbered steps that light up as the demo reaches each one
-    if(mv.phases){const tl=join([mv]);tl.marks=mv.phases.map(([t,label,cue])=>({t:t*TEMPO,label,cue}));
+    // a phase can come round again (later reps): its fourth item lists the other times, which light up the same step
+    if(mv.phases){const tl=join([mv]),mk=[];mv.phases.forEach(([t,label,cue,again],ph)=>[t].concat(again||[]).forEach(x=>mk.push({t:x*TEMPO,label,cue,ph})));
+      tl.marks=mk.sort((a,b)=>a.t-b.t);
       show(String(name).replace(/\s*[×x]\s*\d.*$/,''),'Move demo',tl,mv.phases.map(p=>p[1]));return true}
     show(String(name).replace(/\s*[×x]\s*\d.*$/,''),'Move demo',join([mv]),null,vars);return true},
   openFlow(flow){ctxNow={flow};const ft=flowTLFor(flow);if(ft){show(flow.name,'Flow demo',ft,ft.marks.map(m=>m.label));return true}

@@ -2450,15 +2450,18 @@ function render(){
     if(k==='again'){const o=Object.assign({},w.opts);delete o.noProg;const nw=Object.assign(buildWorkout(w.type,w.eqs,w.minutes,o),w.day?{day:w.day}:{},w.program?{program:w.program}:{},w.weekRef?{weekRef:w.weekRef}:{});if(current.single)current.single=nw;else current.week[+wi]=nw}
     if(current.single)keepBuilt();render()});
 }
-const LIB_EQ=['kb','mace','club'];
+const LIB_EQ=['kb','mace','club','bw'];
+const BW_SHORT={bar:'pull-up bar',dip:'dip bars',rings:'rings',straps:'straps',bench:'bench or box',band:'band',home:'door, chair or couch'};
+const libLabel=(k,p)=>k==='bw'&&{pull:'Pulls & rows',core:'Core, holds & crawls',rotate:'Rotation'}[p]||PAT_LABEL[p];
+function bwNeedTag(m){const n=m.eq==='bw'&&BW_NEED[m.name];if(!n)return '';const t=n.map(x=>BW_SHORT[x]||x);return `<span class="tag">${esc(t.length>1?t.slice(0,-1).join(', ')+' or '+t[t.length-1]:t[0])}</span>`}
 const PAT_LABEL={hinge:'Hinges',squat:'Squats',lunge:'Lunges',press:'Presses',pull:'Pulls & cleans',swing:'Swings & casts',rotate:'Rotation & circles',core:'Core & carries'};
 const PAT_ORDER=['swing','hinge','squat','lunge','press','pull','rotate','core'];
 function flowCardHTML(f){
   return `<div class="flowcard"><div class="block-head"><b>${esc(f.name)}</b><span class="tag">${LEVELS[f.lvl-1]}</span></div><ol class="flowsteps">${f.steps.map(s=>`<li>${stepLink(s,f.eq)}</li>`).join('')}</ol><p>${esc(f.note)}</p><p>${hasFlowAnim(f)?flowDemoBtn(f):`${f.video?`<a class="demo vid" href="https://www.youtube.com/watch?v=${f.video}" target="_blank" rel="noopener">▶ Watch a similar sequence</a> `:''}<a class="demo" href="https://www.youtube.com/results?search_query=${encodeURIComponent(EQWORD[f.eq]+' flow beginner')}" target="_blank" rel="noopener">▶ See full ${EQWORD[f.eq]} flows</a>`}</p></div>`;
 }
 function moveCardHTML(m){
-  const side=m.u?'<span class="tag">Each side</span>':'',pair=m.d?'<span class="tag">Pair</span>':'';
-  return `<div class="flowcard movecard"><div class="block-head"><b>${esc(m.name)}${handsTag(m)}</b><span class="libtags">${side}${pair}<span class="tag">${LEVELS[m.lvl-1]}</span></span></div><p>${esc(m.cue)}</p><p>${demo(m.name,m.eq)}</p></div>`;
+  const side=m.u?'<span class="tag">Each side</span>':'',pair=m.d?'<span class="tag">Pair</span>':'',hold=m.hold?'<span class="tag">Hold</span>':'';
+  return `<div class="flowcard movecard"><div class="block-head"><b>${esc(m.name)}${m.eq==='bw'?'':handsTag(m)}</b><span class="libtags">${side}${pair}${hold}${bwNeedTag(m)}<span class="tag">${LEVELS[m.lvl-1]}</span></span></div><p>${esc(m.cue)}</p><p>${demo(m.name,m.eq)}</p></div>`;
 }
 function renderLib(){
   if(!LIB_EQ.includes(S.libEq))S.libEq='kb';
@@ -2467,7 +2470,7 @@ function renderLib(){
   seg('libEq',LIB_EQ.map(e=>[e,EQ[e].name]),'libEq',renderLib);
   seg('libView',[['moves',`Individual moves (${moves.length})`],['flows',`Flows (${flows.length})`]],'libView',renderLib);
   const g=$('libgrid'),note=$('libNote');
-  $('libSrc').hidden=k==='kb'||S.libView==='moves';
+  $('libSrc').hidden=k==='kb'||k==='bw'||S.libView==='moves';
   if(S.libView==='flows'){
     note.textContent='A flow chains three or more moves so each one starts where the last one ended. Learn each piece slowly, then link them and breathe with the movement. The builder draws from these.';
     g.innerHTML=flows.length?flows.map(flowCardHTML).join(''):'<p class="note">No flows for this equipment yet.</p>';
@@ -2477,7 +2480,7 @@ function renderLib(){
   const warm=(WARM[k]||[]);
   g.innerHTML=PAT_ORDER.filter(p=>moves.some(m=>m.pat===p)).map(p=>{
     const ms=moves.filter(m=>m.pat===p).sort((a,b)=>a.lvl-b.lvl);
-    return `<details class="movegrp" open><summary>${PAT_LABEL[p]} <span class="tag">${ms.length}</span></summary>${ms.map(moveCardHTML).join('')}</details>`}).join('')
+    return `<details class="movegrp" open><summary>${libLabel(k,p)} <span class="tag">${ms.length}</span></summary>${ms.map(moveCardHTML).join('')}</details>`}).join('')
     +(warm.length?`<details class="movegrp"><summary>Warm-up drills <span class="tag">${warm.length}</span></summary>${warm.map(n=>`<div class="flowcard movecard"><div class="block-head"><b>${esc(n)}</b><span class="tag">${WDOSE[n]||'30–45 s'}</span></div><p>${demo(n,k)}</p></div>`).join('')}</details>`:'');
 }
 
