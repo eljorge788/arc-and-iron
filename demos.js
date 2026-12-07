@@ -2791,7 +2791,9 @@ function scene(cam,sk,trail){
   let out=`<line x1="10" y1="${GY+1}" x2="230" y2="${GY+1}" class="dm-ground"/><ellipse cx="${f1(px)}" cy="${GY+2}" rx="44" ry="4" class="dm-shadow"/>`;
   for(let i=1;i<trail.length;i++){const A=pr(trail[i-1]),B=pr(trail[i]);
     out+=`<line x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}" class="dm-trail" stroke-opacity="${(0.55*i/trail.length).toFixed(2)}"/>`}
-  return out+(sk.none?propsSVG(cam,sk,pr):'')+items.map(i=>i.s).join('')+(sk.none?strapsSVG(sk,pr):'');
+  // in the side view the pull-up bar is a dot, drawn over the hands that hold it
+  const barDot=sk.none&&sk.prop&&sk.prop.bar&&cam===CAM.side?(()=>{const B=pr([0,sk.prop.bar.y,sk.prop.bar.z]);return `<circle cx="${f1(B[0])}" cy="${f1(B[1])}" r="5" class="dm-prop dm-propf dm-ring"/>`})():'';
+  return out+(sk.none?propsSVG(cam,sk,pr):'')+items.map(i=>i.s).join('')+(sk.none?strapsSVG(sk,pr):'')+barDot;
 }
 /* bodyweight props, drawn behind the figure: bar (a pull-up bar along x), dip (parallel bars along z), box
    (bench, box or chair: z range and height), wall (a plane at z), door (a door at z with its handle height).
@@ -2800,7 +2802,7 @@ function propsSVG(cam,sk,pr){const P=sk.prop;if(!P)return '';let o='';const side
   const ln=(a,b,c='dm-prop')=>{const A=pr(a),B=pr(b);return `<line x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}" class="${c}"/>`};
   const rect=(a,b)=>{const A=pr(a),B=pr(b),x=Math.min(A[0],B[0]),y=Math.min(A[1],B[1]);return `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(Math.abs(A[0]-B[0]))}" height="${f1(Math.abs(A[1]-B[1]))}" rx="2" class="dm-prop"/>`};
   const dot=(p,r)=>{const A=pr(p);return `<circle cx="${f1(A[0])}" cy="${f1(A[1])}" r="${r}" class="dm-prop dm-propf"/>`};
-  if(P.bar){const {y,z,w=48,low}=P.bar;o+=side?dot([0,y,z],4):ln([-w,y,z],[w,y,z],'dm-prop dm-bar');
+  if(P.bar){const {y,z,w=48,low}=P.bar;o+=side?(low?ln([0,y,z],[0,0,z]):''):ln([-w,y,z],[w,y,z],'dm-prop dm-bar');
     if(!side)o+=low?ln([-w,y,z],[-w,0,z])+ln([w,y,z],[w,0,z]):ln([-w,y,z],[-w,y+60,z])+ln([w,y,z],[w,y+60,z])}
   if(P.dip){const {y,x=24,z0=-40,z1=40}=P.dip;
     o+=side?ln([0,y,z0],[0,y,z1],'dm-prop dm-bar')+ln([0,y,z0+8],[0,0,z0+8])+ln([0,y,z1-8],[0,0,z1-8]):dot([x,y,0],3.2)+dot([-x,y,0],3.2)+ln([x,y,0],[x,0,0])+ln([-x,y,0],[-x,0,0])}
