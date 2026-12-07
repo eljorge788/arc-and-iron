@@ -59,7 +59,7 @@ function mirror(p,grip=true){
   for(const k of ['P','G','D'])if(p[k])o[k]=mx(p[k]);
   if('yaw' in p)o.yaw=-p.yaw;if('hipYaw' in p)o.hipYaw=-p.hipYaw;if('roll' in p)o.roll=-p.roll;if('twist' in p)o.twist=-p.twist;
   if(p.feet)o.feet={L:mx(p.feet.R),R:mx(p.feet.L)};
-  sw('eL','eR',mx);sw('freeL','freeR',mx);if(grip){sw('gL','gR',id);sw('offL','offR',id)}sw('tL','tR',id);sw('fyL','fyR',neg);
+  sw('eL','eR',mx);sw('freeL','freeR',mx);sw('kpL','kpR',mx);if(grip){sw('gL','gR',id);sw('offL','offR',id)}sw('tL','tR',id);sw('fyL','fyR',neg);
   if(p.W)o.W=mx(p.W);sw('hL','hR',id);
   if(p.lock==='R')o.lock='L';else if(p.lock==='L')o.lock='R';
   return o;
@@ -2077,6 +2077,488 @@ MOVES['mace:gravedigger']={kf:both(gravedigger()),cue:'Shovel grip. Dig the head
 MOVES['mace:reverse lunge']={kf:join([MOVES['mace:reverse lunge:left'],MOVES['mace:reverse lunge:right']]).kf.map(([t,p])=>[t/TEMPO,p]),
   cue:'Alternate legs. Front shin stays near vertical; the mace stays in the order position.'};
 
+/* ---------- bodyweight ----------
+   No implement (none:1): both hands are free (offL/offR 1) and placed with freeL/freeR. Props (bar, dip bars,
+   bench, wall, door, straps) come from the pose's prop. kpL/kpR (or kp, mirrored for the left) point each knee,
+   fdir points the feet, hf:1 hangs the hips on the torso (side lying). Built facing +z; floor work lies along z
+   so the side view shows it best. Cues follow the move list in the Arc & Iron project (bodyweight-path.md). */
+const BW0=Object.assign({},STAND,{none:1,offL:1,offR:1,freeL:[20,90,4],freeR:[-20,90,4],eL:[1,-0.8,-0.3],eR:[-1,-0.8,-0.3],kneeOut:0.3,turn:8});
+const bw=(...o)=>Object.assign({},BW0,...o);
+const HN=(l,r)=>({freeL:l,freeR:r||mx(l)});              // hands: the right mirrors the left unless given
+const EL=(l,r)=>({eL:l,eR:r||mx(l)});                     // elbow directions
+const FT=(l,r)=>({L:l,R:r||mx(l)});                       // ankles
+const DEG=180/Math.PI;
+const onHips=p=>({freeL:onBody(p,16,3,7),freeR:onBody(p,-16,3,7)});
+// keep the hands on the hips through a whole move (after resolving what carries over)
+const hipHands=kf=>resolve(kf).map(([t,p])=>[t,Object.assign({},p,onHips(p),{eL:[1,-0.2,-1],eR:[-1,-0.2,-1]})]);
+// a straight body facing the floor: ankles at (za,ya), shoulders at height ys, head toward +z
+function prone(za,ya,ys,w=10){const a=Math.asin(Math.max(-1,Math.min(1,(ys-ya)/133))),s=Math.sin(a),c=Math.cos(a);
+  return {P:[0,ya+87*s,za+87*c],pitch:90-a*DEG,feet:FT([w,ya,za]),turn:0,tL:1,tR:1,kp:[0,-1,0.3],shz:za+133*c}}
+// a straight body facing up (rows, leaning back): ankles at (za,ya), shoulders at height ys, head toward -z
+function supine(za,ya,ys,w=10){const dy=ys-ya,dz=Math.sqrt(Math.max(0,133*133-dy*dy)),u=[0,dy/133,-dz/133];
+  return {P:[0,ya+87*u[1],za+87*u[2]],pitch:Math.atan2(u[2],u[1])*DEG,feet:FT([w,ya,za]),turn:4,tL:0,tR:0,kp:[0,1,0.2],fdir:[0,0.9,0.4],shz:za-dz}}
+const shOf=(p,s)=>shoulderOf(p,s);
+const breathe=(p,d=[0,1.2,0],dur=2.4)=>[[0,p],[dur*0.5,{P:add(p.P,d)}],[dur,{P:p.P}],[dur+0.2,{}]];
+// a hold: settle in, breathe twice
+function holdKF(p,d,dur=1.6){return [[0,p],[0.3,{}],[0.3+dur*0.5,{P:add(p.P,d||[0,1.2,0])}],[0.3+dur,{P:p.P}],[0.3+dur*1.5,{P:add(p.P,d||[0,1.2,0])}],[0.3+dur*2,{P:p.P}],[0.5+dur*2,{}]]}
+
+/* --- planks and push-ups --- */
+const PU_Z=-70;
+function pushBody(ys,o={}){const b=prone(o.fz??PU_Z,o.fy??10,ys,o.fw??10);return bw(b,{yaw:0,hipYaw:0})}
+// hands where the shoulders sit at the top, so the arms are straight up and down there
+function pushUp(o={}){
+  const topY=o.topY??60,botY=o.botY??20,hy=o.hy??2,hw=o.hw??17,hz=o.hz;
+  const top=pushBody(topY,o),hz0=hz??top.shz+(o.hzOff||0);
+  const hands=HN([hw,hy,hz0]),el=EL(o.el||[1,0.1,-0.7]);
+  const t=Object.assign(top,hands,el,o.extra||{}),b=Object.assign(pushBody(botY,o),hands,el,o.extra||{});
+  const reps=o.reps||2,kf=[[0,t],[0.3,{}]];let tt=0.3;
+  for(let i=0;i<reps;i++){kf.push([tt+0.9,Object.assign({},b)],[tt+1.15,{}],[tt+1.85,Object.assign({},t)],[tt+2.05,{}]);tt+=2.05}
+  return kf;
+}
+const frontSupport=()=>{const t=Object.assign(pushBody(60),HN([17,2,pushBody(60).shz]),EL([1,0.1,-0.7]));return holdKF(t,[0,1,0])};
+function forearmPlank(){const b=pushBody(32,{});const sh=b.shz;
+  return holdKF(Object.assign(b,HN([11,3,sh+26]),EL([0.2,-1,-0.4])),[0,1,0])}
+// archer push-up: hands wide; lower toward one hand while the other arm stays long
+function archerPushUp(){
+  const top=Object.assign(pushBody(60),HN([42,2,pushBody(60).shz]),EL([1,0.2,-0.4]));
+  const low=side=>{const b=Object.assign(pushBody(24),HN([42,2,top.shz]));b.P=add(b.P,[side*-22,0,0]);b.yaw=0;b.roll=side*8;
+    return Object.assign(b,side>0?{eR:[-0.6,0.3,-0.8],eL:[1,0.6,0]}:{eL:[0.6,0.3,-0.8],eR:[-1,0.6,0]})};
+  return [[0,top],[0.3,{}],[1.2,low(1)],[1.45,{}],[2.2,Object.assign({},top)],[2.4,{}],[3.3,low(-1)],[3.55,{}],[4.3,Object.assign({},top)],[4.5,{}]];
+}
+// pseudo-planche: hands by the waist, fingers out, shoulders leaning well past them
+function pseudoPlanche(){const t=pushBody(62),hz=t.shz-26;
+  return pushUp({topY:62,botY:24,hz,hw:20,el:[0.6,0.4,-1],extra:{tL:1,tR:1}})}
+// strap and ring push-ups: hands on handles hanging low from an anchor overhead
+function ringPushUp(){const k=pushUp({topY:66,botY:28,hy:12,hw:18});const sh=k[0][1].shz;
+  return k.map(([t,p])=>[t,Object.assign({},p,{prop:{strap:{A:[0,250,sh+4],rings:true}}})])}
+
+/* --- core on the floor --- */
+const LIE=bw({P:[0,11,0],pitch:-90,yaw:0,hipYaw:0,feet:FT([10,10,87]),turn:0,tL:0,tR:0,kp:[0,1,0],fdir:[0.1,1,0.3]},HN([22,3,-12]),EL([1,0.3,0.5]));
+function hollowHold(){
+  const p=bw(LIE,{pitch:-76,P:[0,12,0],feet:FT([8,26,85])},HN([13,34,-96]),EL([0.6,1,0]));
+  return holdKF(p,[0,0.8,0])}
+function archHold(){
+  const low=bw({P:[0,10,0],pitch:88,yaw:0,hipYaw:0,feet:FT([10,9,-87]),turn:0,tL:0.6,tR:0.6,kp:[0,-1,0],fdir:[0,-0.3,-1]},HN([15,7,101]),EL([1,0.5,0]));
+  const up=Object.assign({},low,{pitch:78,feet:FT([10,22,-86])},HN([15,28,99]));
+  return [[0,low],[0.3,{}],[1.0,up],[2.6,{}],[3.3,Object.assign({},low)],[3.5,{}]]}
+function deadBug(){
+  const set=bw(LIE,{feet:FT([10,52,43]),kp:[0,1,-1]},HN([17,66,-46]),EL([1,0,0.3]));
+  const rL=Object.assign({},set,{feet:FT([10,52,43],[-10,17,86]),kpR:[0,1,0],kpL:[0,1,-1],freeL:[17,16,-100]});
+  const lL=Object.assign({},set,{feet:FT([10,17,86],[-10,52,43]),kpL:[0,1,0],kpR:[0,1,-1],freeR:[-17,16,-100]});
+  return [[0,set],[0.3,{}],[1.2,rL],[1.5,{}],[2.4,Object.assign({},set)],[2.6,{}],[3.5,lL],[3.8,{}],[4.7,Object.assign({},set)],[4.9,{}]]}
+function reverseCrunch(){
+  const set=bw(LIE,{feet:FT([10,52,43]),kp:[0,1,-1]});
+  const up=Object.assign({},set,{P:[0,19,-4],pitch:-112,feet:FT([10,62,6])});
+  return [[0,set],[0.3,{}],[1.0,up],[1.3,{}],[2.2,Object.assign({},set)],[2.4,{}],[3.1,Object.assign({},up)],[3.4,{}],[4.3,Object.assign({},set)],[4.5,{}]]}
+function lyingLegRaise(){
+  const low=bw(LIE,{feet:FT([9,14,86]),kp:[0,1,0]},HN([24,3,-6]));
+  const up=Object.assign({},low,{feet:FT([9,97,6])});
+  return [[0,low],[0.3,{}],[1.3,up],[1.5,{}],[2.9,Object.assign({},low)],[3.1,{}]]}
+function gluteBridge(one){
+  const lie=bw(LIE,{P:[0,12,0],pitch:-92,feet:FT([12,8,40]),kp:[0,1,0.15],fdir:[0,-0.2,1],tL:0,tR:0},HN([22,3,-30]),EL([1,0.2,0.3]));
+  const up=Object.assign({},lie,{P:[0,36,2],pitch:-110});
+  if(one){lie.feet=FT([12,8,40],[-10,40,82]);lie.kpR=[0,1,0];lie.kpL=[0,1,0.15];up.feet=FT([12,8,40],[-10,52,86]);up.kpR=[0,1,0];up.kpL=[0,1,0.15]}
+  return [[0,lie],[0.3,{}],[1.0,up],[1.5,{}],[2.3,Object.assign({},lie)],[2.5,{}],[3.2,Object.assign({},up)],[3.7,{}],[4.5,Object.assign({},lie)],[4.7,{}]]}
+function sidePlank(){
+  // on the right forearm, body along x (the front view shows it), stacked feet, hips lifted
+  const p=bw({P:[22,35,0],pitch:0,yaw:0,roll:-72,hf:1,hipYaw:0,feet:FT([106,14,-3],[106,7,4]),turn:0,tL:0,tR:0,kp:[0,0,1],fdir:[0,0,1]},
+    {freeR:[-31,3,26],freeL:[24,52,8],eR:[0,-1,0],eL:[0,1,0.3]});
+  const sag=Object.assign({},p,{P:[22,29,0],roll:-76,freeL:[24,46,8]});
+  return [[0,sag],[0.4,{}],[1.1,p],[2.4,{}],[3.1,Object.assign({},sag)],[3.4,{}]]}
+
+/* --- squats, lunges, pistols --- */
+const BWS=bw({feet:FT([18,8,0]),turn:14,kneeOut:0.55},HN([16,96,10]),EL([1,-0.3,-0.8]));   // standing, hands relaxed in front of the hips
+const armsFwd=(y=108,z=44,w=15)=>Object.assign(HN([w,y,z]),EL([1,-0.4,0]));
+function squat(o={}){
+  const top=bw(BWS,o.top||{},HN([17,95,8]));
+  const bot=Object.assign({},BWS,{P:[0,52,-14],pitch:30,kneeOut:0.65},armsFwd(),o.bot||{});
+  return [[0,top],[0.3,{}],[1.3,bot],[1.6,{}],[2.5,Object.assign({},top)],[2.7,{}],[3.7,Object.assign({},bot)],[4.0,{}],[4.9,Object.assign({},top)],[5.1,{}]];
+}
+function deepSquatHold(){const p=Object.assign({},BWS,{P:[0,42,-14],pitch:24,kneeOut:0.75,feet:FT([20,8,2]),turn:20},HN([5,92,33]),EL([1,-0.6,0.1]));return holdKF(p,[0,1.5,0])}
+function assistedSquat(){
+  const A=[0,225,95],pr={strap:{A}};
+  const top=bw(BWS,armsFwd(108,40,17),{prop:pr});
+  const bot=Object.assign({},BWS,{P:[0,48,-24],pitch:12,kneeOut:0.65,prop:pr},HN([17,96,38]),EL([1,-0.6,0]));
+  return [[0,top],[0.3,{}],[1.4,bot],[1.7,{}],[2.7,Object.assign({},top)],[2.9,{}],[4.0,Object.assign({},bot)],[4.3,{}],[5.3,Object.assign({},top)],[5.5,{}]];
+}
+function splitSquat(){
+  const feet=FT([10,8,36],[-10,13,-46]);
+  const top=bw({feet,turn:4,tR:1,tL:0,P:[0,90,-4],kneeOut:0.2,kpR:[0,-0.2,1]});
+  const bot=Object.assign({},top,{P:[0,52,-8],pitch:4});
+  return hipHands([[0,top],[0.3,{}],[1.2,bot],[1.5,{}],[2.4,Object.assign({},top)],[2.6,{}],[3.5,Object.assign({},bot)],[3.8,{}],[4.7,Object.assign({},top)],[4.9,{}]]);
+}
+function bulgarian(){
+  const feet=FT([10,8,32],[-10,52,-60]);
+  const top=bw({feet,turn:4,tR:1,tL:0,P:[0,89,-6],kneeOut:0.2,kpR:[0,-0.3,1],fdir:null,prop:{box:{y:44,z0:-86,z1:-52,w:28}}});
+  const bot=Object.assign({},top,{P:[0,52,-12],pitch:12});
+  return hipHands([[0,top],[0.3,{}],[1.2,bot],[1.5,{}],[2.4,Object.assign({},top)],[2.6,{}],[3.5,Object.assign({},bot)],[3.8,{}],[4.7,Object.assign({},top)],[4.9,{}]]);
+}
+function suspendedLunge(){
+  const A=[0,225,-70],pr={strap:{A,to:'R'}};
+  const k=bulgarian().map(([t,p])=>[t,Object.assign({},p,{prop:pr,feet:FT([10,8,32],[-10,44,-62])})]);
+  // only the back foot is in a strap: draw the strap to the right ankle
+  return k.map(([t,p])=>[t,Object.assign({},p,{prop:{strap:{A,to:'footR'}}})]);
+}
+function lungeBW(){return hipHands(chain(reverseLunge('R'),reverseLunge('L')).map(([t,p])=>[t,Object.assign({},p,{none:1,offL:1,offR:1})]))}
+// pistol on the left leg, the right leg held out in front
+function pistol(o={}){
+  const down=bw({feet:FT([10,8,0],[-10,8,0]),turn:6,kpR:[0,1,0.3],kpL:[0.2,0,1],P:[0,93,0]},armsFwd(108,42),o.top||{});
+  const stand=Object.assign({},down,{feet:FT([10,8,0],[-12,48,74])});
+  const bot=Object.assign({},stand,{P:[0,40,-22],pitch:40,feet:FT([10,8,0],[-12,30,78])},armsFwd(98,46),o.bot||{});
+  const k=[[0,down],[0.2,{}],[0.8,stand],[1.0,{}],[2.2,bot],[2.5,{}],[3.7,Object.assign({},stand)],[3.9,{}],[4.4,Object.assign({},down)],[4.6,{}]];
+  return o.both===false?k:chain(k,mirrorKF(k));
+}
+function strapPistol(assist){
+  const A=[0,225,110],pr={strap:{A}};
+  return pistol({top:Object.assign({prop:pr},assist?{}:{}),bot:Object.assign({prop:pr},assist?{P:[0,48,-28],pitch:28}:{})}).map(([t,p])=>[t,Object.assign({},p,{prop:pr})]);
+}
+// beginner shrimp: stand on the left leg, the right hand holds the right foot behind; lower the right knee to the floor
+function shrimp(){
+  const stand=bw({feet:FT([10,8,2],[-12,66,-36]),turn:6,P:[0,93,0],kpR:[0,-1,0.3],kpL:[0.2,0,1]},{freeL:[15,108,42],eL:[1,-0.4,0],freeR:[-13,70,-36],eR:[-0.5,-0.2,-1]});
+  const bot=Object.assign({},stand,{P:[0,50,-6],pitch:28,feet:FT([10,8,2],[-12,36,-44])},{freeL:[15,98,44],freeR:[-13,40,-44]});
+  const down=Object.assign({},stand,{feet:FT([10,8,2],[-10,8,2]),freeR:[-17,96,8],eR:[-1,-0.3,-0.8]});
+  const k=[[0,down],[0.2,{}],[0.9,stand],[1.1,{}],[2.2,bot],[2.5,{}],[3.6,Object.assign({},stand)],[3.8,{}],[4.4,Object.assign({},down)],[4.6,{}]];
+  return chain(k,mirrorKF(k));
+}
+// single-leg hip thrust: shoulders on a bench behind, left foot down, right leg out straight
+function hipThrust(){
+  const pr={box:{y:40,z0:-78,z1:-40,w:30}};
+  const low=bw({P:[0,22,-2],pitch:-58,feet:FT([12,8,44],[-10,30,82]),turn:4,tL:0,tR:0,kpL:[0,1,0.2],kpR:[0,1,0],fdir:[0,0.3,1],prop:pr},HN([30,44,-44]),EL([1,0.2,0.3]));
+  const top=Object.assign({},low,{P:[0,44,4],pitch:-92,feet:FT([12,8,44],[-10,50,90])});
+  const k=[[0,low],[0.3,{}],[1.1,top],[1.6,{}],[2.4,Object.assign({},low)],[2.6,{}],[3.4,Object.assign({},top)],[3.9,{}],[4.7,Object.assign({},low)],[4.9,{}]];
+  return chain(k,mirrorKF(k));
+}
+// Nordic curl: kneel tall, heels anchored, lower forward from the knees, catch, push back
+function nordic(){
+  const pr={strap:{A:[0,14,-95],to:'feet'}};
+  const tall=bw({P:[0,49,0],pitch:0,feet:FT([10,8,-43]),turn:0,tL:0.4,tR:0.4,kp:[0,-1,0.9],fdir:[0,-0.2,-1],prop:pr},HN([16,52,7]),EL([1,-0.2,-1]));
+  const at=(deg)=>{const r=deg/DEG;return {P:[0,5+44*Math.cos(r),44*Math.sin(r)],pitch:deg}};
+  const low=Object.assign({},tall,at(62),HN([20,24,82]),EL([1,0,0.3]));
+  const catch_=Object.assign({},tall,at(78),HN([20,3,92]),EL([1,0.3,0]));
+  return [[0,tall],[0.3,{}],[2.4,low],[2.8,catch_],[3.1,{}],[3.8,Object.assign({},low)],[4.6,Object.assign({},tall)],[4.9,{}]];
+}
+
+/* --- hanging from a bar --- */
+const BAR={bar:{y:215,z:0}};
+const hangAt=(Py,o={})=>bw({P:[0,Py,o.z||0],pitch:o.pitch||0,feet:o.feet||FT([10,Py-85,4]),turn:4,tL:0.8,tR:0.8,kp:o.kp||[0,-0.2,1],prop:BAR},HN([o.hw||23,213,0]),EL(o.el||[1,-0.3,-0.2]));
+const HANG=()=>hangAt(112);
+const TOP=(o={})=>hangAt(160,Object.assign({pitch:-6,z:-4,el:[1,-1,0.2]},o));
+function deadHang(){return holdKF(HANG(),[0,0,1.5],1.8)}
+function scapPull(){const a=HANG(),b=hangAt(118,{el:[1,-0.4,-0.2]});return [[0,a],[0.3,{}],[0.9,b],[1.4,{}],[2.0,Object.assign({},a)],[2.3,{}],[2.9,Object.assign({},b)],[3.4,{}],[4.0,Object.assign({},a)],[4.2,{}]]}
+function archHang(){const a=HANG(),b=hangAt(119,{pitch:-16,z:-6,el:[1,-0.4,-0.3]});return [[0,a],[0.3,{}],[1.0,b],[2.6,{}],[3.3,Object.assign({},a)],[3.5,{}]]}
+function pullUp(o={}){const a=hangAt(112,o),b=TOP(o);
+  return [[0,a],[0.3,{}],[1.2,b],[1.5,{}],[2.6,Object.assign({},a)],[2.9,{}],[3.8,Object.assign({},b)],[4.1,{}],[5.2,Object.assign({},a)],[5.4,{}]]}
+function negPull(){const a=HANG(),b=TOP();return [[0,b],[0.5,{}],[3.6,a],[4.0,{}],[4.6,Object.assign({},b)],[4.9,{}]]}
+function kneeRaise(){const a=HANG(),b=hangAt(112,{pitch:-8,z:-3,feet:FT([10,72,42]),kp:[0,1,1]});
+  return [[0,a],[0.3,{}],[1.1,b],[1.4,{}],[2.3,Object.assign({},a)],[2.5,{}],[3.3,Object.assign({},b)],[3.6,{}],[4.5,Object.assign({},a)],[4.7,{}]]}
+function legRaise(){const a=HANG(),b=hangAt(112,{pitch:-12,z:-8,feet:FT([10,112,80]),kp:[0,1,0]});
+  return [[0,a],[0.3,{}],[1.3,b],[1.6,{}],[2.7,Object.assign({},a)],[2.9,{}],[3.9,Object.assign({},b)],[4.2,{}],[5.3,Object.assign({},a)],[5.5,{}]]}
+function lsitPull(){const L=y=>({feet:FT([10,y+4,84]),kp:[0,1,0]});const a=hangAt(112,Object.assign({pitch:-8,z:-6},L(112))),b=TOP(Object.assign({pitch:-14,z:-10},L(160)));
+  return [[0,HANG()],[0.3,{}],[1.0,a],[1.3,{}],[2.3,b],[2.6,{}],[3.7,Object.assign({},a)],[4.0,{}],[5.0,Object.assign({},b)],[5.3,{}],[6.4,Object.assign({},a)],[6.8,Object.assign({},HANG())],[7.0,{}]]}
+function archerPull(){const W=44,a=hangAt(112,{hw:W,el:[1,-0.2,-0.2]});
+  const top=s=>Object.assign(hangAt(158,{hw:W,pitch:-6,z:-4}),{P:[s*-24,158,-4]},s>0?{eR:[-0.6,-1,0.2],eL:[1,0,0]}:{eL:[0.6,-1,0.2],eR:[-1,0,0]});
+  return [[0,a],[0.3,{}],[1.3,top(1)],[1.6,{}],[2.7,Object.assign({},a)],[2.9,{}],[3.9,top(-1)],[4.2,{}],[5.3,Object.assign({},a)],[5.5,{}]]}
+function muscleUp(){const a=HANG(),high=hangAt(168,{pitch:-18,z:-14,el:[1,-1,0.4],feet:FT([10,86,14])});
+  const over=bw(hangAt(196,{pitch:28,z:-2,feet:FT([10,112,-14]),el:[0.6,-0.2,-1]}));
+  const top=bw(hangAt(222,{pitch:6,z:-4,feet:FT([10,137,-2]),el:[0.6,0.2,-1]}),HN([23,213,4]));
+  return [[0,a],[0.3,{}],[1.0,high],[1.4,over],[2.0,top],[2.6,{}],[3.2,Object.assign({},over)],[3.6,Object.assign({},high)],[4.4,Object.assign({},a)],[4.7,{}]]}
+// tuck front lever: straight arms, body level and face up under the bar, knees tucked
+function tuckLever(adv){
+  const lev=bw({P:[0,157,40],pitch:-90,feet:adv?FT([10,150,76]):FT([10,170,24]),turn:0,tL:0.5,tR:0.5,kp:adv?[0,1,-0.3]:[0,1,-1],prop:BAR},HN([23,213,0]),EL([1,0.3,0]));
+  return [[0,HANG()],[0.4,{}],[1.6,lev],[2.0,{}],[3.4,{}],[4.4,Object.assign({},HANG())],[4.7,{}]]}
+
+/* --- dips and support --- */
+const DIP={dip:{y:105,x:24}};
+const DTOP=bw({P:[0,114,-2],pitch:4,feet:FT([10,44,-28]),turn:0,tL:0.8,tR:0.8,kp:[0,-0.3,1],prop:DIP},HN([24,107,0]),EL([0.3,0,-1]));
+const DBOT=Object.assign({},DTOP,{P:[0,86,-12],pitch:24,feet:FT([10,22,-40])});
+function supportHold(){return holdKF(DTOP,[0,1.2,0],1.8)}
+function dip(rings){const pr=rings?{strap:{A:[0,250,0],rings:true}}:DIP,t=Object.assign({},DTOP,{prop:pr},rings?HN([22,107,2]):{}),b=Object.assign({},DBOT,{prop:pr},rings?HN([20,107,6]):{});
+  return [[0,t],[0.3,{}],[1.2,b],[1.4,{}],[2.2,Object.assign({},t)],[2.4,{}],[3.3,Object.assign({},b)],[3.5,{}],[4.3,Object.assign({},t)],[4.5,{}]]}
+function negDip(){return [[0,DTOP],[0.4,{}],[3.4,DBOT],[3.7,{}],[4.6,Object.assign({},DTOP)],[4.9,{}]]}
+function benchDip(){const pr={box:{y:45,z0:-74,z1:-34,w:30}};
+  const t=bw({P:[0,54,-22],pitch:0,feet:FT([12,8,48]),turn:6,tL:0,tR:0,kp:[0,1,0.4],fdir:[0,0.6,1],prop:pr},HN([18,47,-37]),EL([0.3,0,-1]));
+  const b=Object.assign({},t,{P:[0,30,-20],pitch:8});
+  return [[0,t],[0.3,{}],[1.2,b],[1.4,{}],[2.2,Object.assign({},t)],[2.4,{}],[3.3,Object.assign({},b)],[3.5,{}],[4.3,Object.assign({},t)],[4.5,{}]]}
+
+/* --- L-sits and handstands --- */
+const SIT=(o={})=>bw({P:[0,o.y??14,0],pitch:-4,feet:o.feet||FT([9,18,85]),turn:0,tL:0.2,tR:0.2,kp:o.kp||[0,1,0],fdir:[0,0.2,1]},HN([22,3,3]),EL([0.3,-0.2,-1]));
+function lSit(){const sit=SIT({y:9,feet:FT([9,8,86])});return [[0,sit],[0.3,{}],[0.9,SIT()],[1.2,{}],[2.0,SIT({y:15})],[2.8,SIT()],[3.4,{}],[4.0,Object.assign({},sit)],[4.3,{}]]}
+function tuckLsit(){const sit=SIT({y:9,feet:FT([10,8,44]),kp:[0,1,0]}),up=SIT({y:14,feet:FT([10,22,30])});return [[0,sit],[0.3,{}],[0.9,up],[1.2,{}],[2.0,SIT({y:15,feet:FT([10,23,30])})],[2.8,Object.assign({},up)],[3.4,{}],[4.0,Object.assign({},sit)],[4.3,{}]]}
+function footLsit(){const sit=SIT({y:9,feet:FT([12,8,62]),kp:[0,1,0]}),up=SIT({y:13,feet:FT([12,8,60]),kp:[0,1,0]});return [[0,sit],[0.3,{}],[0.9,up],[2.6,{}],[3.2,Object.assign({},sit)],[3.5,{}]]}
+// handstand with the back to the wall: hands on the floor, heels on the wall
+const HS=(sy=56)=>bw({P:[0,sy+46,4],pitch:178,yaw:0,feet:FT([10,sy+46+86,9]),turn:0,tL:0.8,tR:0.8,kp:[0,0,-1],fdir:[0,1,0.3],prop:{wall:16}},HN([17,2,0]),EL([0.5,0,1]));
+function wallHandstand(){return holdKF(HS(),[0,1,0],1.8)}
+function wallHSPU(){const t=HS(),b=Object.assign(HS(30),EL([0.7,0,0.7]));return [[0,t],[0.3,{}],[1.4,b],[1.6,{}],[2.6,Object.assign({},t)],[2.8,{}],[3.9,Object.assign({},b)],[4.1,{}],[5.1,Object.assign({},t)],[5.3,{}]]}
+// pike push-ups: hips high in an upside-down V, head lowers toward the floor in front of the hands
+function pikePush(elev){
+  const pr=elev?{box:{y:44,z0:-96,z1:-60,w:30}}:null,fz=elev?-74:-46,fy=elev?48:8;
+  const t=bw({P:[0,elev?100:86,elev?-8:-6],pitch:elev?160:140,feet:FT([10,fy,fz]),turn:0,tL:1,tR:1,kp:[0,1,0.2],prop:pr},HN([17,2,elev?24:34]),EL([0.7,0.2,0.7]));
+  const b=Object.assign({},t,{P:[0,elev?82:74,elev?2:0],pitch:elev?164:150});
+  return [[0,t],[0.3,{}],[1.2,b],[1.4,{}],[2.2,Object.assign({},t)],[2.4,{}],[3.3,Object.assign({},b)],[3.5,{}],[4.3,Object.assign({},t)],[4.5,{}]]}
+
+/* --- rows, straps and the door --- */
+// leaning back on straps (or a towel round a door handle): feet toward the anchor, body straight, face up
+function leanRow(o){
+  const fz=o.fz,A=o.A,ang=a=>{const b=supine(fz,10,10+133*Math.sin(a/DEG));return b};
+  const lowB=ang(o.low),topB=ang(o.top);
+  const shAt=b=>add(b.P,mul([0,Math.cos(b.pitch/DEG),Math.sin(b.pitch/DEG)],46));
+  const reach=(b,w)=>{const sh=add(shAt(b),[w,0,0]),d=norm(sub(A,sh));return add(sh,mul(d,54))};
+  const pr=o.prop;
+  const hands=(b,top)=>{const w=o.hw??16;if(top){const sh=shAt(b);return HN([w,sh[1]+6,sh[2]+18])}return HN(reach(b,w),reach(b,-w))};
+  const mk=(b,top)=>{const p=bw(b,hands(b,top),EL(top?[0.6,-0.6,0.6]:[1,-0.3,0.4]),{prop:pr});delete p.shz;
+    if(o.one){p.freeL=top?add(A,[8,-30,-30]):reach(b,16);p.eL=[1,0,0.3];if(o.twist)p.twist=top?o.twist:-o.twist*0.6}return p};
+  const lo=mk(lowB,false),hi=mk(topB,true);
+  const k=[[0,lo],[0.3,{}],[1.1,hi],[1.5,{}],[2.4,Object.assign({},lo)],[2.6,{}],[3.4,Object.assign({},hi)],[3.8,{}],[4.7,Object.assign({},lo)],[4.9,{}]];
+  return o.one?chain(k,mirrorKF(k)):k;
+}
+const STRAP_A=[0,232,64],DOOR={door:{z:66,h:100}};
+const strapRow=(one,twist)=>leanRow({fz:44,A:STRAP_A,low:38,top:50,prop:{strap:{A:STRAP_A,to:one?'R':'hands'}},one,twist});
+const doorRow=one=>leanRow({fz:48,A:[0,100,64],low:28,top:38,prop:Object.assign({strap:{A:[0,100,63],to:one?'R':'hands'}},DOOR),one});
+// inverted row: under a low bar, heels down, body straight; pull the chest to the bar
+function invertedRow(){const pr={bar:{y:95,z:-28,low:true}};
+  const lo=bw(supine(84,8,40),HN([24,93,-28]),EL([1,-0.4,0.6]),{prop:pr}),hi=bw(supine(84,8,80),HN([24,93,-28]),EL([0.6,-1,0.6]),{prop:pr});
+  delete lo.shz;delete hi.shz;
+  return [[0,lo],[0.3,{}],[1.1,hi],[1.5,{}],[2.4,Object.assign({},lo)],[2.6,{}],[3.4,Object.assign({},hi)],[3.8,{}],[4.7,Object.assign({},lo)],[4.9,{}]]}
+// Y-T-I: leaning back on the straps, straight arms up into a Y, a T, then an I
+function strapYTI(){const b=supine(44,10,10+133*Math.sin(52/DEG)),sh=add(b.P,mul([0,Math.cos(b.pitch/DEG),Math.sin(b.pitch/DEG)],46)),pr={strap:{A:STRAP_A}};
+  const d=(x,y,z)=>add(sh,mul(norm([x,y,z]),54)),mk=(L,R)=>Object.assign(bw(b,{prop:pr},EL([1,0,0.3])),{freeL:L,freeR:R});delete b.shz;
+  const lo=mk(d(0.3,0.5,1),d(-0.3,0.5,1)),Y=mk(d(0.7,0.9,0.6),d(-0.7,0.9,0.6)),T=mk(d(1,0.25,0.3),d(-1,0.25,0.3)),I=mk(d(0.1,1,0.35),d(-0.1,1,0.35));
+  return [[0,lo],[0.3,{}],[1.0,Y],[1.4,{}],[2.0,Object.assign({},lo)],[2.7,T],[3.1,{}],[3.7,Object.assign({},lo)],[4.4,I],[4.8,{}],[5.4,Object.assign({},lo)],[5.6,{}]]}
+function proneYTI(){const lie=bw({P:[0,10,0],pitch:88,feet:FT([10,9,-87]),turn:0,tL:0.6,tR:0.6,kp:[0,-1,0],fdir:[0,-0.3,-1]},EL([1,0.5,0]));
+  const at=(L)=>Object.assign({},lie,HN(L));
+  const Y=at([36,20,92]),T=at([62,16,42]),I=at([12,20,102]),rest=v=>Object.assign({},v,{freeL:[v.freeL[0],5,v.freeL[2]],freeR:[v.freeR[0],5,v.freeR[2]]});
+  return [[0,rest(Y)],[0.3,{}],[0.9,Y],[1.6,{}],[2.1,rest(Y)],[2.6,rest(T)],[3.1,T],[3.8,{}],[4.3,rest(T)],[4.8,rest(I)],[5.3,I],[6.0,{}],[6.5,rest(I)],[6.7,{}]]}
+// strap chest press: face away from the anchor, lean into the handles with straight arms, lower like a push-up
+function strapPress(){const A=[0,265,-60],pr={strap:{A}};
+  const t=bw(prone(-40,8,10+133*Math.sin(58/DEG)),{tL:1,tR:1,prop:pr});const sh=t.shz;
+  const top=Object.assign(t,HN([17,10+133*Math.sin(58/DEG)-8,sh+50]),EL([1,0,-0.5]));
+  const b=bw(prone(-40,8,10+133*Math.sin(46/DEG)),{tL:1,tR:1,prop:pr});const bot=Object.assign(b,HN([28,10+133*Math.sin(46/DEG)+4,b.shz+8]),EL([1,0.2,-0.6]));
+  delete top.shz;delete bot.shz;
+  return [[0,top],[0.3,{}],[1.2,bot],[1.4,{}],[2.2,Object.assign({},top)],[2.4,{}],[3.3,Object.assign({},bot)],[3.5,{}],[4.3,Object.assign({},top)],[4.5,{}]]}
+// strap fallout: face away from the anchor, arms rise overhead as the body leans forward, then pull back
+function strapFallout(slider){
+  if(slider){ // kneeling rollout with the hands on a towel
+    const kn=a=>{const r=a/DEG;return {P:[0,5+44*Math.sin(r),44*Math.cos(r)],pitch:90-a}};
+    const base=bw({feet:FT([10,8,-43]),turn:0,tL:0.4,tR:0.4,kp:[0,-1,0.9],fdir:[0,-0.2,-1]},EL([1,0,0.4]));
+    const st=Object.assign({},base,kn(62),{pitch:62},HN([15,3,40])),out=Object.assign({},base,kn(28),HN([15,4,112]));
+    return [[0,st],[0.3,{}],[1.6,out],[1.9,{}],[3.0,Object.assign({},st)],[3.2,{}],[4.5,Object.assign({},out)],[4.8,{}],[5.9,Object.assign({},st)],[6.1,{}]]}
+  const A=[0,265,-70],pr={strap:{A}};
+  const mk=(deg,arm)=>{const y=10+133*Math.sin(deg/DEG),b=bw(prone(-40,8,y),{tL:1,tR:1,prop:pr}),sh=[0,y-4,b.shz],r=arm/DEG;
+    const h=add(sh,mul([0,Math.sin(r),Math.cos(r)],54));delete b.shz;return Object.assign(b,HN([16,h[1],h[2]]),EL([1,-0.5,0]))};
+  const st=mk(70,-15),out=mk(50,62);
+  return [[0,st],[0.3,{}],[1.6,out],[1.9,{}],[3.0,Object.assign({},st)],[3.2,{}],[4.5,Object.assign({},out)],[4.8,{}],[5.9,Object.assign({},st)],[6.1,{}]]}
+// feet in the straps (or on a towel): body saw, pike, atomic push-up
+const footStrap=(fz)=>({strap:{A:[0,232,fz-6],to:'feet'}});
+function bodySaw(slider){const fy=slider?9:40,fz=-72,pr=slider?null:footStrap(fz);
+  const mk=dz=>{const b=pushBody(30,{fz:fz+dz,fy});const p=Object.assign(b,HN([11,3,pushBody(30,{fz,fy}).shz+26]),EL([0.2,-1,-0.4]),{prop:pr});delete p.shz;return p};
+  const f=mk(0),bk=mk(-16),fw=mk(10);
+  return [[0,f],[0.3,{}],[1.2,bk],[1.4,{}],[2.4,fw],[2.6,{}],[3.5,Object.assign({},bk)],[3.7,{}],[4.6,Object.assign({},f)],[4.8,{}]]}
+function strapPike(slider){const fy=slider?9:42,fz=-72,pr=slider?null:footStrap(fz);
+  const pl=Object.assign(pushBody(62,{fz,fy}),{prop:pr});const hz=pl.shz;delete pl.shz;Object.assign(pl,HN([17,2,hz]),EL([1,0.1,-0.7]));
+  const pk=bw(pl,{P:[0,96,4],pitch:150,feet:FT([10,fy,-24]),kp:[0,1,0.3]});
+  return [[0,pl],[0.3,{}],[1.3,pk],[1.6,{}],[2.6,Object.assign({},pl)],[2.8,{}],[3.8,Object.assign({},pk)],[4.1,{}],[5.1,Object.assign({},pl)],[5.3,{}]]}
+function atomicPush(slider){const fy=slider?9:42,fz=-72,pr=slider?null:footStrap(fz);
+  const top=Object.assign(pushBody(62,{fz,fy}),{prop:pr});const hz=top.shz;delete top.shz;Object.assign(top,HN([17,2,hz]),EL([1,0.1,-0.7]));
+  const bot=Object.assign(pushBody(24,{fz,fy}),HN([17,2,hz]),EL([1,0.1,-0.7]),{prop:pr});delete bot.shz;
+  const tuck=bw(top,{P:[0,58,-4],pitch:104,feet:FT([10,fy+6,-30]),kp:[0,-1,0.6]});
+  return [[0,top],[0.3,{}],[1.1,bot],[1.3,{}],[2.0,Object.assign({},top)],[2.2,{}],[3.0,tuck],[3.3,{}],[4.1,Object.assign({},top)],[4.3,{}]]}
+// hamstring curl: on your back, heels in the straps (or on a towel), hips up, pull the heels in
+function hamCurl(slider){const fy=slider?9:44,pr=slider?null:{strap:{A:[0,232,96],to:'feet'}};
+  const lie=bw(LIE,{P:[0,12,0],pitch:-92,feet:FT([10,fy,86]),kp:[0,1,0.2],fdir:[0,0.7,0.6],prop:pr},HN([24,3,-24]));
+  const up=Object.assign({},lie,{P:[0,32,4],pitch:-104,feet:FT([10,fy,84])});
+  const curl=Object.assign({},lie,{P:[0,40,2],pitch:-112,feet:FT([10,fy,38])});
+  return [[0,lie],[0.3,{}],[0.9,up],[1.1,{}],[2.0,curl],[2.3,{}],[3.2,Object.assign({},up)],[3.4,{}],[4.3,Object.assign({},curl)],[4.6,{}],[5.5,Object.assign({},up)],[6.1,Object.assign({},lie)],[6.3,{}]]}
+function strapLean(){const b=supine(44,10,10+133*Math.sin(60/DEG)),sh=add(b.P,mul([0,Math.cos(b.pitch/DEG),Math.sin(b.pitch/DEG)],46));delete b.shz;
+  const d=add(sh,mul(norm(sub(STRAP_A,sh)),54));return holdKF(bw(b,HN([16,d[1],d[2]]),EL([1,-0.3,0.4]),{prop:{strap:{A:STRAP_A}}}),[0,0,0.8],1.8)}
+
+/* --- ground flow: beast, crab, ape, underswitch --- */
+// beast: on hands and toes, knees an inch off the floor, back flat
+const BEAST=(dz=0)=>bw({P:[0,55,-10+dz],pitch:85,feet:FT([10,11,-53+dz]),turn:0,tL:1,tR:1,kp:[0,-1,0.35],fdir:[0,-1,-0.4]},HN([17,2,36+dz]),EL([0.4,0,-1]));
+// crab: sitting, hands behind with fingers out, feet flat in front, hips lifted
+const CRAB=(dz=0)=>bw({P:[0,26,dz],pitch:-40,feet:FT([15,8,45+dz]),turn:10,tL:0,tR:0,kp:[0.15,1,0.4],fdir:[0,-0.15,1]},HN([22,3,-33+dz]),EL([0.3,0,-1]));
+function staticBeast(){const kneel=Object.assign({},BEAST(),{P:[0,49,-10],feet:FT([10,9,-52]),kp:[0,-1,0.1]});return [[0,kneel],[0.3,{}],[0.9,BEAST()]].concat(holdKF(BEAST(),[0,1,0]).slice(1).map(([t,p])=>[t+0.9,p]))}
+function staticCrab(){const sit=Object.assign({},CRAB(),{P:[0,12,0],pitch:-30});return [[0,sit],[0.3,{}],[0.9,CRAB()]].concat(holdKF(CRAB(),[0,1,0]).slice(1).map(([t,p])=>[t+0.9,p]))}
+// one crawl step moves a hand and the opposite foot 16 cm; the body follows half way
+function crawl(base,dir,steps=2){
+  const k=[[0,base(0)],[0.3,{}]];let t=0.3,z=0;
+  for(let i=0;i<steps*2;i++){const s=i%2?-1:1,b=base(z+dir*8),lift=base(z+dir*8);
+    // right hand with left foot, then left hand with right foot
+    const hand=s>0?'freeR':'freeL',foot=s>0?'L':'R';
+    lift[hand]=add(base(z)[hand],[0,10,dir*8]);lift.feet=Object.assign({},base(z).feet,{[foot]:add(base(z).feet[foot],[0,8,dir*8])});
+    const land=base(z+dir*8);land[hand]=add(base(z)[hand],[0,0,dir*16]);land.feet=Object.assign({},base(z).feet,{[foot]:add(base(z).feet[foot],[0,0,dir*16])});
+    if(i%2){land.freeL=base(z+dir*8).freeL;land.freeR=base(z+dir*8).freeR;land.feet=base(z+dir*8).feet}
+    k.push([t+0.35,Object.assign(lift,{pass:true})],[t+0.7,land]);t+=0.7;z+=dir*8;}
+  return k;
+}
+function travelBeast(){const k=crawl(BEAST,1,2),back=crawl(BEAST,-1,2).map(([t,p])=>[t,p]);const t0=k[k.length-1][0];
+  const back2=crawl(dz=>BEAST(dz+32),-1,2).slice(1).map(([t,p])=>[t+t0,p]);return k.concat(back2,[[back2[back2.length-1][0]+0.3,{}]])}
+function travelCrab(){const k=crawl(CRAB,1,2),t0=k[k.length-1][0];const back=crawl(dz=>CRAB(dz+32),-1,2).slice(1).map(([t,p])=>[t+t0,p]);return k.concat(back,[[back[back.length-1][0]+0.3,{}]])}
+// ape: from a deep squat, hands down to one side, hop the feet over beside them; then the other way
+function ape(){
+  const sq=x=>bw({P:[x,46,-12],pitch:40,feet:FT([x+20,8,2],[x-20,8,2]),turn:20,kneeOut:0.7},HN([x+14,92,30],[x-14,92,30]),EL([1,-0.5,0.2]));
+  const hands=(x,d)=>Object.assign(sq(x),{pitch:62,P:[x+d*14,42,-6]},HN([x+d*44,2,20],[x+d*16,2,24]),EL([1,0,-0.3]));
+  const air=(x,d)=>Object.assign(hands(x,d),{P:[x+d*30,56,-6],feet:FT([x+d*30+20,24,2],[x+d*30-20,24,2])});
+  const land=(x,d)=>Object.assign(sq(x+d*55),hands(x,d),{P:[x+d*50,44,-10],feet:FT([x+d*55+20,8,2],[x+d*55-20,8,2])});
+  const k=[[0,sq(-27)],[0.3,{}],[0.9,hands(-27,1)],[1.25,air(-27,1)],[1.55,land(-27,1)],[2.1,sq(28)],[2.4,{}],[3.0,hands(28,-1)],[3.35,air(28,-1)],[3.65,land(28,-1)],[4.2,sq(-27)],[4.4,{}]];
+  return k;
+}
+// underswitch: from beast, lift the right hand and left foot, thread the left leg under to the right and turn
+// face up into crab, pivoting on the left hand; then back
+// the crab you land in after an underswitch: turned 180° and moved so the planted left hand stays where it was
+function crabTurn(p){const o=Object.assign({},p);const fl=v=>[-v[0],v[1],-v[2]];
+  for(const k of ['freeL','freeR','P','eL','eR'])if(p[k])o[k]=fl(p[k]);o.feet={L:fl(p.feet.L),R:fl(p.feet.R)};
+  if(p.kp)o.kp=[-p.kp[0],p.kp[1],-p.kp[2]];if(p.fdir)o.fdir=[-p.fdir[0],p.fdir[1],-p.fdir[2]];o.yaw=180;o.hipYaw=180;
+  const d=sub(BEAST(0).freeL,fl(CRAB(0).freeL)),mv=v=>add(v,[d[0],0,d[2]]);
+  o.P=mv(o.P);o.freeL=mv(o.freeL);o.freeR=mv(o.freeR);o.feet={L:mv(o.feet.L),R:mv(o.feet.R)};return o}
+const crabT=kf=>resolve(kf).map(([t,p])=>[t,crabTurn(p)]);
+function underMid(){const b=BEAST(0),cr=crabTurn(CRAB(0));
+  return Object.assign({},b,{P:vl(b.P,cr.P,0.5).map((v,i)=>i===1?40:v),pitch:20,yaw:90,hipYaw:90,freeL:b.freeL,freeR:[-10,40,10],
+    feet:{L:vl(b.feet.L,cr.feet.L,0.6),R:b.feet.R},kp:[0,0.4,1],tL:0,eL:[1,0,-0.3],eR:[-1,0.3,0],pass:true})}
+const underTo=()=>[[0,BEAST(0)],[0.4,{}],[1.2,underMid()],[2.0,crabTurn(CRAB(0))],[2.3,{}]];
+const underBack=()=>[[0,crabTurn(CRAB(0))],[0.3,{}],[1.1,underMid()],[1.9,BEAST(0)],[2.2,{}]];
+// underswitch: from beast, lift the right hand and left foot, thread the left leg under to the right and turn
+// face up into crab, pivoting on the left hand; then back
+function underswitch(){return chain(underTo(),underBack())}
+// wrist prep: on hands and knees, rock forward and back over the hands
+function wristPrep(){const q=dz=>bw({P:[0,49,-8+dz],pitch:80,feet:FT([10,9,-50]),turn:0,tL:0.2,tR:0.2,kp:[0,-1,0.9],fdir:[0,-0.2,-1]},HN([17,3,40]),EL([0.4,0,-1]));
+  return [[0,q(0)],[0.3,{}],[1.0,q(9)],[1.3,{}],[2.0,q(-8)],[2.3,{}],[3.0,q(9)],[3.3,{}],[4.0,q(0)],[4.2,{}]]}
+
+/* --- bodyweight flows: one continuous movement, with the getting-up and getting-down in between --- */
+const PUTOP=()=>{const t=pushBody(60);const hz=t.shz;delete t.shz;return Object.assign(t,HN([17,2,hz]),EL([1,0.1,-0.7]))};
+const STANDBW=()=>bw(BWS,HN([17,95,8]));
+// from the top of a push-up, walk the feet in to the hands and stand up (and the reverse)
+function plankToStand(){const t=PUTOP(),hz=t.freeL[2];
+  const pike=bw(t,{P:[0,72,hz-30],pitch:120,feet:FT([12,8,hz-42]),tL:0.6,tR:0.6,kp:[0,1,0.4]});
+  const sq=Object.assign({},BWS,{P:[0,50,hz-58],pitch:45,feet:FT([18,8,hz-44]),kneeOut:0.6},HN([17,4,hz-6]),EL([1,0,0.2]));
+  const up=Object.assign(STANDBW(),{P:[0,94,hz-44],feet:FT([18,8,hz-44])});
+  return [[0,t],[0.2,{}],[0.9,pike],[1.5,sq],[2.2,up],[2.4,{}]]}
+function standToPlank(){const t=PUTOP(),hz=t.freeL[2];
+  const st=Object.assign(STANDBW(),{P:[0,94,hz-44],feet:FT([18,8,hz-44])});
+  const sq=Object.assign({},BWS,{P:[0,50,hz-58],pitch:45,feet:FT([18,8,hz-44]),kneeOut:0.6},HN([17,2,hz]),EL([1,0,0.2]));
+  const half=bw(t,{P:[0,60,hz-50],pitch:100,feet:FT([12,8,hz-80]),tL:1,tR:1,kp:[0,1,0.3]});
+  return [[0,st],[0.2,{}],[0.9,sq],[1.5,half],[2.1,t],[2.3,{}]]}
+function standToLie(){const st=STANDBW(),sq=Object.assign({},BWS,{P:[0,48,-14],pitch:30,kneeOut:0.6},armsFwd(98,40));
+  const sit=bw({P:[0,10,-14],pitch:-30,feet:FT([12,8,40]),turn:6,tL:0,tR:0,kp:[0,1,0.3],fdir:[0,-0.1,1]},HN([22,3,-40]),EL([0.3,0,-1]));
+  const lie=Object.assign({},LIE,{feet:FT([9,14,86]),kp:[0,1,0]},HN([24,3,-6]));
+  return [[0,st],[0.2,{}],[1.0,sq],[1.8,sit],[2.6,lie],[2.8,{}]]}
+const offKF=(kf,t0)=>kf.map(([t,p])=>[t+t0,p]);
+function flowJoin(parts,labels){              // parts: [kf, label]; one mark per part
+  const out=[],marks=[];let end=0;
+  parts.forEach(([kf,i])=>{const r=resolve(kf),off=out.length?end+0.15-r[0][0]:0;if(!marks.length||marks[marks.length-1].i!==i)marks.push({t:out.length?end:0,i});r.forEach(([t,p])=>out.push([t+off,p]));end=out[out.length-1][0]});
+  const tl=join([{kf:out}]);tl.marks=marks.map(m=>({t:m.t*TEMPO,step:m.i,label:labels[m.i]}));return tl}
+// a single rep of each move, so the flow keeps moving
+const firstRep=(kf,end)=>kf.filter(([t])=>t<=end);
+const BW_FLOWS={
+  'bw:foundations ladder':()=>flowJoin([[firstRep(pushUp(),2.4),0],[plankToStand(),0],[firstRep(squat(),2.8),1],[firstRep(lungeBW(),5.0),2],[standToPlank(),2],[forearmPlank().map(([t,p])=>[t,p]),3]],
+    ['Push-up','Squat','Reverse lunge','Plank']),
+  'bw:floor press flow':()=>flowJoin([[firstRep(pushUp(),2.4),0],[plankToStand(),0],[firstRep(squat(),2.8),1],[standToLie(),2],[firstRep(lyingLegRaise(),3.2),2]],
+    ['Push-up','Squat','Lying straight-leg raise']),
+  'bw:pull & press flow':()=>{
+    const hang=HANG(),under=Object.assign(STANDBW(),{prop:BAR},HN([22,150,4]));
+    const toDip=[[0,Object.assign({},hang)],[0.6,Object.assign({},under,{P:[0,94,0]})],[1.0,Object.assign(STANDBW(),{prop:DIP},HN([24,107,0]))],[1.6,Object.assign({},DTOP)],[1.8,{}]];
+    const toBar=[[0,Object.assign({},DTOP)],[0.6,Object.assign(STANDBW(),{prop:DIP},HN([24,107,0]))],[1.0,Object.assign({},under)],[1.6,Object.assign({},hang)],[1.8,{}]];
+    return flowJoin([[firstRep(pullUp(),2.9),0],[toDip,1],[firstRep(dip(false),2.4),1],[toBar,2],[firstRep(kneeRaise(),2.5),2]],['Pull-up','Dip','Hanging knee raise'])},
+  'bw:beast & crab flow':()=>flowJoin([[holdKF(BEAST(),[0,1,0],1.2),0],[travelBeast(),1],[underTo(),2],[crabT(holdKF(CRAB(),[0,1,0],1.2)),3],[crabT(travelCrab()),4],[underBack(),5]],
+    ['Static beast','Traveling beast','Underswitch','Static crab','Traveling crab','Underswitch'])
+};
+
+const BWM={
+  'front support':[frontSupport,'Hands under the shoulders, arms locked, body in one line from head to heels. Push the floor away and breathe.'],
+  'plank':[forearmPlank,'Forearms down, elbows under the shoulders, body in one line. Squeeze the glutes, ribs down, breathe.'],
+  'push-up':[()=>pushUp(),'Hands under the shoulders, body in one line. Lower until the chest nearly touches, elbows about 45°, press the floor away.'],
+  'close push-up':[()=>pushUp({hw:8,el:[0.25,0,-1]}),'Hands close together under the chest. Elbows stay tight by the ribs on the way down.'],
+  'incline push-up':[()=>{const k=pushUp({fy:10,topY:104,botY:60,hy:47,fz:-60});const z=k[0][1].freeL[2];return k.map(([t,p])=>[t,Object.assign({},p,{prop:{box:{y:45,z0:z-12,z1:z+22,w:30}}})])},
+    'Hands on a bench, counter or wall, body in one line. Lower the chest to the edge, press away.'],
+  'decline push-up':[()=>{const k=pushUp({fy:48,fz:-78,topY:60,botY:24});return k.map(([t,p])=>[t,Object.assign({},p,{prop:{box:{y:44,z0:-96,z1:-60,w:30}}})])},
+    'Feet up on a bench or chair, hands on the floor. Body in one line, lower the chest, press away.'],
+  'archer push-up':[archerPushUp,'Hands wide. Lower toward one hand while the other arm stays nearly straight, press back, then the other side.'],
+  'pseudo-planche push-up':[pseudoPlanche,'Hands by the waist, fingers turned out, shoulders leaning well past the hands. Keep the lean as you lower and press.'],
+  'ring push-up':[ringPushUp,'Rings low to the floor, body in one line. Lower with the rings by your ribs, press up.'],
+  'hollow hold':[hollowHold,'Low back pressed into the floor, arms and legs reaching long and low. Bend the knees to make it easier.'],
+  'arch hold':[archHold,'Face down. Lift chest, arms and legs a few inches, glutes tight, neck long. Small and controlled.'],
+  'dead bug':[deadBug,'Arms up, knees over hips. Reach one arm and the opposite leg long while the low back stays down, then switch.'],
+  'lying reverse crunch':[reverseCrunch,'Knees over hips. Curl the hips up off the floor toward the chest, lower slowly.'],
+  'lying straight-leg raise':[lyingLegRaise,'Low back down. Lift straight legs to vertical and lower slowly without arching.'],
+  'glute bridge':[()=>gluteBridge(false),'Knees bent, feet flat. Drive through the heels until knees, hips and shoulders line up; squeeze, lower slowly.'],
+  'single-leg glute bridge':[()=>gluteBridge(true),'The glute bridge on one leg, the other held straight. Keep the hips level.'],
+  'side plank':[sidePlank,'On one forearm, elbow under the shoulder. Lift the hips until the body is in one line, and hold. Both sides.'],
+};
+Object.assign(BWM,{
+  'squat':[()=>squat(),'Feet about shoulder-width, sit between your heels as deep as you can with a long back, knees over the toes, stand tall.'],
+  'deep squat hold':[deepSquatHold,'Sit into the bottom of a squat, heels down, long back. Hold a door frame if you need to.'],
+  'assisted squat':[assistedSquat,'Hold the straps (or a door frame) and sit deep between your heels, using the arms only as much as you need.'],
+  'split squat':[splitSquat,'Long stance, back heel up. Drop the back knee straight down toward the floor, drive up through the front foot.'],
+  'reverse lunge':[lungeBW,'Step back, lower the back knee toward the floor, front shin near vertical; drive through the front foot to stand. Both legs.'],
+  'bulgarian split squat':[bulgarian,'Back foot up on a bench, chair or couch. Drop the back knee toward the floor, drive up through the front foot.'],
+  'strap suspended lunge':[suspendedLunge,'Back foot in a strap. Lower the back knee toward the floor, drive up through the front foot.'],
+  'pistol squat':[()=>pistol(),'Stand on one leg, the other straight out in front. Sit down as deep as you can under control and stand back up. Both legs.'],
+  'assisted pistol':[()=>strapPistol(true),'Hold the straps (or a door frame), one leg out in front. Sit down on the standing leg, use the arms only as needed, stand up.'],
+  'strap pistol':[()=>strapPistol(false),'A full pistol with the straps held lightly, for balance only.'],
+  'beginner shrimp squat':[shrimp,'Hold one foot behind you. Lower the back knee to a cushion or the floor, chest up, stand on the front leg. Both legs.'],
+  'single-leg hip thrust':[hipThrust,'Shoulders on a bench, chair or couch, one foot down, the other leg straight. Drive the hips up until level, squeeze, lower.'],
+  'nordic curl':[nordic,'Kneel with the heels anchored. Lower forward from the knees as slowly as you can, catch yourself, push back up.'],
+});
+Object.assign(BWM,{
+  'dead hang':[deadHang,'Hang with straight arms, hands a little wider than the shoulders. Breathe. Let go any time.'],
+  'scapular pull':[scapPull,'From a dead hang, arms straight, pull the shoulders down away from the ears so you rise an inch, then relax.'],
+  'arch hang':[archHang,'From a dead hang, pull the shoulders down and back so the chest lifts a little, arms straight. Hold.'],
+  'pull-up':[()=>pullUp(),'Hands a little wider than the shoulders, palms away. Pull until the chin clears the bar, lower all the way.'],
+  'chin-up':[()=>pullUp({hw:15,el:[0.4,-1,0.6]}),'Palms toward you, hands shoulder-width. Pull the chest to the bar, elbows down, lower all the way.'],
+  'negative pull-up':[negPull,'Start at the top, chin over the bar, then lower as slowly as you can to a straight-arm hang.'],
+  'hanging knee raise':[kneeRaise,'Hang with the shoulders active. Curl the knees up toward the chest without swinging, lower slowly.'],
+  'hanging leg raise':[legRaise,'Hang from the bar. Lift straight legs to hip height or higher with no swing; lower slowly.'],
+  'l-sit pull-up':[lsitPull,'Hold the legs out straight in an L and do strict pull-ups without letting them drop.'],
+  'archer pull-up':[archerPull,'Wide grip. Pull toward one hand while the other arm straightens along the bar; lower and switch.'],
+  'muscle-up':[muscleUp,'A strong pull high to the chest, lean the chest over the bar, then press out to straight arms on top. Learn it with a band or a coach.'],
+  'tuck front lever':[()=>tuckLever(false),'Hang, then pull with straight arms so the body tips back, knees tucked, back flat and level with the floor.'],
+  'advanced tuck front lever':[()=>tuckLever(true),'The tuck front lever with the back flat and the knees moved away from the chest.'],
+  'support hold':[supportHold,'Press up to locked arms on the bars (or two sturdy chairs), shoulders down, body tall. Hold.'],
+  'dip':[()=>dip(false),'Arms locked on the bars. Lean forward a little and lower to about 90° at the elbows, press back up.'],
+  'ring dip':[()=>dip(true),'On rings, arms locked. Lower to about 90° with the rings close to the body, press up.'],
+  'negative dip':[negDip,'From the top of a dip, lower slowly with a slight forward lean to about 90°, then step back up.'],
+  'bench dip':[benchDip,'Hands on the edge of a bench or chair behind you. Bend the elbows straight back to about 90°, press up.'],
+  'l-sit':[lSit,'Hands by the hips. Press down and lift the body with straight legs held out level. Shoulders down.'],
+  'tuck l-sit':[tuckLsit,'Hands by the hips. Press down and lift the whole body with the knees tucked to the chest.'],
+  'foot-supported l-sit':[footLsit,'Hands by the hips. Press down to lift the hips while the feet stay on the floor.'],
+  'wall handstand hold':[wallHandstand,'Back to the wall, arms locked, ribs in, push tall through the shoulders. Come down any time.'],
+  'wall handstand push-up':[wallHSPU,'In a wall handstand, lower the head toward a cushion, press back to straight arms.'],
+  'pike push-up':[()=>pikePush(false),'Hips high in an upside-down V. Lower the head toward the floor in front of the hands, press back up.'],
+  'elevated pike push-up':[()=>pikePush(true),'Feet up on a bench or chair, hips high. Lower the head toward the floor, press back.'],
+});
+Object.assign(BWM,{
+  'inverted row':[invertedRow,'Under a low bar (or rings or straps), body straight, heels down. Pull the chest up, squeeze the shoulder blades, lower slowly.'],
+  'strap row':[()=>strapRow(false),'Lean back on the straps, body straight. Pull the chest to the hands, elbows by the ribs. Walk the feet in to make it harder.'],
+  'strap single-arm row':[()=>strapRow(true),'Both handles in one hand, lean back with the body straight and the hips square. Row the chest to the hand. Both sides.'],
+  'strap power pull':[()=>strapRow(true,-30),'One hand on the handles. Turn away and lower, then row and rotate up, reaching the free hand toward the anchor. Both sides.'],
+  'door towel row':[()=>doorRow(false),'A towel round both handles of a door closed toward you, hinges on the far side. Feet by the door, lean back, row the chest to the hands.'],
+  'single-arm door towel row':[()=>doorRow(true),'The door towel row with one hand, hips and shoulders square. Both sides.'],
+  'strap y-t-i raise':[strapYTI,'Lean back on the straps with straight arms. Raise into a Y, then a T, then an I, squeezing the shoulder blades each time.'],
+  'prone y-t-i raise':[proneYTI,'Face down, thumbs up. Lift the arms into a Y, then a T, then an I, squeezing the shoulder blades. Slow, no shrug.'],
+  'strap chest press':[strapPress,'Face away from the anchor, lean into the straps with straight arms, body in one line. Lower like a push-up, press back.'],
+  'strap fallout':[()=>strapFallout(false),'Face away from the anchor, body straight. Let the arms rise overhead as you lean forward, ribs down, then pull back.'],
+  'slider fallout':[()=>strapFallout(true),'Kneel with the hands on a towel on a smooth floor. Slide the hands forward as far as you can control, ribs down, pull back.'],
+  'strap body saw':[()=>bodySaw(false),'Feet in the straps, forearm plank. Rock the body back and forward from the shoulders, hips level.'],
+  'slider body saw':[()=>bodySaw(true),'Feet on a towel on a smooth floor, forearm plank. Slide back and forward from the shoulders, hips level.'],
+  'strap pike':[()=>strapPike(false),'Feet in the straps, high plank. Lift the hips into a pike with straight legs, lower to the plank.'],
+  'slider pike':[()=>strapPike(true),'Feet on a towel, high plank. Slide the feet in and lift the hips into a pike, slide back.'],
+  'strap atomic push-up':[()=>atomicPush(false),'Feet in the foot cradles. A push-up, then tuck the knees to the chest, extend and repeat.'],
+  'slider push-up to tuck':[()=>atomicPush(true),'Feet on a towel on a smooth floor. A push-up, then slide the knees to the chest, slide back and repeat.'],
+  'strap hamstring curl':[()=>hamCurl(false),'On your back, heels in the foot cradles. Lift the hips and pull the heels toward the glutes, straighten slowly with the hips up.'],
+  'towel slider hamstring curl':[()=>hamCurl(true),'On your back, heels on a towel on a smooth floor. Lift the hips and slide the heels in, then slowly out with the hips up.'],
+  'strap lean hold':[strapLean,'Hold the handles, walk the feet forward and lean back with straight arms and a straight body. Hold at an easy angle.'],
+});
+Object.assign(BWM,{
+  'static beast':[staticBeast,'Hands under shoulders, knees under hips, then lift the knees an inch off the floor. Back flat, breathe.'],
+  'static crab':[staticCrab,'Sit, hands behind you with the fingers turned out, feet flat, then lift the hips a few inches. Shoulders down, chest open.'],
+  'traveling beast':[travelBeast,'From beast, crawl: opposite hand and foot together, back flat, knees low. Forward, then back.'],
+  'traveling crab':[travelCrab,'From crab, walk forward and back, opposite hand and foot together, hips up.'],
+  'traveling ape':[ape,'From a deep squat, place the hands to one side and hop the feet over beside them. Land softly, stay low. Both ways.'],
+  'underswitch':[underswitch,'From beast, lift one hand and the opposite foot, thread the leg under your body and turn face up into crab; reverse back to beast.'],
+  'wrist prep':[wristPrep,'On hands and knees, rock gently forward and back over the hands. Never into pain.'],
+});
+
+for(const n in BWM){const [f,cue]=BWM[n];MOVES['bw:'+n]={kf:f(),cue}}
+
 /* ---------- names ---------- */
 const ALIAS={kb:{'one-arm swing ladder':'hand-to-hand swing','offset rack front squat':'front squat','bottoms-up press':'crush press','skull crushers':'tricep press','skull crusher':'tricep press','tricep press/skull crushers':'tricep press','thruster':'thrusters','horn hold squat':'horn hold goblet squat','goblet':'goblet squat','bottoms-up goblet squat':'goblet squat','bottoms-up goblet':'goblet squat','goblet squat by the horns':'goblet squat',
     'goblet squat, hands under the bell':'hands-under goblet squat','hands under goblet squat':'hands-under goblet squat',
@@ -2188,6 +2670,9 @@ function poseAt(kf,t){
     for(const k of ['P','G','eL','eR','freeL','freeR'])o[k]=vl(a[k],b[k],u);
     for(const k of ['pitch','yaw','roll','hipYaw','turn','fyL','fyR','tL','tR','gR','gL','choke','offL','offR','kneeOut','len','kb','hR','hL','hD'])o[k]=lerp(a[k],b[k],u);
     o.W=norm(vl(a.W,b.W,u));o.twist=lerp(a.twist||0,b.twist||0,u);
+    // bodyweight: no implement, props, knee bend and foot direction overrides, hips on the torso frame
+    o.none=b.none;o.prop=u<0.5?a.prop||b.prop:b.prop||a.prop;o.hf=b.hf;
+    for(const k of ['kp','kpL','kpR','fdir'])if(a[k]&&b[k])o[k]=norm(vl(a[k],b[k],u));else if(b[k]||a[k])o[k]=b[k]||a[k];
     if(a.G2&&b.G2){o.G2=vl(a.G2,b.G2,u);o.D2=norm(vl(a.D2,b.D2,u))}
     if(a.W2&&b.W2)o.W2=norm(vl(a.W2,b.W2,u));   // a club in the left hand too (two clubs)
     if(a.lock&&a.lock===b.lock)armArc(a,b,o,u);
@@ -2211,7 +2696,7 @@ function ik(A,T,a,b,pole){
   return [add(add(A,mul(u,x)),mul(norm(bend),h)),T];
 }
 function skeleton(p){
-  const {l,u,f,f0}=torsoFrame(p.P,p.pitch,p.yaw,p.roll,p.twist||0),lh=rotY([1,0,0],p.hipYaw),fh=rotY([0,0,1],p.hipYaw);
+  const {l,u,f,f0}=torsoFrame(p.P,p.pitch,p.yaw,p.roll,p.twist||0),lh=p.hf?l:rotY([1,0,0],p.hipYaw),fh=rotY([0,0,1],p.hipYaw);
   const P=p.P,neck=add(P,mul(u,TORSO)),head=add(add(neck,mul(u,15)),mul(f,2));
   const sk={P,neck,head,u,f,l,f0};
   sk.sh={L:add(add(neck,mul(l,17)),mul(u,-4)),R:add(add(neck,mul(l,-17)),mul(u,-4))};
@@ -2221,10 +2706,11 @@ function skeleton(p){
     at(18,10.5,0),at(18,-10.5,0),at(18,0,8),at(18,0,-9),at(2,12.5,0),at(2,-12.5,0),at(2,0,8),at(4,0,-10),at(-3,0,0)];
   for(const s of ['L','R']){
     const sg=s==='L'?1:-1,toe=s==='L'?p.tL:p.tR;
-    const pole=norm(add(fh,mul(lh,sg*p.kneeOut)));
+    const kp=p['kp'+s]||(p.kp&&[sg*p.kp[0],p.kp[1],p.kp[2]]);
+    const pole=kp?norm(kp):norm(add(fh,mul(lh,sg*p.kneeOut)));
     const [knee,ank]=ik(sk.hip[s],p.feet[s],THIGH,SHIN,pole);
     const h=rotY([sg*Math.sin(p.turn*Math.PI/180),0,Math.cos(p.turn*Math.PI/180)],p.hipYaw+(s==='L'?p.fyL:p.fyR));
-    const fd=norm(add(mul(h,1-0.3*toe),[0,-0.3-0.6*toe,0]));
+    const fd=p.fdir?norm([sg*p.fdir[0],p.fdir[1],p.fdir[2]]):norm(add(mul(h,1-0.3*toe),[0,-0.3-0.6*toe,0]));
     sk['knee'+s]=knee;sk['ank'+s]=ank;sk['toe'+s]=add(ank,mul(fd,FOOT));
   }
   if(p.kb>0.5){const g=add(p.G,mul(p.D,p.hD));
@@ -2236,6 +2722,7 @@ function skeleton(p){
   sk.gripTop=add(sk.butt,mul(p.D,p.len<80?16:22));
   if(p.G2&&!(p.kb>0.5)){sk.butt2=sub(p.G2,mul(p.D2,p.choke));sk.tip2=add(sk.butt2,mul(p.D2,p.len));sk.gripTop2=add(sk.butt2,mul(p.D2,16))}
   if(p.kb>0.5){sk.kb=true;sk.bell=bellOf(p);sk.tip=sk.bell.C;if(p.G2)sk.bell2=bellOf({G:p.G2,D:p.D2,W:p.W2})}
+  if(p.none){sk.none=true;sk.prop=p.prop||null}
   return sk;
 }
 
@@ -2275,7 +2762,8 @@ function scene(cam,sk,trail){
   }
   // mace, cut into pieces so each piece sorts in front of or behind the body on its own
   const hid=(a,b)=>((dz(a)+dz(b))/2<body-6?' dm-hid':'');
-  if(sk.kb){
+  if(sk.none){}            // bodyweight: no implement (props are drawn below)
+  else if(sk.kb){
     // kettlebell: a handle with two horns over a round bell
     for(const B of [sk.bell,sk.bell2]){if(!B)continue;     // a second bell in the left hand for double moves
       seg(B.a,B.b,4,'dm-kbh'+hid(B.a,B.b));seg(B.a,B.ha,4,'dm-kbh'+hid(B.a,B.ha));seg(B.b,B.hb,4,'dm-kbh'+hid(B.b,B.hb));
@@ -2303,7 +2791,30 @@ function scene(cam,sk,trail){
   let out=`<line x1="10" y1="${GY+1}" x2="230" y2="${GY+1}" class="dm-ground"/><ellipse cx="${f1(px)}" cy="${GY+2}" rx="44" ry="4" class="dm-shadow"/>`;
   for(let i=1;i<trail.length;i++){const A=pr(trail[i-1]),B=pr(trail[i]);
     out+=`<line x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}" class="dm-trail" stroke-opacity="${(0.55*i/trail.length).toFixed(2)}"/>`}
-  return out+items.map(i=>i.s).join('');
+  return out+(sk.none?propsSVG(cam,sk,pr):'')+items.map(i=>i.s).join('')+(sk.none?strapsSVG(sk,pr):'');
+}
+/* bodyweight props, drawn behind the figure: bar (a pull-up bar along x), dip (parallel bars along z), box
+   (bench, box or chair: z range and height), wall (a plane at z), door (a door at z with its handle height).
+   Straps, rings and the door towel are drawn over the figure, from an anchor to the hands or feet. */
+function propsSVG(cam,sk,pr){const P=sk.prop;if(!P)return '';let o='';const side=cam===CAM.side;
+  const ln=(a,b,c='dm-prop')=>{const A=pr(a),B=pr(b);return `<line x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}" class="${c}"/>`};
+  const rect=(a,b)=>{const A=pr(a),B=pr(b),x=Math.min(A[0],B[0]),y=Math.min(A[1],B[1]);return `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(Math.abs(A[0]-B[0]))}" height="${f1(Math.abs(A[1]-B[1]))}" rx="2" class="dm-prop"/>`};
+  const dot=(p,r)=>{const A=pr(p);return `<circle cx="${f1(A[0])}" cy="${f1(A[1])}" r="${r}" class="dm-prop dm-propf"/>`};
+  if(P.bar){const {y,z,w=48,low}=P.bar;o+=side?dot([0,y,z],4):ln([-w,y,z],[w,y,z],'dm-prop dm-bar');
+    if(!side)o+=low?ln([-w,y,z],[-w,0,z])+ln([w,y,z],[w,0,z]):ln([-w,y,z],[-w,y+60,z])+ln([w,y,z],[w,y+60,z])}
+  if(P.dip){const {y,x=24,z0=-40,z1=40}=P.dip;
+    o+=side?ln([0,y,z0],[0,y,z1],'dm-prop dm-bar')+ln([0,y,z0+8],[0,0,z0+8])+ln([0,y,z1-8],[0,0,z1-8]):dot([x,y,0],3.2)+dot([-x,y,0],3.2)+ln([x,y,0],[x,0,0])+ln([-x,y,0],[-x,0,0])}
+  for(const b of [].concat(P.box||[])){const {y,z0,z1,w=26,x=0}=b;o+=side?rect([0,0,z0],[0,y,z1]):rect([x-w,0,0],[x+w,y,0])}
+  if(P.wall!=null&&side)o+=ln([0,0,P.wall],[0,250,P.wall],'dm-prop dm-wall');
+  if(P.door){const {z,h=100}=P.door;o+=side?ln([0,0,z],[0,205,z],'dm-prop dm-wall')+dot([0,h,z-2],2.5):rect([-42,0,0],[42,205,0])+dot([30,h,0],2.5)}
+  return o;
+}
+function strapsSVG(sk,pr){const P=sk.prop;if(!P)return '';let o='';
+  const ln=(a,b,c)=>{const A=pr(a),B=pr(b);return `<line x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}" class="${c}"/>`};
+  for(const st of [].concat(P.strap||[])){const to=st.to||'hands',A=st.A;
+    const ends=(to==='feet'?['ankL','ankR']:to==='L'?['wrL']:to==='R'?['wrR']:['wrL','wrR']).map(k=>sk[k]);
+    ends.forEach(e=>{o+=ln(A,e,'dm-strap');if(st.rings){const E=pr(e);o+=`<circle cx="${f1(E[0])}" cy="${f1(E[1])}" r="4.5" class="dm-ringp"/>`}})}
+  return o;
 }
 
 /* ---------- player ---------- */
@@ -2314,9 +2825,9 @@ function Player(views,tl,onMark){
   const reduce=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
   function render(){
     const sk=skeleton(poseAt(tl.kf,t));
-    const trail=[];for(let i=12;i>=1;i--){const tt=t-i*0.035;if(tt<0)continue;const q=poseAt(tl.kf,tt);
+    const trail=[];if(!sk.none)for(let i=12;i>=1;i--){const tt=t-i*0.035;if(tt<0)continue;const q=poseAt(tl.kf,tt);
       trail.push(q.kb>0.5?add(q.G,mul(q.D,BELL_C)):add(sub(q.G,mul(q.D,q.choke)),mul(q.D,q.len)))}
-    trail.push(sk.tip);
+    if(!sk.none)trail.push(sk.tip);
     for(const k in views)views[k].innerHTML=scene(CAM[k],sk,trail);
     let m=0;for(let i=0;i<tl.marks.length;i++)if(t>=tl.marks[i].t)m=i;
     if(m!==mark){mark=m;onMark&&onMark(m,tl.marks[m])}
@@ -2654,6 +3165,7 @@ Object.assign(FLOW_TL,{
       [mirrorKF(threeSixty()),3],[mirrorKF(highGrabToRow()),4,true],[upL,4],[sword,5],[upR,4],[home,4]],
       ['Reverse lunge','Archer hold','Prayer switch','360','Uppercut','Sword switch'],'L');}
 });
+Object.assign(FLOW_TL,BW_FLOWS);     // bodyweight flows (bodyweight section)
 const flowTLFor=flow=>{const f=FLOW_TL[(flow.eq||'club')+':'+String(flow.name).toLowerCase()];return f?f():null};
 
 window.Demos={

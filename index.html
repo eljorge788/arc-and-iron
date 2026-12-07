@@ -464,7 +464,8 @@ details.cfold[open]>.cf-h{border-bottom:1px solid var(--line);margin-bottom:10px
 .eqb-big svg{width:20px;height:20px}
 .eqb-big .eqb-w{font-size:1.15rem}
 .eqb-kb,.eq-kb{--eqc:var(--eq-kb);--eqc-soft:var(--eq-kb-soft);--eqc-ink:var(--eq-kb-ink)}
-.eqb-bw,.eq-bw{--eqc:var(--accent);--eqc-soft:var(--accent-soft);--eqc-ink:var(--accent)}
+:root{--eq-bw:var(--accent);--eq-bw-soft:var(--accent-soft);--eq-bw-ink:var(--accent)}
+.eqb-bw,.eq-bw{--eqc:var(--eq-bw);--eqc-soft:var(--eq-bw-soft);--eqc-ink:var(--eq-bw-ink)}
 .eqb-mace,.eq-mace{--eqc:var(--eq-mace);--eqc-soft:var(--eq-mace-soft);--eqc-ink:var(--eq-mace-ink)}
 .eqb-club,.eq-club{--eqc:var(--eq-club);--eqc-soft:var(--eq-club-soft);--eqc-ink:var(--eq-club-ink)}
 .tag-eq{display:inline-flex;align-items:center;gap:5px;border-color:var(--eqc);color:var(--eqc-ink);background:var(--eqc-soft)}
@@ -499,6 +500,9 @@ details.cfold[open]>.cf-h{border-bottom:1px solid var(--line);margin-bottom:10px
 .dm-alt button{padding:6px 12px;font-size:.85rem}
 .dm-svg .dm-kbh{stroke:var(--eq-kb);fill:none}
 .dm-svg .dm-hid{opacity:.4;stroke-dasharray:5 4}
+.dm-svg .dm-prop{stroke:var(--muted);fill:color-mix(in srgb,var(--muted) 12%,transparent);stroke-width:2;stroke-linecap:round}
+.dm-svg .dm-bar{stroke-width:4}.dm-svg .dm-propf{fill:var(--muted)}.dm-svg .dm-wall{stroke-width:3;stroke-dasharray:6 4}
+.dm-svg .dm-strap{stroke:var(--accent);stroke-width:2.5;stroke-linecap:round}.dm-svg .dm-ringp{fill:none;stroke:var(--accent);stroke-width:2.5}
 .dm-svg .dm-trail{stroke:var(--ember);stroke-width:2.5;fill:none}
 .dm-scrub{width:100%;accent-color:var(--ember);margin:0 0 8px}
 .dm-steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0 0 8px;padding:0}
@@ -2887,17 +2891,17 @@ const PATH_DEF={
     ['Single-arm side swing','Side swipe','One-arm shield cast','Switch shield cast','Torch press','Flag press','Front lever hold','Side lever hold','Rotational torch press','Mill','Reverse mill','Three-Club Mini Flow','Switch 180','Single-Arm Foundations','Rotational Torch Press to Half Reverse Mill','Reverse lunge arm cast','Forward lunge flag press','Lunge Cast & Flag','Gamma cast','Side clean','Two-hand clock squat','Double swipe'],
     ['Switch reverse mill','Bullwhip','Clock squat','Double mill']]},
   bw:{name:'Bodyweight',basics:[
-    {k:'wrist',t:'Wrist prep',goal:'On hands and knees, circle the wrists, rock gently forward and back over the hands, then turn the fingers back and rock again. 60 seconds, never into pain. Do this before every floor session.'},
-    {k:'support',t:'Front support',goal:'The top of a push-up: hands under the shoulders, arms locked, body in one line from head to heels, shoulders pushing the floor away. Hold 20 seconds.'},
-    {k:'hollow',t:'Hollow and arch positions',goal:'Hollow: on your back, low back pressed down, arms and legs reaching long and low. Arch: face down, chest, arms and legs lifted a little. Hold each 15 seconds.'},
-    {k:'squat',t:'Deep squat hold',goal:'Sit into the bottom of a squat with heels down and a long back; hold a door frame if you need to. Build to 30 seconds.'},
-    {k:'beast',t:'Static beast',demo:'Traveling beast',goal:'Hands under shoulders, knees under hips, then lift the knees an inch off the floor. Back flat, breathe. Hold 15–20 seconds.'},
-    {k:'crab',t:'Static crab',demo:'Traveling crab',goal:'Sit, hands behind you with the fingers turned out, feet flat, then lift the hips a few inches. Shoulders down, chest open. Hold 15–20 seconds.'},
-    {k:'hang',t:'Dead hang',need:['bar','rings'],goal:'Hang from a bar or rings with straight arms, feet off the floor or lightly touching. Build to 30 seconds. Let go any time.'},
-    {k:'scap',t:'Scapular pull',need:['bar','rings'],goal:'From a dead hang with straight arms, pull the shoulders down away from the ears so the body rises an inch, then relax. 2 sets of 5 slow reps.'},
-    {k:'dsup',t:'Support hold',need:['dip','rings','home'],goal:'On parallel bars, rings or two sturdy chairs that can\'t tip or slide: press up to locked arms, shoulders down, body tall. Build to 20 seconds.'},
+    {k:'wrist',t:'Wrist prep',demo:'Wrist prep',goal:'On hands and knees, circle the wrists, rock gently forward and back over the hands, then turn the fingers back and rock again. 60 seconds, never into pain. Do this before every floor session.'},
+    {k:'support',t:'Front support',demo:'Front support',goal:'The top of a push-up: hands under the shoulders, arms locked, body in one line from head to heels, shoulders pushing the floor away. Hold 20 seconds.'},
+    {k:'hollow',t:'Hollow and arch positions',demo:'Hollow hold',goal:'Hollow: on your back, low back pressed down, arms and legs reaching long and low. Arch: face down, chest, arms and legs lifted a little. Hold each 15 seconds.'},
+    {k:'squat',t:'Deep squat hold',demo:'Deep squat hold',goal:'Sit into the bottom of a squat with heels down and a long back; hold a door frame if you need to. Build to 30 seconds.'},
+    {k:'beast',t:'Static beast',demo:'Static beast',goal:'Hands under shoulders, knees under hips, then lift the knees an inch off the floor. Back flat, breathe. Hold 15–20 seconds.'},
+    {k:'crab',t:'Static crab',demo:'Static crab',goal:'Sit, hands behind you with the fingers turned out, feet flat, then lift the hips a few inches. Shoulders down, chest open. Hold 15–20 seconds.'},
+    {k:'hang',t:'Dead hang',demo:'Dead hang',need:['bar','rings'],goal:'Hang from a bar or rings with straight arms, feet off the floor or lightly touching. Build to 30 seconds. Let go any time.'},
+    {k:'scap',t:'Scapular pull',demo:'Scapular pull',need:['bar','rings'],goal:'From a dead hang with straight arms, pull the shoulders down away from the ears so the body rises an inch, then relax. 2 sets of 5 slow reps.'},
+    {k:'dsup',t:'Support hold',demo:'Support hold',need:['dip','rings','home'],goal:'On parallel bars, rings or two sturdy chairs that can\'t tip or slide: press up to locked arms, shoulders down, body tall. Build to 20 seconds.'},
     {k:'strap',t:'Strap setup',need:['straps'],goal:'Anchor the straps on something that can hold your weight, check the anchor and straps for wear, and learn to lengthen, shorten and switch to single-handle mode. Do the check before every session.'},
-    {k:'lean',t:'Strap lean hold',need:['straps'],goal:'Hold the handles, walk the feet forward and lean back with straight arms and a straight body. Hold 20 seconds at an easy angle.'}],
+    {k:'lean',t:'Strap lean hold',demo:'Strap lean hold',need:['straps'],goal:'Hold the handles, walk the feet forward and lean back with straight arms and a straight body. Hold 20 seconds at an easy angle.'}],
    levels:[
     ['Incline push-up','Squat','Glute bridge','Plank','Inverted row','Reverse lunge','Hollow hold','Push-up','Dead bug','Split squat','Arch hold','Side plank','Single-leg glute bridge','Foundations Ladder','Pike push-up','Strap row','Strap chest press','Strap Y-T-I raise','Assisted squat','Strap hamstring curl','Arch hang','Negative pull-up','Bench dip','Negative dip','Hanging knee raise','Foot-supported L-sit','Traveling beast','Traveling crab','Traveling ape','Underswitch','Beast & Crab Flow'],
     ['Pull-up','Chin-up','Dip','Close push-up','Decline push-up','Archer push-up','Elevated pike push-up','Bulgarian split squat','Assisted pistol','Beginner shrimp squat','Single-leg hip thrust','Hanging leg raise','Tuck L-sit','Tuck front lever','Wall handstand hold','Strap single-arm row','Strap atomic push-up','Strap body saw','Strap pike','Strap suspended lunge','Strap power pull','Pull & Press Flow'],
