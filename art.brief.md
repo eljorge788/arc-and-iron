@@ -10,7 +10,7 @@ and the art needed to follow the app's four themes, so every color reads a theme
 - Scenes: mace360 (Mace Foundations, mace path), clubs (Club Foundations, club path),
   swing (Swing Builder, kettlebell path), hybrid (Iron Hybrid, Programs tab), rack (Build),
   progress (Progress), recovery (Recovery), resume (Continue), ledger (Log),
-  ground (Bodyweight Foundations, bodyweight path: pull-up bar, swinging rings, parallettes, chalk; no implements),
+  ground (Bodyweight Foundations, bodyweight path: two gymnastic rings, close and large, swinging on long straps; no implements),
   arsenal (Full Arsenal), bellclub (Bell & Club), maceground (Mace & Ground), and from pair() over HALF:
   bellbody, maceclub, bellmace, clubground (the other two-gear programs).
 - Bodyweight gear helpers: K.bar, K.gring (a ring on its strap), K.parallette, K.chalk.

@@ -103,7 +103,10 @@
       return K.trail(px,py,L+14,-96,40,'mace',3.5)+[-80,-52,-24].map((a,i)=>K.mace(px,py,a,L,12,.14+i*.12)).join('')+K.mace(px,py,10,L,13)},
     club(K,x){return `<ellipse cx="${x-8}" cy="62" rx="52" ry="26" fill="none" style="stroke:var(--eq-club)" stroke-width="2.2" stroke-dasharray="3 7" opacity=".7" transform="rotate(18 ${x-8} 62)"/>`
         +K.club(x,186,-14,150,13,.25)+K.club(x-4,186,8,150,13)},
-    ground(K,x){return K.bar(x-80,x+80,30,false)+K.gring(x-22,100,x-18,30,14)+K.gring(x+18,100,x+22,30,14)+K.parallette(x,186,80,26)+K.chalk(x-68,178,.6)}
+    ground(K,x){const ay=-10,R=128,at=a=>pol(x,ay,R,180+a);
+      return `<path d="${arc(x,ay,R+10,152,208)}" fill="none" style="stroke:var(--eq-bw)" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" opacity=".7"/>`
+        +[[-14,.2],[-7,.36]].map(([a,o])=>{const[px,py]=at(a);return K.gring(px-20,py,x-20,ay,19,o)+K.gring(px+20,py,x+20,ay,19,o)}).join('')
+        +(()=>{const[px,py]=at(4);return K.gring(px-20,py,x-20,ay,20)+K.gring(px+20,py,x+20,ay,20)})()}
   };
   const pair=(a,b,seed)=>K=>K.glow()+K.dust(12,seed)+(a==='ground'?HALF.ground(K,110):'')+(b==='ground'?HALF.ground(K,300):'')
     +(a!=='ground'?HALF[a](K,a==='bell'?120:a==='club'?110:118):'')+(b!=='ground'?HALF[b](K,b==='bell'?300:b==='club'?300:296):'')+K.floor(188);
@@ -127,17 +130,18 @@
     // all three: bell in front, mace and club crossed behind, ring like the badge
     hybrid(K){return K.glow()+K.dust(16,9)+K.ring(200,104,84,.35)
         +K.club(272,190,-46,168,13)+K.mace(126,190,48,150,14)+K.kb(200,165,2.05)+K.floor(190)},
-    // bodyweight: no implements. A pull-up bar with the rings swinging under it, parallettes and chalk on the floor
-    ground(K){const ax=200,ay=34;
-      return K.glow()+K.dust(12,21)+K.bar(60,340,ay)
-        +`<path d="${arc(ax,ay,112,148,214)}" fill="none" style="stroke:var(--eq-bw)" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" opacity=".7"/>`
-        +[[-30,.16],[-16,.3]].map(([a,o])=>{const[x,y]=pol(ax,ay,98,180+a);return K.gring(x-14,y,ax-14,ay,14,o)+K.gring(x+14,y,ax+14,ay,14,o)}).join('')
-        +(()=>{const[x,y]=pol(ax,ay,98,180+8);return K.gring(x-14,y,ax-14,ay,15)+K.gring(x+14,y,ax+14,ay,15)})()
-        +K.parallette(112,186,74,26)+K.parallette(290,186,74,26)+K.chalk(200,178)+K.floor(186)},
+    // bodyweight: no implements. Two gymnastic rings, close and large, swinging on long straps
+    ground(K){const ax=200,ay=-10,R=150;
+      return K.glow()+K.dust(14,41)+`<path d="${arc(ax,ay,R+12,150,210)}" fill="none" style="stroke:var(--eq-bw)" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" opacity=".7"/>`
+        +[[-14,.18],[-7,.34]].map(([a,o])=>{const[x,y]=pol(ax,ay,R,180+a);return K.gring(x-26,y,ax-26,ay,24,o)+K.gring(x+26,y,ax+26,ay,24,o)}).join('')
+        +(()=>{const[x,y]=pol(ax,ay,R,184);return K.gring(x-26,y,ax-26,ay,26)+K.gring(x+26,y,ax+26,ay,26)})()+K.floor(190)},
     // all four: the bar and rings above, bell in front, mace and club crossed behind
-    arsenal(K){return K.glow()+K.dust(16,23)+K.bar(40,360,22,false)
-        +K.gring(92,78,92,22,13)+K.gring(132,78,132,22,13)+K.gring(268,78,268,22,13)+K.gring(308,78,308,22,13)
-        +K.club(282,190,-42,160,13)+K.mace(118,190,44,146,14)+K.kb(200,168,1.9)+K.parallette(60,190,60,20)+K.parallette(340,190,60,20)+K.floor(190)},
+    arsenal(K){const ax=200,ay=-10,R=62;
+      return K.glow()+K.dust(16,23)+K.ring(200,112,84,.3)
+        +`<path d="${arc(ax,ay,R+10,145,215)}" fill="none" style="stroke:var(--eq-bw)" stroke-width="2.6" stroke-dasharray="2 8" stroke-linecap="round" opacity=".7"/>`
+        +(()=>{const[x,y]=pol(ax,ay,R,180-12);return K.gring(x-17,y,ax-17,ay,13,.25)+K.gring(x+17,y,ax+17,ay,13,.25)})()
+        +(()=>{const[x,y]=pol(ax,ay,R,184);return K.gring(x-17,y,ax-17,ay,14)+K.gring(x+17,y,ax+17,ay,14)})()
+        +K.club(282,190,-46,150,13)+K.mace(118,190,48,138,14)+K.kb(200,168,1.9)+K.floor(190)},
     // bell and club: the swing arc on the left, a club milling on the right
     bellclub(K){const cx=120,cy=26,R=118,at=t=>pol(cx,cy,R,180+t);
       return K.glow()+K.dust(12,27)+`<path d="${arc(cx,cy,R,140,232)}" fill="none" style="stroke:var(--eq-kb)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="2 9" opacity=".75"/>`
@@ -145,10 +149,7 @@
         +`<ellipse cx="292" cy="62" rx="52" ry="26" fill="none" style="stroke:var(--eq-club)" stroke-width="2.2" stroke-dasharray="3 7" opacity=".7" transform="rotate(18 292 62)"/>`
         +K.club(300,186,-14,150,13,.25)+K.club(296,186,8,150,13)+K.floor(188)},
     // mace and ground: a mace circling on the left, rings and a parallette on the right
-    maceground(K){const px=120,py=178,L=92;
-      return K.glow()+K.dust(12,29)+K.bar(220,380,30,false)+K.trail(px,py,L+14,-96,40,'mace',3.5)
-        +[-80,-52,-24].map((a,i)=>K.mace(px,py,a,L,12,.14+i*.12)).join('')+K.mace(px,py,10,L,13)
-        +K.gring(278,100,282,30,14)+K.gring(318,100,322,30,14)+K.parallette(300,186,80,26)+K.chalk(232,178,.6)+K.floor(186)},
+    maceground:pair('mace','ground',29),
     // the other two-gear programs, built from the halves above
     bellbody:pair('bell','ground',31),maceclub:pair('mace','club',33),bellmace:pair('bell','mace',35),clubground:pair('club','ground',37),
     // the rack: bells by size, a mace and a club leaning on the wall
