@@ -31,7 +31,7 @@ body{margin:0;font:14px/1.4 system-ui,sans-serif}img{max-width:100%}[hidden]{dis
   --bg:#ECEFEE; --surface:#FFFFFF; --ink:#1B2328; --muted:#5A6670; --line:#CDD3D4;
   --accent:#2D5B86; --accent-ink:#FFFFFF; --accent-soft:#DCE6EF; --ember:#C2571A; --ember-soft:#F6E2D4;
   --good:#2E7D4F; --good-soft:#DDEFE3; --warn:#9A6A00; --warn-soft:#F5EACB; --bad:#B23A3A; --bad-soft:#F6DCDC;
-  --eq-kb:#C2571A; --eq-kb-soft:#F8E6DA; --eq-kb-ink:#7A3410; --eq-mace:#2D5B86; --eq-mace-soft:#DFE8F1; --eq-mace-ink:#1D3E5E; --eq-club:#3C7A5A; --eq-club-soft:#DFEEE5; --eq-club-ink:#24503A;
+  --eq-kb:#C2571A; --eq-kb-soft:#F8E6DA; --eq-kb-ink:#7A3410; --eq-mace:#2D5B86; --eq-mace-soft:#DFE8F1; --eq-mace-ink:#1D3E5E; --eq-club:#3C7A5A; --eq-club-soft:#DFEEE5; --eq-club-ink:#24503A; --eq-bw:#7A4E8C; --eq-bw-soft:#EEE3F2; --eq-bw-ink:#4E2E5C;
   --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
@@ -40,22 +40,22 @@ body{margin:0;font:14px/1.4 system-ui,sans-serif}img{max-width:100%}[hidden]{dis
   --bg:#121619; --surface:#1A2024; --ink:#E3E7E8; --muted:#93A0A8; --line:#2C353B;
   --accent:#7FA9D6; --accent-ink:#0E1A26; --accent-soft:#1F2E3C; --ember:#E07A3E; --ember-soft:#3A251A;
   --good:#6CC28E; --good-soft:#1C3326; --warn:#E3B54A; --warn-soft:#3A3018; --bad:#EC7C7C; --bad-soft:#3E2020;
-  --eq-kb:#E8894E; --eq-kb-soft:#35221A; --eq-kb-ink:#F4B993; --eq-mace:#7FA9D6; --eq-mace-soft:#1C2A38; --eq-mace-ink:#B9D2EC; --eq-club:#74C49A; --eq-club-soft:#1A2E24; --eq-club-ink:#AEDDC3; color-scheme:dark}}
+  --eq-kb:#E8894E; --eq-kb-soft:#35221A; --eq-kb-ink:#F4B993; --eq-mace:#7FA9D6; --eq-mace-soft:#1C2A38; --eq-mace-ink:#B9D2EC; --eq-club:#74C49A; --eq-club-soft:#1A2E24; --eq-club-ink:#AEDDC3; --eq-bw:#C39BD6; --eq-bw-soft:#2D2233; --eq-bw-ink:#E0CBEA; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#121619; --surface:#1A2024; --ink:#E3E7E8; --muted:#93A0A8; --line:#2C353B;
   --accent:#7FA9D6; --accent-ink:#0E1A26; --accent-soft:#1F2E3C; --ember:#E07A3E; --ember-soft:#3A251A;
   --good:#6CC28E; --good-soft:#1C3326; --warn:#E3B54A; --warn-soft:#3A3018; --bad:#EC7C7C; --bad-soft:#3E2020;
-  --eq-kb:#E8894E; --eq-kb-soft:#35221A; --eq-kb-ink:#F4B993; --eq-mace:#7FA9D6; --eq-mace-soft:#1C2A38; --eq-mace-ink:#B9D2EC; --eq-club:#74C49A; --eq-club-soft:#1A2E24; --eq-club-ink:#AEDDC3; color-scheme:dark}
+  --eq-kb:#E8894E; --eq-kb-soft:#35221A; --eq-kb-ink:#F4B993; --eq-mace:#7FA9D6; --eq-mace-soft:#1C2A38; --eq-mace-ink:#B9D2EC; --eq-club:#74C49A; --eq-club-soft:#1A2E24; --eq-club-ink:#AEDDC3; --eq-bw:#C39BD6; --eq-bw-soft:#2D2233; --eq-bw-ink:#E0CBEA; color-scheme:dark}
 /* themes: Forge is the default palette above; each skin swaps only colors, in both light and dark */
-:root[data-skin="akhara"],.sw[data-skin="akhara"]{--bg:#EAE2D8; --surface:#FBF8F4; --ink:#2B1B17; --muted:#6F5B51; --line:#D6C8BA; --accent:#7D1F2C; --accent-ink:#FFFFFF; --accent-soft:#F1DDDF; --ember:#B86E00; --ember-soft:#F6E5C5; --eq-kb:#B86E00; --eq-kb-soft:#F6E5C5; --eq-kb-ink:#6E4200; --eq-mace:#7D1F2C; --eq-mace-soft:#F1DDDF; --eq-mace-ink:#5A1520; --eq-club:#3D6B5A; --eq-club-soft:#DCEAE3; --eq-club-ink:#26473B;}
-@media (prefers-color-scheme: dark){:root[data-skin="akhara"]:not([data-theme="light"]),:root:not([data-theme="light"]) .sw[data-skin="akhara"]{--bg:#191110; --surface:#241917; --ink:#F2E7DE; --muted:#B49E92; --line:#3B2B27; --accent:#E3808C; --accent-ink:#1C0E10; --accent-soft:#3B1F24; --ember:#F0AA3A; --ember-soft:#3A2B12; --eq-kb:#F0AA3A; --eq-kb-soft:#382A14; --eq-kb-ink:#F7CD86; --eq-mace:#E3808C; --eq-mace-soft:#3B1F24; --eq-mace-ink:#F2B6BE; --eq-club:#7FC2A6; --eq-club-soft:#1C2F28; --eq-club-ink:#B4DDCB; color-scheme:dark}}
-:root[data-skin="akhara"][data-theme="dark"],:root[data-theme="dark"] .sw[data-skin="akhara"]{--bg:#191110; --surface:#241917; --ink:#F2E7DE; --muted:#B49E92; --line:#3B2B27; --accent:#E3808C; --accent-ink:#1C0E10; --accent-soft:#3B1F24; --ember:#F0AA3A; --ember-soft:#3A2B12; --eq-kb:#F0AA3A; --eq-kb-soft:#382A14; --eq-kb-ink:#F7CD86; --eq-mace:#E3808C; --eq-mace-soft:#3B1F24; --eq-mace-ink:#F2B6BE; --eq-club:#7FC2A6; --eq-club-soft:#1C2F28; --eq-club-ink:#B4DDCB; color-scheme:dark}
-:root[data-skin="chalk"],.sw[data-skin="chalk"]{--bg:#E4E9E3; --surface:#F8FAF6; --ink:#1C2520; --muted:#56635A; --line:#C7D0C8; --accent:#2E5040; --accent-ink:#F4F1DE; --accent-soft:#D7E3DA; --ember:#A8820C; --ember-soft:#F2E8C4; --eq-kb:#B4552D; --eq-kb-soft:#F3DFD3; --eq-kb-ink:#6F3016; --eq-mace:#2B6A8C; --eq-mace-soft:#D8E7EF; --eq-mace-ink:#1A475E; --eq-club:#4E7F35; --eq-club-soft:#E0ECD7; --eq-club-ink:#30521F;}
-@media (prefers-color-scheme: dark){:root[data-skin="chalk"]:not([data-theme="light"]),:root:not([data-theme="light"]) .sw[data-skin="chalk"]{--bg:#1D2622; --surface:#26312C; --ink:#EFF1E8; --muted:#A8B4AA; --line:#3A4741; --accent:#F2D95C; --accent-ink:#1D2622; --accent-soft:#3B3B25; --ember:#F09A6E; --ember-soft:#3D2C23; --eq-kb:#F09A6E; --eq-kb-soft:#3D2C23; --eq-kb-ink:#F7C3A7; --eq-mace:#8EC4E6; --eq-mace-soft:#223543; --eq-mace-ink:#C2E0F2; --eq-club:#A6D98C; --eq-club-soft:#273821; --eq-club-ink:#CFEDC0; color-scheme:dark}}
-:root[data-skin="chalk"][data-theme="dark"],:root[data-theme="dark"] .sw[data-skin="chalk"]{--bg:#1D2622; --surface:#26312C; --ink:#EFF1E8; --muted:#A8B4AA; --line:#3A4741; --accent:#F2D95C; --accent-ink:#1D2622; --accent-soft:#3B3B25; --ember:#F09A6E; --ember-soft:#3D2C23; --eq-kb:#F09A6E; --eq-kb-soft:#3D2C23; --eq-kb-ink:#F7C3A7; --eq-mace:#8EC4E6; --eq-mace-soft:#223543; --eq-mace-ink:#C2E0F2; --eq-club:#A6D98C; --eq-club-soft:#273821; --eq-club-ink:#CFEDC0; color-scheme:dark}
-:root[data-skin="patina"],.sw[data-skin="patina"]{--bg:#E3ECEA; --surface:#FAFCFB; --ink:#12302B; --muted:#4D6762; --line:#C3D5D1; --accent:#1C7466; --accent-ink:#FFFFFF; --accent-soft:#D2E9E4; --ember:#9C5F27; --ember-soft:#F0E0CC; --eq-kb:#9C5F27; --eq-kb-soft:#F0E0CC; --eq-kb-ink:#603611; --eq-mace:#1C7466; --eq-mace-soft:#D2E9E4; --eq-mace-ink:#114C42; --eq-club:#5B5F9E; --eq-club-soft:#E1E2F2; --eq-club-ink:#383B6D;}
-@media (prefers-color-scheme: dark){:root[data-skin="patina"]:not([data-theme="light"]),:root:not([data-theme="light"]) .sw[data-skin="patina"]{--bg:#0E1B19; --surface:#152523; --ink:#DBEAE6; --muted:#8DA8A2; --line:#27403B; --accent:#5CC4B2; --accent-ink:#0A1916; --accent-soft:#17332E; --ember:#DB9C5E; --ember-soft:#33251A; --eq-kb:#DB9C5E; --eq-kb-soft:#33251A; --eq-kb-ink:#EFC79E; --eq-mace:#5CC4B2; --eq-mace-soft:#17332E; --eq-mace-ink:#A3E1D6; --eq-club:#A3A8EA; --eq-club-soft:#22253F; --eq-club-ink:#CDD0F6; color-scheme:dark}}
-:root[data-skin="patina"][data-theme="dark"],:root[data-theme="dark"] .sw[data-skin="patina"]{--bg:#0E1B19; --surface:#152523; --ink:#DBEAE6; --muted:#8DA8A2; --line:#27403B; --accent:#5CC4B2; --accent-ink:#0A1916; --accent-soft:#17332E; --ember:#DB9C5E; --ember-soft:#33251A; --eq-kb:#DB9C5E; --eq-kb-soft:#33251A; --eq-kb-ink:#EFC79E; --eq-mace:#5CC4B2; --eq-mace-soft:#17332E; --eq-mace-ink:#A3E1D6; --eq-club:#A3A8EA; --eq-club-soft:#22253F; --eq-club-ink:#CDD0F6; color-scheme:dark}
+:root[data-skin="akhara"],.sw[data-skin="akhara"]{--bg:#EAE2D8; --surface:#FBF8F4; --ink:#2B1B17; --muted:#6F5B51; --line:#D6C8BA; --accent:#7D1F2C; --accent-ink:#FFFFFF; --accent-soft:#F1DDDF; --ember:#B86E00; --ember-soft:#F6E5C5; --eq-kb:#B86E00; --eq-kb-soft:#F6E5C5; --eq-kb-ink:#6E4200; --eq-mace:#7D1F2C; --eq-mace-soft:#F1DDDF; --eq-mace-ink:#5A1520; --eq-club:#3D6B5A; --eq-club-soft:#DCEAE3; --eq-club-ink:#26473B; --eq-bw:#45568F; --eq-bw-soft:#DFE3F1; --eq-bw-ink:#2B3863;}
+@media (prefers-color-scheme: dark){:root[data-skin="akhara"]:not([data-theme="light"]),:root:not([data-theme="light"]) .sw[data-skin="akhara"]{--bg:#191110; --surface:#241917; --ink:#F2E7DE; --muted:#B49E92; --line:#3B2B27; --accent:#E3808C; --accent-ink:#1C0E10; --accent-soft:#3B1F24; --ember:#F0AA3A; --ember-soft:#3A2B12; --eq-kb:#F0AA3A; --eq-kb-soft:#382A14; --eq-kb-ink:#F7CD86; --eq-mace:#E3808C; --eq-mace-soft:#3B1F24; --eq-mace-ink:#F2B6BE; --eq-club:#7FC2A6; --eq-club-soft:#1C2F28; --eq-club-ink:#B4DDCB; --eq-bw:#9DAEE6; --eq-bw-soft:#1F2438; --eq-bw-ink:#C9D3F3; color-scheme:dark}}
+:root[data-skin="akhara"][data-theme="dark"],:root[data-theme="dark"] .sw[data-skin="akhara"]{--bg:#191110; --surface:#241917; --ink:#F2E7DE; --muted:#B49E92; --line:#3B2B27; --accent:#E3808C; --accent-ink:#1C0E10; --accent-soft:#3B1F24; --ember:#F0AA3A; --ember-soft:#3A2B12; --eq-kb:#F0AA3A; --eq-kb-soft:#382A14; --eq-kb-ink:#F7CD86; --eq-mace:#E3808C; --eq-mace-soft:#3B1F24; --eq-mace-ink:#F2B6BE; --eq-club:#7FC2A6; --eq-club-soft:#1C2F28; --eq-club-ink:#B4DDCB; --eq-bw:#9DAEE6; --eq-bw-soft:#1F2438; --eq-bw-ink:#C9D3F3; color-scheme:dark}
+:root[data-skin="chalk"],.sw[data-skin="chalk"]{--bg:#E4E9E3; --surface:#F8FAF6; --ink:#1C2520; --muted:#56635A; --line:#C7D0C8; --accent:#2E5040; --accent-ink:#F4F1DE; --accent-soft:#D7E3DA; --ember:#A8820C; --ember-soft:#F2E8C4; --eq-kb:#B4552D; --eq-kb-soft:#F3DFD3; --eq-kb-ink:#6F3016; --eq-mace:#2B6A8C; --eq-mace-soft:#D8E7EF; --eq-mace-ink:#1A475E; --eq-club:#4E7F35; --eq-club-soft:#E0ECD7; --eq-club-ink:#30521F; --eq-bw:#7B4A7E; --eq-bw-soft:#EEDFEE; --eq-bw-ink:#4E2B50;}
+@media (prefers-color-scheme: dark){:root[data-skin="chalk"]:not([data-theme="light"]),:root:not([data-theme="light"]) .sw[data-skin="chalk"]{--bg:#1D2622; --surface:#26312C; --ink:#EFF1E8; --muted:#A8B4AA; --line:#3A4741; --accent:#F2D95C; --accent-ink:#1D2622; --accent-soft:#3B3B25; --ember:#F09A6E; --ember-soft:#3D2C23; --eq-kb:#F09A6E; --eq-kb-soft:#3D2C23; --eq-kb-ink:#F7C3A7; --eq-mace:#8EC4E6; --eq-mace-soft:#223543; --eq-mace-ink:#C2E0F2; --eq-club:#A6D98C; --eq-club-soft:#273821; --eq-club-ink:#CFEDC0; --eq-bw:#D6A6D8; --eq-bw-soft:#35263A; --eq-bw-ink:#EBCFEC; color-scheme:dark}}
+:root[data-skin="chalk"][data-theme="dark"],:root[data-theme="dark"] .sw[data-skin="chalk"]{--bg:#1D2622; --surface:#26312C; --ink:#EFF1E8; --muted:#A8B4AA; --line:#3A4741; --accent:#F2D95C; --accent-ink:#1D2622; --accent-soft:#3B3B25; --ember:#F09A6E; --ember-soft:#3D2C23; --eq-kb:#F09A6E; --eq-kb-soft:#3D2C23; --eq-kb-ink:#F7C3A7; --eq-mace:#8EC4E6; --eq-mace-soft:#223543; --eq-mace-ink:#C2E0F2; --eq-club:#A6D98C; --eq-club-soft:#273821; --eq-club-ink:#CFEDC0; --eq-bw:#D6A6D8; --eq-bw-soft:#35263A; --eq-bw-ink:#EBCFEC; color-scheme:dark}
+:root[data-skin="patina"],.sw[data-skin="patina"]{--bg:#E3ECEA; --surface:#FAFCFB; --ink:#12302B; --muted:#4D6762; --line:#C3D5D1; --accent:#1C7466; --accent-ink:#FFFFFF; --accent-soft:#D2E9E4; --ember:#9C5F27; --ember-soft:#F0E0CC; --eq-kb:#9C5F27; --eq-kb-soft:#F0E0CC; --eq-kb-ink:#603611; --eq-mace:#1C7466; --eq-mace-soft:#D2E9E4; --eq-mace-ink:#114C42; --eq-club:#5B5F9E; --eq-club-soft:#E1E2F2; --eq-club-ink:#383B6D; --eq-bw:#A0465E; --eq-bw-soft:#F3DDE3; --eq-bw-ink:#6A2B3C;}
+@media (prefers-color-scheme: dark){:root[data-skin="patina"]:not([data-theme="light"]),:root:not([data-theme="light"]) .sw[data-skin="patina"]{--bg:#0E1B19; --surface:#152523; --ink:#DBEAE6; --muted:#8DA8A2; --line:#27403B; --accent:#5CC4B2; --accent-ink:#0A1916; --accent-soft:#17332E; --ember:#DB9C5E; --ember-soft:#33251A; --eq-kb:#DB9C5E; --eq-kb-soft:#33251A; --eq-kb-ink:#EFC79E; --eq-mace:#5CC4B2; --eq-mace-soft:#17332E; --eq-mace-ink:#A3E1D6; --eq-club:#A3A8EA; --eq-club-soft:#22253F; --eq-club-ink:#CDD0F6; --eq-bw:#E79AAE; --eq-bw-soft:#3A1F27; --eq-bw-ink:#F3C7D3; color-scheme:dark}}
+:root[data-skin="patina"][data-theme="dark"],:root[data-theme="dark"] .sw[data-skin="patina"]{--bg:#0E1B19; --surface:#152523; --ink:#DBEAE6; --muted:#8DA8A2; --line:#27403B; --accent:#5CC4B2; --accent-ink:#0A1916; --accent-soft:#17332E; --ember:#DB9C5E; --ember-soft:#33251A; --eq-kb:#DB9C5E; --eq-kb-soft:#33251A; --eq-kb-ink:#EFC79E; --eq-mace:#5CC4B2; --eq-mace-soft:#17332E; --eq-mace-ink:#A3E1D6; --eq-club:#A3A8EA; --eq-club-soft:#22253F; --eq-club-ink:#CDD0F6; --eq-bw:#E79AAE; --eq-bw-soft:#3A1F27; --eq-bw-ink:#F3C7D3; color-scheme:dark}
 .sw[data-skin="forge"]{--bg:#ECEFEE; --surface:#FFFFFF; --ink:#1B2328; --muted:#5A6670; --line:#CDD3D4; --accent:#2D5B86; --accent-ink:#FFFFFF; --accent-soft:#DCE6EF; --ember:#C2571A; --ember-soft:#F6E2D4; --good:#2E7D4F; --good-soft:#DDEFE3; --warn:#9A6A00; --warn-soft:#F5EACB; --bad:#B23A3A; --bad-soft:#F6DCDC; --eq-kb:#C2571A; --eq-kb-soft:#F8E6DA; --eq-kb-ink:#7A3410; --eq-mace:#2D5B86; --eq-mace-soft:#DFE8F1; --eq-mace-ink:#1D3E5E; --eq-club:#3C7A5A; --eq-club-soft:#DFEEE5; --eq-club-ink:#24503A;}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sw[data-skin="forge"]{--bg:#121619; --surface:#1A2024; --ink:#E3E7E8; --muted:#93A0A8; --line:#2C353B; --accent:#7FA9D6; --accent-ink:#0E1A26; --accent-soft:#1F2E3C; --ember:#E07A3E; --ember-soft:#3A251A; --good:#6CC28E; --good-soft:#1C3326; --warn:#E3B54A; --warn-soft:#3A3018; --bad:#EC7C7C; --bad-soft:#3E2020; --eq-kb:#E8894E; --eq-kb-soft:#35221A; --eq-kb-ink:#F4B993; --eq-mace:#7FA9D6; --eq-mace-soft:#1C2A38; --eq-mace-ink:#B9D2EC; --eq-club:#74C49A; --eq-club-soft:#1A2E24; --eq-club-ink:#AEDDC3;}}
 :root[data-theme="dark"] .sw[data-skin="forge"]{--bg:#121619; --surface:#1A2024; --ink:#E3E7E8; --muted:#93A0A8; --line:#2C353B; --accent:#7FA9D6; --accent-ink:#0E1A26; --accent-soft:#1F2E3C; --ember:#E07A3E; --ember-soft:#3A251A; --good:#6CC28E; --good-soft:#1C3326; --warn:#E3B54A; --warn-soft:#3A3018; --bad:#EC7C7C; --bad-soft:#3E2020; --eq-kb:#E8894E; --eq-kb-soft:#35221A; --eq-kb-ink:#F4B993; --eq-mace:#7FA9D6; --eq-mace-soft:#1C2A38; --eq-mace-ink:#B9D2EC; --eq-club:#74C49A; --eq-club-soft:#1A2E24; --eq-club-ink:#AEDDC3;}
@@ -464,7 +464,6 @@ details.cfold[open]>.cf-h{border-bottom:1px solid var(--line);margin-bottom:10px
 .eqb-big svg{width:20px;height:20px}
 .eqb-big .eqb-w{font-size:1.15rem}
 .eqb-kb,.eq-kb{--eqc:var(--eq-kb);--eqc-soft:var(--eq-kb-soft);--eqc-ink:var(--eq-kb-ink)}
-:root{--eq-bw:var(--accent);--eq-bw-soft:var(--accent-soft);--eq-bw-ink:var(--accent)}
 .eqb-bw,.eq-bw{--eqc:var(--eq-bw);--eqc-soft:var(--eq-bw-soft);--eqc-ink:var(--eq-bw-ink)}
 .eqb-mace,.eq-mace{--eqc:var(--eq-mace);--eqc-soft:var(--eq-mace-soft);--eqc-ink:var(--eq-mace-ink)}
 .eqb-club,.eq-club{--eqc:var(--eq-club);--eqc-soft:var(--eq-club-soft);--eqc-ink:var(--eq-club-ink)}
@@ -684,6 +683,7 @@ html.onboarding body{overflow:hidden}
 .progsec{margin:10px 0 0;font-family:var(--display);text-transform:uppercase;font-size:1.1rem;color:var(--muted)}
 .progdone{opacity:.92}
 .tag.tag-done{background:var(--good-soft);color:var(--good)}
+.tag.tag-learn{border-color:var(--accent);color:var(--accent)}
 .nextup{display:grid;gap:10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0}
 .nextup b{display:block;font-size:1.05rem}
 .nextup span{color:var(--muted);font-size:.9rem}
@@ -964,6 +964,7 @@ html.guiding,html.guiding body{overflow:hidden}
     <div class="libbar">
       <div class="seg" id="libEq" role="group" aria-label="Equipment"></div>
       <div class="seg" id="libView" role="group" aria-label="Moves or flows"></div>
+      <div class="seg" id="libShow" role="group" aria-label="Show learning, mastered or all"></div>
     </div>
     <p class="note" id="libNote" style="margin-top:8px"></p>
     <div class="libgrid" id="libgrid"></div>
@@ -2457,31 +2458,42 @@ function bwNeedTag(m){const n=m.eq==='bw'&&BW_NEED[m.name];if(!n)return '';const
 const PAT_LABEL={hinge:'Hinges',squat:'Squats',lunge:'Lunges',press:'Presses',pull:'Pulls & cleans',swing:'Swings & casts',rotate:'Rotation & circles',core:'Core & carries'};
 const PAT_ORDER=['swing','hinge','squat','lunge','press','pull','rotate','core'];
 function flowCardHTML(f){
-  return `<div class="flowcard"><div class="block-head"><b>${esc(f.name)}</b><span class="tag">${LEVELS[f.lvl-1]}</span></div><ol class="flowsteps">${f.steps.map(s=>`<li>${stepLink(s,f.eq)}</li>`).join('')}</ol><p>${esc(f.note)}</p><p>${hasFlowAnim(f)?flowDemoBtn(f):`${f.video?`<a class="demo vid" href="https://www.youtube.com/watch?v=${f.video}" target="_blank" rel="noopener">▶ Watch a similar sequence</a> `:''}<a class="demo" href="https://www.youtube.com/results?search_query=${encodeURIComponent(EQWORD[f.eq]+' flow beginner')}" target="_blank" rel="noopener">▶ See full ${EQWORD[f.eq]} flows</a>`}</p></div>`;
+  return `<div class="flowcard"><div class="block-head"><b>${esc(f.name)}</b><span class="libtags">${libTag(libStatus(f.name,f.eq))}<span class="tag">${LEVELS[f.lvl-1]}</span></span></div><ol class="flowsteps">${f.steps.map(s=>`<li>${stepLink(s,f.eq)}</li>`).join('')}</ol><p>${esc(f.note)}</p><p>${hasFlowAnim(f)?flowDemoBtn(f):`${f.video?`<a class="demo vid" href="https://www.youtube.com/watch?v=${f.video}" target="_blank" rel="noopener">▶ Watch a similar sequence</a> `:''}<a class="demo" href="https://www.youtube.com/results?search_query=${encodeURIComponent(EQWORD[f.eq]+' flow beginner')}" target="_blank" rel="noopener">▶ See full ${EQWORD[f.eq]} flows</a>`}</p></div>`;
 }
 function moveCardHTML(m){
   const side=m.u?'<span class="tag">Each side</span>':'',pair=m.d?'<span class="tag">Pair</span>':'',hold=m.hold?'<span class="tag">Hold</span>':'';
-  return `<div class="flowcard movecard"><div class="block-head"><b>${esc(m.name)}${m.eq==='bw'?'':handsTag(m)}</b><span class="libtags">${side}${pair}${hold}${bwNeedTag(m)}<span class="tag">${LEVELS[m.lvl-1]}</span></span></div><p>${esc(m.cue)}</p><p>${demo(m.name,m.eq)}</p></div>`;
+  return `<div class="flowcard movecard"><div class="block-head"><b>${esc(m.name)}${m.eq==='bw'?'':handsTag(m)}</b><span class="libtags">${libTag(libStatus(m.name,m.eq))}${side}${pair}${hold}${bwNeedTag(m)}<span class="tag">${LEVELS[m.lvl-1]}</span></span></div><p>${esc(m.cue)}</p><p>${demo(m.name,m.eq)}</p></div>`;
 }
+/* library filter: Learning = open steps on the skill path (what the builder draws from next), Mastered = done steps */
+function libStatus(name,eq){if(!PATHS[eq]||!Store.loaded)return '';
+  if(pStepsAll(eq).some(s=>s.m===name&&pDone(s.id)))return 'mast';
+  return pOpenAll(eq).some(s=>s.kind!=='basic'&&s.m===name)?'learn':''}
+const libTag=st=>st==='mast'?'<span class="tag tag-done">✓ Mastered</span>':st==='learn'?'<span class="tag tag-learn">Learning</span>':'';
 function renderLib(){
   if(!LIB_EQ.includes(S.libEq))S.libEq='kb';
   if(S.libView!=='flows')S.libView='moves';
-  const k=S.libEq,moves=X.filter(m=>m.eq===k),flows=FLOWS.filter(f=>f.eq===k);
+  if(!['all','learn','mast'].includes(S.libShow))S.libShow='all';
+  const k=S.libEq,show=S.libShow,keep=n=>show==='all'||libStatus(n,k)===show;
+  const moves=X.filter(m=>m.eq===k&&keep(m.name)),flows=FLOWS.filter(f=>f.eq===k&&keep(f.name));
   seg('libEq',LIB_EQ.map(e=>[e,EQ[e].name]),'libEq',renderLib);
   seg('libView',[['moves',`Individual moves (${moves.length})`],['flows',`Flows (${flows.length})`]],'libView',renderLib);
+  seg('libShow',[['learn','Learning'],['mast','Mastered'],['all','All']],'libShow',renderLib);
+  const none=show==='learn'?`<p class="note">Nothing open on the ${esc(EQ[k].name.toLowerCase())} path right now${PATHS[k]&&pSteps(k).every(s=>pDone(s.id))?': the whole path is mastered':''}. Turn on ${esc(EQ[k].name)} in your gear and follow its skill path on the Programs tab.</p>`
+    :show==='mast'?`<p class="note">Nothing mastered on the ${esc(EQ[k].name.toLowerCase())} path yet. Steps you master on its skill path (Programs tab) show up here.</p>`:'';
   const g=$('libgrid'),note=$('libNote');
   $('libSrc').hidden=k==='kb'||k==='bw'||S.libView==='moves';
   if(S.libView==='flows'){
     note.textContent='A flow chains three or more moves so each one starts where the last one ended. Learn each piece slowly, then link them and breathe with the movement. The builder draws from these.';
-    g.innerHTML=flows.length?flows.map(flowCardHTML).join(''):'<p class="note">No flows for this equipment yet.</p>';
+    g.innerHTML=flows.length?flows.map(flowCardHTML).join(''):none||'<p class="note">No flows for this equipment yet.</p>';
     return;
   }
   note.textContent=`Every ${EQ[k].name.toLowerCase()} move the builder uses, grouped by movement. Tap a demo to see it from the front and side.`;
   const warm=(WARM[k]||[]);
+  if(!moves.length){g.innerHTML=none;return}
   g.innerHTML=PAT_ORDER.filter(p=>moves.some(m=>m.pat===p)).map(p=>{
     const ms=moves.filter(m=>m.pat===p).sort((a,b)=>a.lvl-b.lvl);
     return `<details class="movegrp" open><summary>${libLabel(k,p)} <span class="tag">${ms.length}</span></summary>${ms.map(moveCardHTML).join('')}</details>`}).join('')
-    +(warm.length?`<details class="movegrp"><summary>Warm-up drills <span class="tag">${warm.length}</span></summary>${warm.map(n=>`<div class="flowcard movecard"><div class="block-head"><b>${esc(n)}</b><span class="tag">${WDOSE[n]||'30–45 s'}</span></div><p>${demo(n,k)}</p></div>`).join('')}</details>`:'');
+    +(warm.length&&show==='all'?`<details class="movegrp"><summary>Warm-up drills <span class="tag">${warm.length}</span></summary>${warm.map(n=>`<div class="flowcard movecard"><div class="block-head"><b>${esc(n)}</b><span class="tag">${WDOSE[n]||'30–45 s'}</span></div><p>${demo(n,k)}</p></div>`).join('')}</details>`:'');
 }
 
 /* ---------- copy ---------- */
@@ -3162,6 +3174,28 @@ const PROGRAMS=[
        {type:'flow',min:Math.max(20,m-5),flow:['Beast & Crab Flow','Beast & Crab Flow','Foundations Ladder','Beast & Crab Flow','Foundations Ladder','Beast & Crab Flow','Foundations Ladder','Beast & Crab Flow'][w-1],label:'Ground flow'},
        {type:'conditioning',min:m,format:['intervals','intervals','amrap','intervals','emom','amrap','tabata','intervals'][w-1],label:'Bodyweight conditioning'}][d-1]},
    notes:['Find the version of each move you can do for clean sets: incline push-ups, assisted squats, door rows.','Same moves, steadier. Add a rep or a few seconds where it feels easy.','Move one exercise to its next version if your last sessions felt easy.','Lighter week: shorter sessions, easy effort. Let your joints catch up.','Back to work. Try the next version of a push or a pull.','Add a round where it feels smooth.','Best week: your hardest versions and longest holds.','Lighter week, then test: see how many clean push-ups and how long a plank you can hold.']},
+  {id:'bell-club',name:'Bell & Club',weeks:4,days:3,needs:['kb','club'],level:'Beginner',
+   blurb:'Four weeks pairing a kettlebell with a steel club: bell strength for the hips and legs, club flows for strong, mobile shoulders, and one day that uses both.',
+   day(w,d){const m=[25,25,30,30][w-1];
+     return [{type:'strength',min:m,eqs:['kb'],label:'Bell strength'},
+       {type:'flow',min:m,eqs:['club'],flow:['Club Foundations','Two-Hand Lunge Cast & Flag','Lunge Cast & Flag','Three-Club Mini Flow'][w-1],label:'Club flow'},
+       {type:'conditioning',min:m,format:['intervals','emom','ladder','amrap'][w-1],label:'Bell & club conditioning'}][d-1]},
+   notes:['Swings and goblet squats on the bell, two-hand casts on the club. Light club, smooth arcs.','Same plan, steadier. Add the lunge to your club casts.','Step one bell move up a weight if it felt easy; start one-hand club work.','Link the three-club mini flow on both sides and push the AMRAP.']},
+  {id:'mace-ground',name:'Mace & Ground',weeks:6,days:3,needs:['mace','bw'],level:'Beginner',
+   blurb:'Six weeks of steel mace swings and flows mixed with bodyweight ground work: crawls, push-ups, squats and core. Needs no other gear.',
+   day(w,d){const m=[25,25,30,30,35,20][w-1];
+     return [{type:'strength',min:m,label:'Mace & bodyweight strength'},
+       {type:'flow',min:m,flow:['Foundation Flow','Beast & Crab Flow','Gravedigger Flow','Foundations Ladder','Squat · Lunge · 360','Beast & Crab Flow'][w-1],label:'Flow: mace and ground in turn'},
+       {type:'conditioning',min:m,format:['intervals','intervals','emom','amrap','tabata','intervals'][w-1],label:'Mace & ground conditioning'}][d-1]},
+   notes:['Light mace. Own the 10-to-2 and the beast hold before anything fast.','Ground flow week: crawl slowly, knees low, back flat.','Gravedigger Flow on the mace; harder push-up or squat version if your last sessions felt easy.','Foundations Ladder: one clean rep of each, add a round where it feels smooth.','Full 360s join the flow. Best week for holds and rounds.','Lighter week: shorter sessions, easy effort.']},
+  {id:'arsenal',name:'Full Arsenal',weeks:6,days:4,needs:['kb','mace','club','bw'],level:'Intermediate',
+   blurb:'Six weeks using all four: kettlebell and bodyweight strength, mace and club flows, and conditioning and mixed days that draw on everything.',
+   day(w,d){const m=[30,30,35,35,40,25][w-1];
+     return [{type:'strength',min:m+5,eqs:['kb','bw'],label:'Bell & bodyweight strength'},
+       {type:'flow',min:Math.max(20,m-5),eqs:['mace','club'],flow:['Foundation Flow','Club Foundations','Gravedigger Flow','Lunge Cast & Flag','Squat · Lunge · 360','Three-Club Mini Flow'][w-1],label:'Mace & club flow'},
+       {type:'conditioning',min:m,format:['intervals','amrap','emom','ladder','deck','intervals'][w-1],label:'Conditioning: all four'},
+       {type:'mixed',min:m,label:'Mixed: all four'}][d-1]},
+   notes:['Find your working weights and the bodyweight version of each move you can do cleanly.','Same moves, smoother. Club flow week.','Move up one weight or one bodyweight version where it felt easy.','Push the conditioning day.','Best week: longest flows, heaviest strength, hardest versions.','Lighter week: shorter sessions, easy effort.']},
   {id:'hybrid',name:'Iron Hybrid',weeks:6,days:4,needs:'any2',level:'Intermediate',
    blurb:'Four days a week using all your gear: strength, flow, conditioning and a mixed day.',
    day(w,d){const m=[30,30,35,35,40,30][w-1];
@@ -3190,7 +3224,8 @@ function progLimited(p){const hit=new Set();for(let w=1;w<=p.weeks;w++)for(let d
     if(sp.flow){const f=FLOWS.find(z=>z.name===sp.flow);if(f&&limitedFlow(f))hit.add(f.name)}}return [...hit]}
 const progLimHTML=p=>{const l=progLimited(p);return l.length?`<p class="hint">Some sessions use ${esc(listJoin(l))}, which your movement limits leave out. Those parts are swapped for other moves.</p>`:''};
 const progLockHTML=p=>{const nb=progNeedBasics(p);return nb.length?`<span class="hint">Finish the Basics on your ${esc(eqNames(nb))} path to start this. <button class="link" type="button" data-gopath="${nb[0]}">Go to Basics</button></span>`:''};
-function progEqs(p){const a=activeEq();return p.needs==='any2'?a:p.needs.filter(k=>a.includes(k))}
+function progEqs(p,spec){const a=activeEq(),all=p.needs==='any2'?a:p.needs.filter(k=>a.includes(k));
+  if(spec&&spec.eqs){const e=spec.eqs.filter(k=>all.includes(k));if(e.length)return e}return all}
 const progKey=(w,d)=>`w${w}d${d}`;
 // the saved (possibly adjusted) workout for a program session, and the minutes it will actually take
 function progSaved(pr,w,d){return savedList().find(x=>x.program&&x.program.id===pr.id&&x.program.key===progKey(w,d))||null}
@@ -3199,7 +3234,7 @@ function progMinTxt(pr,w,d,spec){spec=spec||pr.day(w,d);const m=progMin(pr,w,d,s
 function progNext(p,st){for(let w=1;w<=p.weeks;w++)for(let d=1;d<=p.days;d++)if(!(st.done||{})[progKey(w,d)])return{w,d};return null}
 function openProgramDay(p,w,d){
   const spec=p.day(w,d);
-  const wk=buildWorkout(spec.type,progEqs(p),spec.min,{flow:spec.flow,format:spec.format,force:spec.force,reps:spec.reps});
+  const wk=buildWorkout(spec.type,progEqs(p,spec),spec.min,{flow:spec.flow,format:spec.format,force:spec.force,reps:spec.reps});
   wk.program={id:p.id,key:progKey(w,d),label:`${p.name} · Week ${w} · Day ${d}`};
   const old=savedList().find(x=>x.program&&x.program.id===p.id&&x.program.key===wk.program.key);
   if(old){current={single:old,sid:old.id}}else{current={single:wk};keepBuilt()}go('build');render();
@@ -4344,8 +4379,8 @@ function renderTrack(){
 }
 
 /* ---- artwork ---- */
-const PROG_ART={'mace-found':'mace360','club-found':'clubs','swing':'swing','hybrid':'hybrid','bw-found':'hybrid'};
-const PATH_ART={mace:'mace360',club:'clubs',kb:'swing',bw:'hybrid'};
+const PROG_ART={'mace-found':'mace360','club-found':'clubs','swing':'swing','hybrid':'hybrid','bw-found':'ground','arsenal':'arsenal','bell-club':'bellclub','mace-ground':'maceground'};
+const PATH_ART={mace:'mace360',club:'clubs',kb:'swing',bw:'ground'};
 const VIEW_ART={continue:'resume',build:'rack',programs:'hybrid',log:'ledger',progress:'progress',recovery:'recovery'};
 const artStyle=()=>S.art||'poster';
 function artHTML(scene,cls='art'){if(!window.Art||artStyle()==='off'||!scene)return '';return `<div class="${cls} art-${artStyle()}" aria-hidden="true">${Art.scene(scene,artStyle())}</div>`}
@@ -4444,7 +4479,7 @@ function upcoming(n){n=n||14;const out=[],t=todayStr(),at=j=>addDays(t,j);
   progList().forEach(st=>{const pr=PROGRAMS.find(x=>x.id===st.id);if(!pr||!st.days||st.days.length!==pr.days)return;let ptr=0;
     for(let w=1;w<=pr.weeks;w++)for(let d=1;d<=pr.days;d++){if((st.done||{})[progKey(w,d)]||ptr>=n)continue;const spec=pr.day(w,d);
       const lb=progSaved(pr,w,d),tw=lb&&lb.tweak,mn=tw?lb.minutes:spec.min;
-      ptr=place(st.days[d-1],ptr,{src:'prog',id:pr.id,pw:w,pd:d,type:spec.type,minutes:mn,eqs:tw?lb.eqs:progEqs(pr),w:lb||null,short:pr.name.split(' ')[0],why:`${pr.name} Day ${d}`,label:`${pr.name} · Week ${w} · Day ${d} · ${spec.label} ${mn} min`})}});
+      ptr=place(st.days[d-1],ptr,{src:'prog',id:pr.id,pw:w,pd:d,type:spec.type,minutes:mn,eqs:tw?lb.eqs:progEqs(pr,spec),w:lb||null,short:pr.name.split(' ')[0],why:`${pr.name} Day ${d}`,label:`${pr.name} · Week ${w} · Day ${d} · ${spec.label} ${mn} min`})}});
   return out.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}
 // what already trains on each weekday (plan days and other programs), for the program day picker
 function busyByDay(exceptId){const b={};WEEK.forEach(d=>b[d]=[]);const p=planNorm();
@@ -4650,7 +4685,7 @@ $('suDel').onclick=()=>{const b=$('suDel');if(S.setups.length<2)return;
 $('todayReset').onclick=()=>{S.today=null;save();renderSetupBar();renderPick()};
 {let setup=false;try{setup=localStorage.getItem('ironflow-setup')==='1'}catch(e){}$('gearBox').open=!setup&&!fromStore}
 applyLook();renderRack();renderSettings();renderLib();renderSoreForm();renderLook();paintViewArt();renderProfile();ciUnits();progFoldInit();
-Store.loadLocal();
+Store.loadLocal();renderLib();$('lib').addEventListener('toggle',()=>{if($('lib').open)renderLib()});
 try{recoverFromLogs()}catch(e){}
 try{renderSettings();renderPrograms()}catch(e){}
 {const p=planNorm();

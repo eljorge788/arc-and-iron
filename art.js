@@ -53,6 +53,24 @@
           ?`<g ${t}><path d="${clubPath(len,w)}" fill="${g('club')}"/><ellipse cy="1.5" rx="5" ry="3" style="fill:color-mix(in srgb,var(--eq-club) 70%,var(--ink))"/></g>`
           :`<g ${t} fill="none" ${ink} stroke-width="2.2" stroke-linejoin="round"><path d="${clubPath(len,w)}" fill="url(#${id}-hatch)"/><path d="${clubPath(len,w)}"/><ellipse cy="1.5" rx="5" ry="3"/><path d="M0 ${P(-len*.5)}V${P(-len*.95)}" stroke-width="1.2" opacity=".6"/></g>`;
       },
+      // bodyweight gear, in the bodyweight color: a pull-up bar, a gymnastic ring on its strap, a parallette
+      bar(x0,x1,y,legs=true){const c='style="stroke:color-mix(in srgb,var(--eq-bw) 70%,var(--ink))"';
+        return poster
+          ?`<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" ${c} stroke-width="6" stroke-linecap="round"/><line x1="${x0+4}" y1="${y-1.5}" x2="${x1-4}" y2="${y-1.5}" stroke="#fff" stroke-opacity=".4" stroke-width="1.4"/>${legs?`<line x1="${x0}" y1="${y}" x2="${x0}" y2="200" ${c} stroke-width="5"/><line x1="${x1}" y1="${y}" x2="${x1}" y2="200" ${c} stroke-width="5"/>`:''}`
+          :`<g fill="none" ${ink} stroke-width="2.2" stroke-linecap="round"><path d="M${x0} ${y-3}H${x1}M${x0} ${y+3}H${x1}"/>${legs?`<path d="M${x0-3} ${y}V200M${x0+3} ${y}V200M${x1-3} ${y}V200M${x1+3} ${y}V200"/>`:''}</g>`;
+      },
+      gring(x,y,ax,ay,r=15,o=1){const c='color-mix(in srgb,var(--eq-bw) 75%,var(--ink))';
+        return poster
+          ?`<g opacity="${o}"><line x1="${ax}" y1="${ay}" x2="${x}" y2="${y-r}" style="stroke:color-mix(in srgb,var(--ink) 45%,var(--bg))" stroke-width="3"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" style="stroke:${c}" stroke-width="6"/><path d="M${x-r*.7} ${y-r*.4}a${r*.8} ${r*.8} 0 0 1 ${r*.6} ${-r*.5}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.6" stroke-linecap="round"/></g>`
+          :`<g opacity="${o}" fill="none" ${ink} stroke-width="2"><path d="M${ax-1.5} ${ay}L${x-1.5} ${y-r}M${ax+1.5} ${ay}L${x+1.5} ${y-r}"/><circle cx="${x}" cy="${y}" r="${r+2.5}"/><circle cx="${x}" cy="${y}" r="${r-2.5}"/></g>`;
+      },
+      parallette(x,y,w=70,h=26){const c='style="stroke:color-mix(in srgb,var(--eq-bw) 70%,var(--ink))"';
+        return poster
+          ?`<g ${c} stroke-linecap="round" fill="none"><path d="M${x-w/2} ${y}L${x-w/2+8} ${y-h}H${x+w/2-8}L${x+w/2} ${y}" stroke-width="5"/><line x1="${x-w/2+10}" y1="${y-h-1.5}" x2="${x+w/2-10}" y2="${y-h-1.5}" stroke="#fff" stroke-opacity=".4" stroke-width="1.2"/></g>`
+          :`<g fill="none" ${ink} stroke-width="2" stroke-linecap="round"><path d="M${x-w/2} ${y}L${x-w/2+8} ${y-h}H${x+w/2-8}L${x+w/2} ${y}"/><path d="M${x-w/2+4} ${y}L${x-w/2+11} ${y-h+4}H${x+w/2-11}L${x+w/2-4} ${y}" opacity=".5"/></g>`;
+      },
+      // chalk handprint marks on the floor, for ground work
+      chalk(x,y,o=.5){return `<g style="fill:var(--eq-bw)" opacity="${poster?o*.6:o*.4}">${[[0,0,9,6],[-7,-9,2.4,4.5],[-2,-12,2.4,5],[3,-12,2.4,5],[8,-9,2.2,4.2],[11,-2,2,3.6]].map(([dx,dy,rx,ry])=>`<ellipse cx="${x+dx}" cy="${y+dy}" rx="${rx}" ry="${ry}"/>`).join('')}</g>`},
       // motion trail along an arc, in an equipment color
       trail(cx,cy,r,a0,a1,eq,w=3){
         return poster
@@ -95,6 +113,28 @@
     // all three: bell in front, mace and club crossed behind, ring like the badge
     hybrid(K){return K.glow()+K.dust(16,9)+K.ring(200,104,84,.35)
         +K.club(272,190,-46,168,13)+K.mace(126,190,48,150,14)+K.kb(200,165,2.05)+K.floor(190)},
+    // bodyweight: no implements. A pull-up bar with the rings swinging under it, parallettes and chalk on the floor
+    ground(K){const ax=200,ay=34;
+      return K.glow()+K.dust(12,21)+K.bar(60,340,ay)
+        +`<path d="${arc(ax,ay,112,148,214)}" fill="none" style="stroke:var(--eq-bw)" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" opacity=".7"/>`
+        +[[-30,.16],[-16,.3]].map(([a,o])=>{const[x,y]=pol(ax,ay,98,180+a);return K.gring(x-14,y,ax-14,ay,14,o)+K.gring(x+14,y,ax+14,ay,14,o)}).join('')
+        +(()=>{const[x,y]=pol(ax,ay,98,180+8);return K.gring(x-14,y,ax-14,ay,15)+K.gring(x+14,y,ax+14,ay,15)})()
+        +K.parallette(112,186,74,26)+K.parallette(290,186,74,26)+K.chalk(200,178)+K.floor(186)},
+    // all four: the bar and rings above, bell in front, mace and club crossed behind
+    arsenal(K){return K.glow()+K.dust(16,23)+K.bar(40,360,22,false)
+        +K.gring(92,78,92,22,13)+K.gring(132,78,132,22,13)+K.gring(268,78,268,22,13)+K.gring(308,78,308,22,13)
+        +K.club(282,190,-42,160,13)+K.mace(118,190,44,146,14)+K.kb(200,168,1.9)+K.parallette(60,190,60,20)+K.parallette(340,190,60,20)+K.floor(190)},
+    // bell and club: the swing arc on the left, a club milling on the right
+    bellclub(K){const cx=120,cy=26,R=118,at=t=>pol(cx,cy,R,180+t);
+      return K.glow()+K.dust(12,27)+`<path d="${arc(cx,cy,R,140,232)}" fill="none" style="stroke:var(--eq-kb)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="2 9" opacity=".75"/>`
+        +[-30,-8].map((t,i)=>{const[x,y]=at(t);return K.kb(x,y,1.05,t,.18+i*.14)}).join('')+(()=>{const[x,y]=at(36);return K.kb(x,y,1.35,36)})()
+        +`<ellipse cx="292" cy="62" rx="52" ry="26" fill="none" style="stroke:var(--eq-club)" stroke-width="2.2" stroke-dasharray="3 7" opacity=".7" transform="rotate(18 292 62)"/>`
+        +K.club(300,186,-14,150,13,.25)+K.club(296,186,8,150,13)+K.floor(188)},
+    // mace and ground: a mace circling on the left, rings and a parallette on the right
+    maceground(K){const px=120,py=178,L=92;
+      return K.glow()+K.dust(12,29)+K.bar(220,380,30,false)+K.trail(px,py,L+14,-96,40,'mace',3.5)
+        +[-80,-52,-24].map((a,i)=>K.mace(px,py,a,L,12,.14+i*.12)).join('')+K.mace(px,py,10,L,13)
+        +K.gring(278,100,282,30,14)+K.gring(318,100,322,30,14)+K.parallette(300,186,80,26)+K.chalk(232,178,.6)+K.floor(186)},
     // the rack: bells by size, a mace and a club leaning on the wall
     rack(K){return K.glow()+K.floor(176)
         +[[70,.75],[118,.9],[172,1.05],[232,1.25]].map(([x,s])=>K.kb(x,176-s*12,s)).join('')
