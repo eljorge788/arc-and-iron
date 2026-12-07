@@ -323,6 +323,16 @@ button.steplink{font:inherit;font-weight:700;background:none;border:0;padding:0;
 .vart svg,.art svg{display:block;width:100%;height:100%}
 .art{height:128px;margin:-14px -14px 4px;border-radius:11px 11px 0 0;overflow:hidden;border-bottom:1px solid var(--line);background:var(--bg)}
 .pathcard>summary .art{margin:-14px -14px 4px}
+.pfold>summary{list-style:none;cursor:pointer;display:grid;gap:8px;position:relative;padding-right:22px}
+.pfold>summary::-webkit-details-marker{display:none}
+.pfold>summary .art{margin:-14px -14px 4px}
+.pfold>summary p{margin:0}
+.pfold[open]>summary{padding-right:0}
+.pfold:not([open])>summary .art,.pathcard:not([open])>summary .art{display:none}
+.pfold>summary::after,.pathcard>summary::after{content:'▸';position:absolute;right:0;top:2px;color:var(--muted);font-size:.95rem;line-height:1}
+.pfold[open]>summary::after,.pathcard[open]>summary::after{content:'▾';top:-6px;right:-6px;background:var(--surface);border:1px solid var(--line);border-radius:999px;width:22px;height:22px;display:grid;place-items:center}
+.pathcard>summary{position:relative}
+.pathcard:not([open])>summary{padding-right:22px}
 .progactive .art{border-radius:9px 9px 0 0}
 .ccard .art{height:110px}
 @media (max-width:480px){.art{height:110px}.vart{height:118px}}
@@ -3310,26 +3320,27 @@ function renderPrograms(){
     if(!st.days||st.days.length!==active.days)st.days=suggestDays(active.days,active.id);
     const nx=progNext(active,st),doneN=Object.keys(st.done||{}).length,tot=active.weeks*active.days,pid=active.id;
     const nextDate=nx&&upcoming(14).find(u=>u.src==='prog'&&u.id===pid);
-    html+=`<div class="progactive">${artHTML(PROG_ART[pid])}<div class="eyebrow">Your program</div><h3>${esc(active.name)}</h3><p class="hint">${doneN} of ${tot} sessions done</p>`;
+    html+=`<details class="progactive pfold" data-pf="act-${pid}" ${pfOpen('act-'+pid,true)}><summary>${artHTML(PROG_ART[pid])}<div class="eyebrow">Your program</div><h3>${esc(active.name)}</h3><p class="hint">${doneN} of ${tot} sessions done${nx?` · next: week ${nx.w}, day ${nx.d}, ${esc(active.day(nx.w,nx.d).label)}`:''}</p></summary>`;
     if(nx){const spec=active.day(nx.w,nx.d);html+=`<div class="nextup"><div><b>Next: Week ${nx.w} · Day ${nx.d}${nextDate?' · '+dayWord(nextDate.date):''}</b><span>${esc(spec.label)} · ${progMinTxt(active,nx.w,nx.d,spec)}</span><p class="hint">${esc(active.notes[nx.w-1])}</p></div>
       <div class="go">${progAvail(active)?`<button class="btn" data-po="${pid}:${nx.w}:${nx.d}">Open workout</button>`:'<span class="hint">Turn on the gear this program needs under Build › Your gear.</span>'}<button class="btn ghost small" data-pd="${pid}:${progKey(nx.w,nx.d)}">Mark done</button></div></div>`}
     html+=schedPickHTML(active,st);
     html+=`<div class="pgrid">${Array.from({length:active.weeks},(_,wi)=>`<div class="pweek"><span>Week ${wi+1}</span>${Array.from({length:active.days},(_,di)=>{const k=progKey(wi+1,di+1),dn=(st.done||{})[k];const cur=nx&&nx.w===wi+1&&nx.d===di+1;
       return `<button class="pday ${dn?'dn':''} ${cur?'cur':''}" data-po="${pid}:${wi+1}:${di+1}" aria-label="Week ${wi+1} day ${di+1}${dn?', done '+fmtDate(dn):''}">${dn?'✓':esc(st.days[di]||'D'+(di+1))}</button>`}).join('')}</div>`).join('')}</div>
       <p class="hint">Tap any day to open it. Logging a program workout marks it done.</p>
-      <button class="link" data-leave="${pid}">Leave program</button></div>`;
+      <button class="link" data-leave="${pid}">Leave program</button></details>`;
   });
   const fin=[];progDoneList().forEach(x=>{if(!fin.some(y=>y.id===x.id)&&PROGRAMS.some(p=>p.id===x.id))fin.push(x)});
   html+=PROGRAMS.filter(p=>!acts.some(a=>a.p.id===p.id)&&!fin.some(x=>x.id===p.id)).map(p=>{const ok=progAvail(p);
-    return `<div class="progcard">${artHTML(PROG_ART[p.id])}<div class="block-head"><b>${esc(p.name)}</b><span class="tag">${p.level}</span></div><p>${esc(p.blurb)}</p><p class="hint">${p.weeks} weeks · ${p.days} days a week · ${p.needs==='any2'?'any two implements':p.needs.map(k=>EQ[k].name).join(', ')}</p>${progLimHTML(p)}
-      ${ok&&progNeedBasics(p).length?progLockHTML(p):ok?`<button class="btn ghost small" data-ps="${p.id}">${acts.length?'Add this program':'Start program'}</button>${acts.length?'<span class="hint">Runs alongside your current program and plan. You pick its days next.</span>':''}`:`<span class="hint">Needs ${p.needs==='any2'?'two implements':p.needs.map(k=>EQ[k].name.toLowerCase()).join(', ')} turned on in your gear.</span>`}</div>`}).join('');
+    return `<details class="progcard pfold" data-pf="p-${p.id}" ${pfOpen('p-'+p.id,false)}><summary>${artHTML(PROG_ART[p.id])}<div class="block-head"><b>${esc(p.name)}</b><span class="tag">${p.level}</span></div><p>${esc(p.blurb)}</p><p class="hint">${p.weeks} weeks · ${p.days} days a week · ${p.needs==='any2'?'any two implements':p.needs.map(k=>EQ[k].name).join(', ')}</p></summary>${progLimHTML(p)}
+      ${ok&&progNeedBasics(p).length?progLockHTML(p):ok?`<button class="btn ghost small" data-ps="${p.id}">${acts.length?'Add this program':'Start program'}</button>${acts.length?'<span class="hint">Runs alongside your current program and plan. You pick its days next.</span>':''}`:`<span class="hint">Needs ${p.needs==='any2'?'two implements':p.needs.map(k=>EQ[k].name.toLowerCase()).join(', ')} turned on in your gear.</span>`}</details>`}).join('');
   if(fin.length){html+=`<h3 class="progsec">Completed</h3>`+fin.map(x=>{const p=PROGRAMS.find(q=>q.id===x.id),runs=progDoneList().filter(y=>y.id===x.id).length,
       running=acts.some(a=>a.p.id===p.id),fresh=Date.now()-x.end<3*DAY;
-    return `<div class="progcard progdone">${artHTML(PROG_ART[p.id])}<div class="block-head"><b>✓ ${esc(p.name)}</b><span class="tag tag-done">Completed</span></div>
-      <p class="hint">${fresh?'<b>Just finished.</b> ':''}Finished ${fmtDate(x.end)}${x.start?' · started '+fmtDate(x.start):''} · all ${p.weeks*p.days} sessions${runs>1?' · completed '+runs+' times':''}</p>
+    return `<details class="progcard progdone pfold" data-pf="d-${p.id}" ${pfOpen('d-'+p.id,fresh)}><summary>${artHTML(PROG_ART[p.id])}<div class="block-head"><b>✓ ${esc(p.name)}</b><span class="tag tag-done">Completed</span></div>
+      <p class="hint">${fresh?'<b>Just finished.</b> ':''}Finished ${fmtDate(x.end)}${x.start?' · started '+fmtDate(x.start):''} · all ${p.weeks*p.days} sessions${runs>1?' · completed '+runs+' times':''}</p></summary>
       ${fresh?'<p class="hint">Its training days are free on your schedule now. Start another program or a weekly plan to fill them.</p>':''}
-      ${running?'<span class="hint">Running again above.</span>':progAvail(p)?(progNeedBasics(p).length?progLockHTML(p):`<button class="btn ghost small" data-ps="${p.id}">Run it again</button>`):''}</div>`}).join('')}
+      ${running?'<span class="hint">Running again above.</span>':progAvail(p)?(progNeedBasics(p).length?progLockHTML(p):`<button class="btn ghost small" data-ps="${p.id}">Run it again</button>`):''}</details>`}).join('')}
   pl.innerHTML=html;
+  pl.querySelectorAll('details.pfold').forEach(d=>d.addEventListener('toggle',()=>{S.progOpen=Object.assign({},S.progOpen,{[d.dataset.pf]:d.open});save()}));
   const byId=id=>PROGRAMS.find(p=>p.id===id);
   pl.querySelectorAll('[data-po]').forEach(b=>b.onclick=()=>{const[id,w,d]=b.dataset.po.split(':');const pr=byId(id);if(pr&&progAvail(pr))openProgramDay(pr,+w,+d)});
   pl.querySelectorAll('[data-pd]').forEach(b=>b.onclick=()=>{const[id,k]=b.dataset.pd.split(':');markProgDay(id,k,true)});
@@ -3338,12 +3349,15 @@ function renderPrograms(){
     st.days=WEEK.filter(x=>days.includes(x));st.daysSet=st.days.length===pr.days?Date.now():st.daysSet;Store.saveState();renderPrograms();renderContinue();renderRec();renderTrack()});
   pl.querySelectorAll('[data-gopath]').forEach(b=>b.onclick=()=>goPaths(b.dataset.gopath));
   pl.querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>{const pr=byId(b.dataset.ps);if(progNeedBasics(pr).length){renderPrograms();return}
-    const days=suggestDays(pr.days,pr.id);progList().push({id:pr.id,start:Date.now(),done:{},days});Store.saveState();renderPrograms();renderContinue();
+    S.progOpen=Object.assign({},S.progOpen,{['act-'+pr.id]:true});const days=suggestDays(pr.days,pr.id);progList().push({id:pr.id,start:Date.now(),done:{},days});Store.saveState();renderPrograms();renderContinue();
     setTimeout(()=>{const c=pl.querySelector(`[data-sched="${pr.id}"]`);if(c)c.scrollIntoView({block:'center'})},30)});
   pl.querySelectorAll('[data-leave]').forEach(lv=>lv.onclick=()=>{if(!lv.classList.contains('armed')){lv.classList.add('armed');lv.textContent='Tap again to leave (progress is cleared)';return}
     Store.state.programs=progList().filter(x=>x.id!==lv.dataset.leave);Store.saveState();renderPrograms();renderContinue()});
 }
 let openPath=null;const openLvl={};
+/* program cards fold: S.progOpen remembers each card's choice (key act-/p-/d- + program id); folded, a card keeps its
+   name, level, description and length line, and hides its picture and buttons */
+const pfOpen=(k,def)=>((S.progOpen||{})[k]!=null?S.progOpen[k]:def)?'open':'';
 
 /* ================= TRACKER ================= */
 const GROUPS={shoulders:'Shoulders',chest:'Chest',back:'Back',arms:'Arms',grip:'Grip & forearms',core:'Core & obliques',hips:'Hip flexors',quads:'Quads',glutes:'Glutes & hamstrings',calves:'Calves'};
