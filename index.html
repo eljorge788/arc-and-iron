@@ -75,6 +75,7 @@ section{display:grid;gap:14px}
 .rack{display:grid;gap:12px}
 .implement{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:14px;display:grid;gap:10px}
 .implement.off{background:transparent}
+.bwext{display:grid;gap:6px}.bwext label{align-items:flex-start}.bwext small{display:block;color:var(--muted);font-weight:400}.newgear{border-left:3px solid var(--good);padding-left:8px}
 .implement.off .weights,.implement.off .pairrow,.implement.off .addw,.implement.off .unitseg{display:none}
 .unitseg{flex:0 0 auto}
 .unitwrap,.rk-browse{display:flex;align-items:center;gap:6px}
@@ -463,6 +464,7 @@ details.cfold[open]>.cf-h{border-bottom:1px solid var(--line);margin-bottom:10px
 .eqb-big svg{width:20px;height:20px}
 .eqb-big .eqb-w{font-size:1.15rem}
 .eqb-kb,.eq-kb{--eqc:var(--eq-kb);--eqc-soft:var(--eq-kb-soft);--eqc-ink:var(--eq-kb-ink)}
+.eqb-bw,.eq-bw{--eqc:var(--accent);--eqc-soft:var(--accent-soft);--eqc-ink:var(--accent)}
 .eqb-mace,.eq-mace{--eqc:var(--eq-mace);--eqc-soft:var(--eq-mace-soft);--eqc-ink:var(--eq-mace-ink)}
 .eqb-club,.eq-club{--eqc:var(--eq-club);--eqc-soft:var(--eq-club-soft);--eqc-ink:var(--eq-club-ink)}
 .tag-eq{display:inline-flex;align-items:center;gap:5px;border-color:var(--eqc);color:var(--eqc-ink);background:var(--eqc-soft)}
@@ -1063,8 +1065,16 @@ html.guiding,html.guiding body{overflow:hidden}
 const EQ={
   kb:{name:'Kettlebell',unit:'kg',lists:{kg:[4,6,8,10,12,14,16,18,20,22,24,28,32,36,40,48],lb:[5,10,15,20,25,30,35,40,45,50,53,60,70,80,88,97,106]},pair:true},
   mace:{name:'Steel mace',unit:'lb',lists:{lb:[5,7,10,12,15,20,25,30,35,40],kg:[2,3,4,5,6,7,8,10,12,14,16,18]},pair:false},
-  club:{name:'Steel club',unit:'lb',lists:{lb:[5,10,15,20,25,30,35,45],kg:[2,3,4,5,6,7,8,10,12,15,20]},pair:true}
+  club:{name:'Steel club',unit:'lb',lists:{lb:[5,10,15,20,25,30,35,45],kg:[2,3,4,5,6,7,8,10,12,15,20]},pair:true},
+  bw:{name:'Bodyweight',unit:'lb',lists:{lb:[],kg:[]},pair:false,bw:true}
 };
+/* Bodyweight has no weights: S.eq.bw.ext lists the extras you have (BW_EXTRAS keys). Moves name the extras they need in
+   BW_NEED (any one of them will do); 'home' is the everyday stand-ins (a sturdy door, chair or couch, a towel on a smooth floor). */
+const BW_EXTRAS=[['bar','Pull-up bar','Hangs, pull-ups, hanging leg raises, levers'],['dip','Dip station or parallettes','Support holds and dips'],['rings','Gymnastic rings','Rows, dips and push-ups on rings; stand in for a bar'],
+  ['straps','Suspension trainer (TRX-style straps)','Rows, presses, assisted squats and pistols, core work'],['bench','Bench or box','Bench dips, Bulgarian split squats, decline push-ups'],['band','Resistance bands','Assistance for pull-ups and dips'],
+  ['home','Home stand-ins','A sturdy door, chair or couch, and a towel on a smooth floor stand in for gear you don\'t have']];
+const eqUsable=(st,k)=>!!(st&&st[k]&&st[k].on&&(st[k].w.length||(EQ[k]&&EQ[k].bw)));
+const bwExt=()=>{const b=S.eq&&S.eq.bw;return b&&Array.isArray(b.ext)?b.ext:['home']};
 const unitOf=k=>(S.eq[k]&&S.eq[k].unit)||EQ[k].unit;
 const LB_PER_KG=2.20462;
 /* Weights in a rack are keys that keep the unit they are listed in ("16kg", "35lb"), so one implement can hold kettlebells
@@ -1180,12 +1190,115 @@ const X=[
 ['Clock squat','club',3,'med','squat','u1','One hand: from order, outside circle onto the opposite shoulder (club across, behind the head) and squat; stand, circle it onto the lead shoulder and squat again.'],
 ['Two-hand clock squat','club',2,'med','squat','','Two hands: from order, outside circle onto the opposite shoulder (club across, behind the head) and squat; stand, circle it onto the lead shoulder and squat again.'],
 ['Front lever hold','club',2,'light','core','u1','One hand: a single flag press, club upright straight out in front at shoulder height; pause at full extension, then back to order.'],
-['Side lever hold','club',2,'light','core','u1','One hand: press the club straight out to the side at shoulder height with a straight arm, club upright; pause at full extension, then back to order.']
-].map(a=>({name:a[0],eq:a[1],lvl:a[2],load:a[3],pat:a[4],u:a[5].includes('u'),d:a[5].includes('d'),b:a[5].includes('b'),one:a[5].includes('1'),dbl:a[5].includes('2'),alt:a[5].includes('a'),cue:a[6]}));
+['Side lever hold','club',2,'light','core','u1','One hand: press the club straight out to the side at shoulder height with a straight arm, club upright; pause at full extension, then back to order.'],
+// stand-ins: used on the skill path in place of a move that needs gear you don't have (STAND_INS)
+['One-arm swing ladder','kb',2,'med','hinge','b','Continuous one-arm swings, changing hands with a hand-to-hand switch at the top every 5 reps. Square shoulders, resist the twist.'],
+['Offset rack front squat','kb',2,'med','squat','u','One bell in the rack, free arm out to the side. Sit between your heels without leaning toward the bell; do your sets on both sides.'],
+['Switch swipe','club',2,'med','swing','ub1','Swipe on the lead side, a switch 180 to hand the club over, then swipe on the new lead side, without stopping.'],
+['Switch mill','club',3,'light','swing','u1','A mill on the lead side, change hands at order, then a mill on the other side, flowing straight on. Elbow traces a clean circle each time.'],
+// bodyweight (flags: h = a timed hold, u = each side)
+['Plank','bw',1,'light','core','h','Forearms or hands under the shoulders, body in one line from head to heels. Squeeze the glutes, ribs down, breathe.'],
+['Hollow hold','bw',1,'light','core','h','On your back, low back pressed into the floor, arms and legs reaching long and low. Bend the knees to make it easier.'],
+['Arch hold','bw',1,'light','core','h','Face down, lift chest, arms and legs a few inches, glutes tight, neck long. Small and controlled.'],
+['Incline push-up','bw',1,'med','press','','Hands on a bench, counter or wall, body in one line. Lower the chest to the edge, elbows about 45° from the body, press away.'],
+['Push-up','bw',1,'med','press','','Hands under the shoulders, body in one line. Lower until the chest nearly touches, elbows about 45°, press the floor away.'],
+['Squat','bw',1,'med','squat','','Feet about shoulder-width, sit between your heels as deep as you can with a long back, knees tracking over the toes, stand tall.'],
+['Split squat','bw',1,'med','lunge','u','Long stance, back heel up. Drop the back knee straight down toward the floor and drive up through the front foot.'],
+['Reverse lunge','bw',1,'med','lunge','u','Step back, lower the back knee toward the floor, front shin near vertical; drive through the front foot to stand.'],
+['Glute bridge','bw',1,'med','hinge','','On your back, knees bent, feet flat. Drive through the heels to lift the hips until knees, hips and shoulders line up; squeeze, lower slowly.'],
+['Single-leg glute bridge','bw',1,'med','hinge','u','The glute bridge on one leg, the other knee pulled in or the leg straight. Keep the hips level.'],
+['Dead bug','bw',1,'light','core','','On your back, arms up, knees over hips. Reach one arm and the opposite leg long while the low back stays down; switch.'],
+['Side plank','bw',1,'light','core','uh','On one forearm, elbow under the shoulder, body in one line. Lift the hips and hold. Knees down to make it easier.'],
+['Pike push-up','bw',1,'med','press','','Hips high in an upside-down V, hands shoulder-width. Lower the head toward the floor in front of the hands, press back up.'],
+['Inverted row','bw',1,'med','pull','','Hang under a bar, rings or straps, body straight, heels down. Pull the chest up, squeeze the shoulder blades, lower slowly. Walk the feet back to make it easier.'],
+['Strap row','bw',1,'med','pull','','Lean back on the straps, body straight. Pull the chest to the hands, elbows by the ribs. Walk your feet in to make it harder, out to make it easier.'],
+['Strap chest press','bw',1,'med','press','','Face away from the anchor, lean into the straps with arms straight, body in one line. Lower like a push-up, press back. Walk the feet back to make it harder.'],
+['Strap Y-T-I raise','bw',1,'light','pull','','Lean back on the straps with straight arms and pull up into a Y, then a T, then an I, squeezing the shoulder blades each time. Slow.'],
+['Assisted squat','bw',1,'med','squat','','Hold the straps or a door frame and sit deep between your heels, using your arms only as much as you need.'],
+['Strap hamstring curl','bw',1,'med','hinge','','On your back, heels in the foot cradles. Lift the hips and pull the heels toward your glutes, then straighten slowly with the hips up.'],
+['Arch hang','bw',1,'light','pull','h','From a dead hang, pull the shoulders down and back so the chest lifts a little, arms straight. Hold.'],
+['Negative pull-up','bw',1,'heavy','pull','','Jump or step up to the top of a pull-up, chin over the bar, then lower as slowly as you can to a straight-arm hang.'],
+['Bench dip','bw',1,'med','press','','Hands on the edge of a bench or sturdy chair behind you, legs out. Bend the elbows straight back to about 90°, press up. Stop short of any shoulder pinch.'],
+['Negative dip','bw',1,'heavy','press','','Start at the top of a dip, arms locked. Lower slowly with a slight forward lean to about 90° at the elbows, step back up.'],
+['Hanging knee raise','bw',1,'light','core','','Hang from the bar, shoulders active. Curl the knees up toward the chest without swinging, lower slowly.'],
+['Foot-supported L-sit','bw',1,'light','core','h','Seated, hands by the hips (on the floor, blocks or parallettes). Press down to lift the hips, feet staying on the floor. Shoulders down.'],
+['Traveling beast','bw',1,'light','core','','Hands under shoulders, knees under hips, hovering an inch off the floor. Crawl: opposite hand and foot together, back flat, knees low.'],
+['Traveling crab','bw',1,'light','core','','Sit, hands behind you, fingers out to the sides, hips lifted. Walk forward and back, opposite hand and foot together, hips up.'],
+['Traveling ape','bw',1,'light','squat','','From a deep squat, hands to one side, then hop the feet over to land beside them; again the other way. Land softly, stay low.'],
+['Underswitch','bw',1,'light','rotate','u','From beast, lift one hand and the opposite foot, thread the leg under your body and turn into crab; reverse back to beast.'],
+['Pull-up','bw',2,'heavy','pull','','Hang with hands a little wider than shoulders, palms away. Pull until the chin clears the bar, lower all the way under control.'],
+['Chin-up','bw',2,'heavy','pull','','Palms toward you, hands shoulder-width. Pull the chest to the bar, elbows down, lower all the way.'],
+['Dip','bw',2,'heavy','press','','On parallel bars, rings or two sturdy chairs, arms locked. Lean forward a little and lower to about 90° at the elbows, press back up.'],
+['Close push-up','bw',2,'med','press','','Hands close together under the chest (diamond if you like). Elbows stay tight by the ribs.'],
+['Decline push-up','bw',2,'med','press','','Feet up on a bench or chair, hands on the floor. Body in one line, lower the chest, press away.'],
+['Archer push-up','bw',2,'med','press','u','Hands wide. Lower toward one hand while the other arm stays nearly straight, press back; alternate sides.'],
+['Elevated pike push-up','bw',2,'heavy','press','','Feet up on a bench or chair, hips high so the body is nearly vertical. Lower the head toward the floor, press back.'],
+['Bulgarian split squat','bw',2,'med','lunge','u','Back foot up on a bench, chair or couch. Drop the back knee toward the floor and drive up through the front foot.'],
+['Assisted pistol','bw',2,'med','squat','u','Hold the straps or a door frame, one leg reaching out in front. Sit down on the standing leg as deep as you can, stand back up.'],
+['Beginner shrimp squat','bw',2,'med','squat','u','Hold one foot behind you. Lower the back knee to a cushion or the floor, keep the chest up, stand on the front leg.'],
+['Single-leg hip thrust','bw',2,'med','hinge','u','Shoulders on a bench, chair or couch, one foot on the floor. Drive the hips up until level, squeeze, lower.'],
+['Hanging leg raise','bw',2,'med','core','','Hang from the bar. Lift straight legs to hip height or higher with no swing; lower slowly.'],
+['Tuck L-sit','bw',2,'light','core','h','Hands by the hips, press down and lift the whole body, knees tucked to the chest. Shoulders down away from the ears.'],
+['Tuck front lever','bw',2,'heavy','pull','h','Hang, then pull with straight arms so the body tips back, knees tucked, back flat and level with the floor. Short holds.'],
+['Wall handstand hold','bw',2,'med','press','h','Chest to the wall or back to the wall, arms locked, ribs in, pushing tall through the shoulders. Come down any time.'],
+['Strap single-arm row','bw',2,'heavy','pull','u','Both handles in one hand (single-handle mode), lean back with the body straight and the hips square. Row the chest to the hand.'],
+['Strap atomic push-up','bw',2,'heavy','press','','Feet in the foot cradles, hands on the floor. A push-up, then tuck the knees to the chest, extend and repeat.'],
+['Strap body saw','bw',2,'med','core','','Feet in the straps, forearms on the floor in a plank. Rock the body back and forward from the shoulders, hips level.'],
+['Strap pike','bw',2,'med','core','','Feet in the straps, hands on the floor in a high plank. Lift the hips into a pike with straight legs, lower to the plank.'],
+['Strap suspended lunge','bw',2,'med','lunge','u','Back foot in a strap, lower the back knee toward the floor and drive up through the front foot.'],
+['Strap power pull','bw',2,'heavy','pull','u','One hand on both handles, the other reaching to the anchor. Turn away and lower, then row and rotate up, reaching the free hand past the anchor.'],
+['L-sit','bw',3,'light','core','h','Hands by the hips, lift the body with straight legs held out level in front. Shoulders down, legs locked.'],
+['L-sit pull-up','bw',3,'heavy','pull','','Hold the legs out straight in an L and do strict pull-ups without letting them drop.'],
+['Archer pull-up','bw',3,'heavy','pull','u','Wide grip. Pull toward one hand while the other arm straightens out along the bar; lower and switch.'],
+['Muscle-up','bw',3,'heavy','pull','','A strong pull high to the chest, turn the wrists over the bar and press out to straight arms on top. Learn it with a coach or a band.'],
+['Ring dip','bw',3,'heavy','press','','On rings, arms locked and turned out a little at the top. Lower to about 90° keeping the rings close to the body, press up.'],
+['Ring push-up','bw',3,'heavy','press','','Rings low to the floor, body in one line. Lower with the rings by your ribs, press up and turn the hands out a little at the top.'],
+['Wall handstand push-up','bw',3,'heavy','press','','In a wall handstand, lower the head to a cushion in a tripod with the hands, press back to straight arms. Build up with negatives.'],
+['Pistol squat','bw',3,'heavy','squat','u','Stand on one leg, the other straight out in front. Sit down as deep as you can under control and stand back up.'],
+['Advanced tuck front lever','bw',3,'heavy','pull','h','The tuck front lever with the back flat and the knees moved away from the chest. Short holds.'],
+['Nordic curl','bw',3,'heavy','hinge','','Kneel with the heels anchored (a partner, a band or under the couch). Lower the body forward as slowly as you can from the knees, catch yourself, push back.'],
+['Strap fallout','bw',3,'med','core','','Face away from the anchor, hands in the straps, body straight. Let the arms rise overhead as you lean forward, ribs down, then pull back.'],
+['Strap pistol','bw',3,'heavy','squat','u','Hold the straps lightly for balance only and do a full pistol on one leg.'],
+// bodyweight stand-ins (STAND_INS)
+['Door towel row','bw',1,'med','pull','','Loop a towel around both handles of a sturdy door closed toward you (hinges on the far side), feet by the door, lean back with straight arms. Row the chest to your hands.'],
+['Prone Y-T-I raise','bw',1,'light','pull','','Face down, thumbs up. Lift the arms into a Y, then a T, then an I, squeezing the shoulder blades. Slow, no shrug.'],
+['Towel slider hamstring curl','bw',1,'med','hinge','','On your back, heels on a towel on a smooth floor. Lift the hips and slide the heels in toward the glutes, then slowly out with the hips up.'],
+['Lying reverse crunch','bw',1,'light','core','','On your back, knees bent over the hips. Curl the hips up off the floor toward the chest, lower slowly.'],
+['Lying straight-leg raise','bw',2,'light','core','','On your back, low back down, hands under the hips if you like. Lift straight legs to vertical and lower slowly without arching.'],
+['Single-arm door towel row','bw',2,'heavy','pull','u','The door towel row with one hand on the towel, hips and shoulders square, free arm reaching to the door.'],
+['Slider push-up to tuck','bw',2,'heavy','press','','Feet on a towel on a smooth floor, hands down. A push-up, then slide the knees to the chest, slide back and repeat.'],
+['Slider body saw','bw',2,'med','core','','Feet on a towel on a smooth floor, forearm plank. Slide the body back and forward from the shoulders, hips level.'],
+['Slider pike','bw',2,'med','core','','Feet on a towel on a smooth floor, high plank. Slide the feet in and lift the hips into a pike with straight legs, slide back.'],
+['Pseudo-planche push-up','bw',3,'heavy','press','','Hands by the waist, fingers turned out, lean the shoulders well past the hands. Lower and press while keeping the lean.'],
+['Slider fallout','bw',3,'med','core','','Kneel with hands on a towel on a smooth floor. Slide the hands forward as far as you can control with the ribs down, pull back.']
+].map(a=>({name:a[0],eq:a[1],lvl:a[2],load:a[3],pat:a[4],u:a[5].includes('u'),d:a[5].includes('d'),b:a[5].includes('b'),one:a[5].includes('1'),dbl:a[5].includes('2'),alt:a[5].includes('a'),hold:a[5].includes('h'),cue:a[6]}));
 // Every club and mace move has a lead side, as does every one-sided move. The lead side is the top hand
 // (a two-hand club is held on the top hand's side of the body); on a one-handed move it is the working hand. Workouts call out a lead side switch for all of them:
 // halfway through the move, or each round in Tabata and flows. Works on saved moves too (they keep eq).
 // moves that change hands every rep (flag a, the switch moves) have the switch built in, so they get no halfway call
+/* Gear a move needs beyond the implement itself: any one of the listed keys will do. 'pair' = matching pairs (fixed
+   pairs or two adjustable pieces); the rest are Bodyweight extras (BW_EXTRAS). Double moves need a pair through their d flag. */
+const BW_NEED={'Inverted row':['bar','rings','straps'],'Strap row':['straps'],'Strap chest press':['straps'],'Strap Y-T-I raise':['straps'],'Assisted squat':['straps','home'],
+  'Strap hamstring curl':['straps'],'Arch hang':['bar','rings'],'Negative pull-up':['bar','rings'],'Bench dip':['bench','home'],'Negative dip':['dip','rings','home'],'Hanging knee raise':['bar'],
+  'Pull-up':['bar','rings'],'Chin-up':['bar','rings'],'Dip':['dip','rings','home'],'Decline push-up':['bench','home'],'Elevated pike push-up':['bench','home'],'Bulgarian split squat':['bench','home'],
+  'Assisted pistol':['straps','home'],'Single-leg hip thrust':['bench','home'],'Hanging leg raise':['bar'],'Tuck front lever':['bar','rings'],'Strap single-arm row':['straps'],'Strap atomic push-up':['straps'],
+  'Strap body saw':['straps'],'Strap pike':['straps'],'Strap suspended lunge':['straps'],'Strap power pull':['straps'],'L-sit pull-up':['bar'],'Archer pull-up':['bar','rings'],'Muscle-up':['bar','rings'],
+  'Ring dip':['rings'],'Ring push-up':['rings'],'Advanced tuck front lever':['bar','rings'],'Nordic curl':['band','home'],'Strap fallout':['straps'],'Strap pistol':['straps'],
+  'Door towel row':['home'],'Towel slider hamstring curl':['home'],'Single-arm door towel row':['home'],'Slider push-up to tuck':['home'],'Slider body saw':['home'],'Slider pike':['home'],'Slider fallout':['home'],
+  'Pull & Press Flow':['bar','rings'],'Floor Press Flow':[]};
+// the move that takes a step's place on the skill path when your gear can't do it (eq:name -> stand-in name)
+const STAND_INS={'kb:Double swing':'One-arm swing ladder','kb:Double front squat':'Offset rack front squat','club:Double swipe':'Switch swipe','club:Double mill':'Switch mill',
+  'bw:Inverted row':'Door towel row','bw:Strap Y-T-I raise':'Prone Y-T-I raise','bw:Strap hamstring curl':'Towel slider hamstring curl','bw:Hanging knee raise':'Lying reverse crunch',
+  'bw:Hanging leg raise':'Lying straight-leg raise','bw:Strap single-arm row':'Single-arm door towel row','bw:Strap atomic push-up':'Slider push-up to tuck','bw:Strap body saw':'Slider body saw',
+  'bw:Strap pike':'Slider pike','bw:Ring push-up':'Pseudo-planche push-up','bw:Strap fallout':'Slider fallout','bw:Pull & Press Flow':'Floor Press Flow'};
+const NEED_WORD={pair:'a matching pair',bar:'a pull-up bar',dip:'a dip station',rings:'rings',straps:'a suspension trainer',bench:'a bench',band:'a band',home:'home stand-ins'};
+// does the saved setup (not today's tweak) have one of these?
+function gearOk(eq,need){if(!need||!need.length)return true;return need.some(k=>{if(k==='pair'){const o=NO_TODAY;NO_TODAY=true;try{return hasPair(eq)}finally{NO_TODAY=o}}return bwExt().includes(k)})}
+const moveNeed=x=>x?(x.d?['pair']:x.eq==='bw'?BW_NEED[x.name]||null:null):null;
+const xOk=x=>!x||gearOk(x.eq,moveNeed(x));
+const flowOk=f=>!f||f.eq!=='bw'||gearOk('bw',BW_NEED[f.name]);
+const needTxt=need=>listJoinOr((need||[]).map(k=>NEED_WORD[k]||k));
+const listJoinOr=a=>a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' or '+a[a.length-1];
 const altHands=m=>!!(m&&(m.alt||(m.eq&&X.some(x=>x.alt&&x.name===m.name&&x.eq===m.eq))));
 const sided=m=>!!(m&&!altHands(m)&&(m.u||m.eq==='club'||m.eq==='mace'));
 const SIDE_NOTE='Club, mace and one-sided moves: ';
@@ -1217,6 +1330,10 @@ const FLOWS=[
 {name:'Swing–Clean–Press–Squat',eq:'kb',lvl:2,steps:['One-arm swing','Clean','Press','Front squat','Hand-to-hand swing switch'],note:'One rep of each, flowing straight into the next; switch hands on the swing and do it all again with the other hand. The bell never touches down.'},
 {name:'Halo Flow',eq:'kb',lvl:1,steps:['Alternating halo','Goblet squat','Thruster','Skull crusher','Pullover'],note:'Start in the horn hold. Each halo finishes down at the hip opposite the side the bell came round to the front; pause, then reverse. The thruster finishes with the bell lowered behind the head, straight into the skull crusher.'},
 {name:'Snatch–Windmill Chain',eq:'kb',lvl:3,steps:['Snatch','Overhead hold','Windmill','Hand-to-hand swing switch'],note:'One rep of each, flowing into the next; switch hands on the swing and repeat with the other hand. Use a bell you can windmill with confidence, not your snatch bell.'},
+{name:'Beast & Crab Flow',eq:'bw',lvl:1,steps:['Static beast','Traveling beast','Underswitch','Static crab','Traveling crab','Underswitch'],note:'Hold beast for a breath, crawl four steps forward and back, underswitch into crab, hold, crab walk two steps each way, underswitch back to beast. Slow and quiet.'},
+{name:'Foundations Ladder',eq:'bw',lvl:1,steps:['Push-up','Squat','Reverse lunge','Plank'],note:'One push-up, one squat, one reverse lunge each leg and a three-breath plank, then two of each, then three, climbing as long as form stays clean.'},
+{name:'Pull & Press Flow',eq:'bw',lvl:2,steps:['Pull-up','Dip','Hanging knee raise'],note:'One pull-up, one dip and two hanging knee raises, flowing from one station to the next. Rest when a rep slows down.'},
+{name:'Floor Press Flow',eq:'bw',lvl:2,steps:['Push-up','Squat','Lying straight-leg raise'],note:'Three push-ups, five squats and three slow straight-leg raises, straight into the next round.'},
 {name:'Clean & Press Windmill Chain',eq:'kb',lvl:2,steps:['Clean & press','Overhead hold','Windmill','Hand-to-hand swing switch'],note:'The easier way into the windmill chain: clean and press the bell overhead instead of snatching it. Press it back down to the rack before the switch.'}
 ];
 
@@ -1224,7 +1341,8 @@ const WARM={
   gen:['Neck and shoulder circles','Cat–cow','Hip circles','World\'s greatest stretch'],
   kb:['Two-hand deadlift practice','Light halos','Goblet hold squat pry'],
   mace:['Pendulum swings (choked up)','Slow 10-to-2 practice'],
-  club:['Inside and outside circles, light','Two-hand side swings']
+  club:['Inside and outside circles, light','Two-hand side swings'],
+  bw:['Wrist circles and rocks','Traveling beast, easy','Bodyweight squat pry']
 };
 const WDOSE={'Two-hand deadlift practice':'10 slow reps'};   // warm-up items that aren't timed by seconds
 const COOL=['Child\'s pose with side reach','Thread the needle','Hip flexor stretch','Thoracic open book','Forearm and wrist stretch','Slow nasal breathing'];
@@ -1235,7 +1353,7 @@ const DAYNAMES={2:['Mon','Thu'],3:['Mon','Wed','Fri'],4:['Mon','Tue','Thu','Fri'
 const WEEK=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const DAYTYPES={flow:['flow','strength','flow','conditioning','flow','mixed'],conditioning:['conditioning','strength','conditioning','flow','conditioning','mixed'],strength:['strength','flow','strength','conditioning','strength','mixed'],mixed:['strength','flow','conditioning','mixed','flow','strength']};
 
-const DEFAULT={eq:{kb:{on:true,w:[16],pair:false,unit:'kg'},mace:{on:true,w:[10,15],pair:false,unit:'lb'},club:{on:true,w:[10,15],pair:false,unit:'lb'}},level:1,goal:'mixed',minutes:30,mode:'single',planWeeks:4,
+const DEFAULT={eq:{kb:{on:true,w:[16],pair:false,unit:'kg'},mace:{on:true,w:[10,15],pair:false,unit:'lb'},club:{on:true,w:[10,15],pair:false,unit:'lb'},bw:{on:false,w:[],pair:false,unit:'lb',ext:['home']}},level:1,goal:'mixed',minutes:30,mode:'single',planWeeks:4,
   week:{Mon:30,Tue:0,Wed:30,Thu:0,Fri:45,Sat:0,Sun:0}};
 let S=JSON.parse(JSON.stringify(DEFAULT)), fromStore=false;
 try{const raw=localStorage.getItem('ironflow');if(raw){const p=JSON.parse(raw);delete p.days;S=Object.assign(S,p);if(!S.week)S.week=JSON.parse(JSON.stringify(DEFAULT.week));fromStore=true}}catch(e){}
@@ -1329,7 +1447,7 @@ function plStepsHTML(list){return `<div class="plsteps">${list.map(p=>`<div clas
 function linkSetups(){
   if(!Array.isArray(S.setups)||!S.setups.length)S.setups=[{id:'s1',name:'Home',eq:S.eq}];
   S.setups.forEach(st=>{for(const k in DEFAULT.eq)if(!st.eq[k])st.eq[k]=JSON.parse(JSON.stringify(Object.assign({},DEFAULT.eq[k],{on:false,w:[]})))});
-  S.setups.forEach(st=>{for(const k in st.eq){const e=st.eq[k];if(!e.unit)e.unit=(EQ[k]||{}).unit||'kg';if(!Array.isArray(e.w))e.w=[];sortRack(e)}});
+  S.setups.forEach(st=>{for(const k in st.eq){const e=st.eq[k];if(!e.unit)e.unit=(EQ[k]||{}).unit||'kg';if(!Array.isArray(e.w))e.w=[];sortRack(e);if(EQ[k]&&EQ[k].bw&&!Array.isArray(e.ext))e.ext=['home']}});
   S.setups.forEach(plateSyncAll);
   let a=S.setups.find(x=>x.id===S.active);if(!a){a=S.setups[0];S.active=a.id}
   S.eq=a.eq;
@@ -1353,7 +1471,7 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ---------- UI: gear ---------- */
-const ADJ_PH={kb:'Blue bell',mace:'Loadable mace',club:'Loadable club'};
+const ADJ_PH={kb:'Blue bell',mace:'Loadable mace',club:'Loadable club',bw:''};
 // plate rows (size, how many, total) for a piece's own plates ('o'+index) or a shared set ('s'+index)
 function plRowsHTML(id,src){const u=src.u;return `<div class="pl-rows"><div class="pl-row pl-hd"><span>Plate weight (${u})</span><span>How many</span><span></span><span></span></div>${(src.p||[]).map((x,i)=>`<div class="pl-row"><input type="number" min="0" max="100" step="0.25" inputmode="decimal" data-plw="${id}:${i}" value="${x.w||''}" aria-label="Plate weight in ${u}"><input type="number" min="0" max="20" step="1" inputmode="numeric" data-pln="${id}:${i}" value="${x.n||''}" aria-label="How many"><span class="hint">${r2((+x.w||0)*(+x.n||0))} ${u}</span><button type="button" class="link" data-plx="${id}:${i}" aria-label="Remove this plate size">✕</button></div>`).join('')}
   <button type="button" class="btn ghost small" data-pla="${id}">+ Add a plate size</button></div>`}
@@ -1386,7 +1504,7 @@ const rackBrowse={};
 function renderRack(){
   const r=$('rack');r.innerHTML='';
   for(const k in EQ){
-    const e=EQ[k],st=S.eq[k];st.adj=st.adj||[];st.both=st.both||[];
+    const e=EQ[k],st=S.eq[k];if(e.bw){r.appendChild(bwRackCard(k,st));continue}st.adj=st.adj||[];st.both=st.both||[];
     const div=document.createElement('div');div.className='implement'+(st.on?'':' off');
     const u=unitOf(k),conv=p=>p.u!==u?`<small>${wConv(p,u)} ${u}</small>`:'';
     const inAdj=key=>st.adj.some(a=>(a.w||[]).includes(key)),isFixed=key=>st.w.includes(key)&&(!inAdj(key)||st.both.includes(key));
@@ -1475,13 +1593,22 @@ function renderRack(){
   $('suDel').hidden=S.setups.length<2;
   renderSetupBar();
 }
+// Bodyweight in the rack: on/off and the extras you have (no weights)
+function bwRackCard(k,st){if(!Array.isArray(st.ext))st.ext=['home'];const div=document.createElement('div');div.className='implement bwcard'+(st.on?'':' off');
+  div.innerHTML=`<div class="imp-head"><label><input type="checkbox" id="on-${k}" ${st.on?'checked':''}> Bodyweight</label></div>
+    <p class="hint">Push-ups, squats, pulls, core and ground flows with your own body. Tick the extras you have; moves that need something you don't have are swapped for a stand-in or left out.</p>
+    ${st.on?`<div class="unit">Extras</div><div class="bwext">${BW_EXTRAS.map(([x,l,d])=>`<label class="pairrow check"><input type="checkbox" data-bx="${x}" ${st.ext.includes(x)?'checked':''}> <span><b>${esc(l)}</b><small>${esc(d)}</small></span></label>`).join('')}</div>
+    <p class="hint">Safety: anchor straps and bars only to something built to hold your weight, check straps for wear, and use chairs that can't tip or slide.</p>`:''}`;
+  div.querySelector(`#on-${k}`).onchange=ev=>{st.on=ev.target.checked;save();renderRack();try{render()}catch(e){}};
+  div.querySelectorAll('[data-bx]').forEach(c=>c.onchange=()=>{const x=c.dataset.bx;st.ext=st.ext.filter(y=>y!==x);if(c.checked)st.ext.push(x);save();try{render();renderPrograms()}catch(e){}});
+  return div}
 // a setup's gear for one implement: the fixed pieces, then each adjustable piece with the weights it sets to and its speed
 function gearGroups(k,eq){const st=(eq||S.eq)[k],adj=(st.adj||[]).filter(a=>(a.w||[]).some(x=>st.w.includes(x))),both=st.both||[],word=EQWORD[k];
   const fixed=st.w.filter(x=>!adj.some(a=>a.w.includes(x))||both.includes(x)),out=[];
   if(fixed.length)out.push({label:`Fixed ${word}${fixed.length>1?'s':''} (${fixed.length})`,w:fixed});
   adj.forEach((a,i)=>{const nm=(a.name||'').trim();out.push({label:nm||`Adjustable ${word}${adj.length>1?' '+(i+1):''}`,named:!!nm,plate:a.type==='plate',speed:a.speed==='quick'?'quick':'slow',w:st.w.filter(x=>a.w.includes(x))})});
   return out}
-function setupSummary(st){const p=Object.keys(EQ).filter(k=>st.eq[k].on&&st.eq[k].w.length).map(k=>`${EQ[k].name}: `+gearGroups(k,st.eq).map(g=>`${g.named?g.label:g.label.replace(/ \(\d+\)$/,'').toLowerCase()}${g.speed?' ('+g.speed+' change)':''} ${g.w.map(x=>{const q=wP(x,st.eq[k].unit);return q?wLab(q):x}).join(', ')}`).join('; '));return p.length?p.join(' · '):'No equipment yet'}
+function setupSummary(st){const p=Object.keys(EQ).filter(k=>eqUsable(st.eq,k)).map(k=>EQ[k].bw?`Bodyweight${(st.eq[k].ext||[]).filter(x=>x!=='home').length?': '+(st.eq[k].ext||[]).filter(x=>x!=='home').map(x=>(BW_EXTRAS.find(e=>e[0]===x)||[0,x])[1].toLowerCase()).join(', '):''}`:`${EQ[k].name}: `+gearGroups(k,st.eq).map(g=>`${g.named?g.label:g.label.replace(/ \(\d+\)$/,'').toLowerCase()}${g.speed?' ('+g.speed+' change)':''} ${g.w.map(x=>{const q=wP(x,st.eq[k].unit);return q?wLab(q):x}).join(', ')}`).join('; '));return p.length?p.join(' · '):'No equipment yet'}
 function renderSetupBar(){
   const sg=$('setupSeg');sg.innerHTML='';
   S.setups.forEach(st=>{const b=document.createElement('button');b.type='button';b.textContent=st.name;b.setAttribute('aria-pressed',String(st.id===S.active));
@@ -1489,7 +1616,7 @@ function renderSetupBar(){
   const nb=document.createElement('button');nb.type='button';nb.className='su-new';nb.textContent='+ New';nb.onclick=newSetup;sg.appendChild(nb);
   // today chips
   const t=todayTweak()||{off:[],offW:{}};const box=$('todayGear');
-  const ks=Object.keys(EQ).filter(k=>S.eq[k].on&&S.eq[k].w.length);
+  const ks=Object.keys(EQ).filter(k=>eqUsable(S.eq,k));
   if(!ks.length){box.innerHTML='<p class="empty">This setup has no equipment yet. Tap Edit setup to add what you have.</p>'}
   else box.innerHTML=ks.map(k=>{const st=S.eq[k],off=(t.off||[]).includes(k),ow=(t.offW||{})[k]||[];
     return `<div class="tg-row${off?' tg-off':''}"><button type="button" class="tg-imp" data-ti="${k}" aria-pressed="${!off}"><span class="tg-box">${off?'':'✓'}</span>${EQ[k].name}</button>
@@ -1502,7 +1629,7 @@ function renderSetupBar(){
   box.querySelectorAll('[data-tw]').forEach(b=>b.onclick=()=>{const tw=editTweak(),[k,w]=b.dataset.tw.split(':');const a=tw.offW[k]=tw.offW[k]||[];const i=a.indexOf(w);
     if(i<0){if(S.eq[k].w.filter(x=>!a.includes(x)).length<=1){tw.off.push(k)}else a.push(w)}else a.splice(i,1);commitTweak()});
 }
-function renderPick(){const box=$('pickEq');if(!box)return;const t=todayTweak()||{off:[]},ks=Object.keys(EQ).filter(k=>S.eq[k].on&&S.eq[k].w.length);
+function renderPick(){const box=$('pickEq');if(!box)return;const t=todayTweak()||{off:[]},ks=Object.keys(EQ).filter(k=>eqUsable(S.eq,k));
   if(!ks.length){box.innerHTML='<span class="hint">Add equipment to your setup first.</span>';return}
   box.innerHTML=ks.map(k=>{const on=!(t.off||[]).includes(k);return `<button type="button" class="pkchip" data-pk="${k}" aria-pressed="${on}">${EQ_ICON[k]}<span>${EQ[k].name}</span></button>`}).join('');
   box.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{const k=b.dataset.pk,tw=editTweak(),i=tw.off.indexOf(k);
@@ -1550,7 +1677,7 @@ function renderSettings(){
 }
 
 /* ---------- generator ---------- */
-function activeEq(){return Object.keys(EQ).filter(k=>{const e=effEq(k);return e.on&&e.w.length})}
+function activeEq(){return Object.keys(EQ).filter(k=>{const e=effEq(k);return e.on&&(e.w.length||EQ[k].bw)})}
 /* ---------- coach: automatic progression ----------
    On by default (S.prog). When a workout is built, each move starts from the weight you last logged for it.
    Two good sessions in a row at that weight (rated Easy or Right, or overall effort 7 or less when unrated) step it up
@@ -1716,6 +1843,7 @@ function progPick(name,eq,dbl){
   return{wt:base,from,dir:'hold'};
 }
 function wtInfo(ex){
+  if(EQ[ex.eq]&&EQ[ex.eq].bw)return{val:''};
   const w=rackList(ex.eq),n=w.length;let i=ex.load==='light'?0:ex.load==='heavy'?n-1:Math.floor((n-1)/2);
   if(S.level===1&&ex.load==='heavy'&&n>2)i=n-2;
   if(ex.u&&ex.eq==='mace'&&ex.load!=='heavy'&&n>1&&S.level===1)i=0;
@@ -1799,9 +1927,9 @@ function undoProg(w){
 
 let BUILD_CTX=null;
 function pool(eqs,maxLvl,noGate){
-  const base=x=>eqs.includes(x.eq)&&(x.lvl<=maxLvl||masteredMove(x.name,x.eq))&&(!x.d||hasPair(x.eq));
+  const base=x=>eqs.includes(x.eq)&&(x.lvl<=maxLvl||masteredMove(x.name,x.eq))&&(!x.d||hasPair(x.eq))&&xOk(x);
   let p;
-  if(!noGate&&followPaths()){const ok=x=>eqs.includes(x.eq)&&(!x.d||hasPair(x.eq))&&!limitedX(x);
+  if(!noGate&&followPaths()){const ok=x=>eqs.includes(x.eq)&&(!x.d||hasPair(x.eq))&&xOk(x)&&!limitedX(x);
     // mastered moves plus the next few you are learning; open a few more steps if that is too few to build from
     for(const n of [PATH_WIN,6,10,16]){p=X.filter(x=>ok(x)&&!skillLocked(x,n));if(p.length>=3)break}}
   if(!p||p.length<3)p=X.filter(x=>base(x)&&!limitedX(x));
@@ -1823,9 +1951,10 @@ function pickBalanced(p,n,order){
   }
   return out;
 }
-function mv(ex,dose){const wi=wtInfo(ex),o={name:ex.name,dose,wt:wi.val,cue:ex.cue,eq:ex.eq,pat:ex.pat,u:ex.u};if(ex.alt)o.alt=true;if(wi.up)o.up=wi.up;if(wi.need)o.need=wi.need;return o}
+const holdDose=d=>{if(/\bs\b|s hold$|min/.test(d))return d;const m=String(d).match(/^(\d+)×/);return d==='card = reps'?'card × 3 s hold':(m?m[1]+'×':'')+'20–30 s hold'+(/\/side/.test(d)?' per side':'')};
+function mv(ex,dose){if(ex.hold)dose=holdDose(dose);const wi=wtInfo(ex),o={name:ex.name,dose,wt:wi.val,cue:ex.cue,eq:ex.eq,pat:ex.pat,u:ex.u};if(ex.alt)o.alt=true;if(wi.up)o.up=wi.up;if(wi.need)o.need=wi.need;return o}
 
-const EQWORD={kb:'kettlebell',mace:'steel mace',club:'steel club'};
+const EQWORD={kb:'kettlebell',mace:'steel mace',club:'steel club',bw:'bodyweight'};
 function demoUrl(name,eq){
   let n=String(name).replace(/\s*[×x]\s*\d.*$/,'').replace(/\(.*?\)/g,'').replace(/,.*$/,'')
     .replace(/\b(left|right|mirror(ed)?|to the (left|right)|over the (left|right) shoulder|each way)\b/gi,'').replace(/\s+/g,' ').trim();
@@ -1870,9 +1999,9 @@ function warmBlock(eqs,min){
 function coolBlock(min){return{kind:'Cool-down',title:'Cool-down',min,fmt:'Hold each stretch, breathing slowly through the nose.',moves:shuffle(COOL).slice(0,Math.max(3,Math.min(5,Math.round(min/1.2)))).map(n=>({name:n,dose:'45–60 s'}))}}
 
 function flowBlock(eqs,min,used,pref){
-  let f=pref?FLOWS.find(x=>x.name===pref&&eqs.includes(x.eq)&&!limitedFlow(x)):null;
+  let f=pref?FLOWS.find(x=>x.name===pref&&eqs.includes(x.eq)&&!limitedFlow(x)&&flowOk(x)):null;
   if(!f){
-    let fe=eqs;const ctx=BUILD_CTX,FL=FLOWS.filter(x=>!limitedFlow(x));
+    let fe=eqs;const ctx=BUILD_CTX,FL=FLOWS.filter(x=>!limitedFlow(x)&&flowOk(x));
     if(ctx&&ctx.rest.length){const safe=eqs.filter(k=>!ctx.rest.some(g=>(FLOW_MUSCLES[k]||{})[g]===2));if(safe.length){if(safe.length<eqs.length)ctx.avoided=true;fe=safe}}
     let opts=[];
     if(followPaths()){for(const n of [PATH_WIN,6,10,40]){opts=FL.filter(x=>fe.includes(x.eq)&&!skillLocked(x,n)&&!used.has(x.name));if(opts.length)break}
@@ -1886,11 +2015,11 @@ function flowBlock(eqs,min,used,pref){
   const rl=rackList(f.eq);let wt=rl.length?wLab(midItem(rl)):'',up;
   const pp=progPick(f.name,f.eq,false);let need;if(pp){wt=wLab(pp.wt);if(pp.dir!=='hold')up={from:pp.from,dir:pp.dir};need=pp.need}
   const work=S.level===1?45:60,rest=30;const rounds=Math.max(2,Math.floor((min*60-120)/(work+rest)));
-  return{kind:'Flow',title:f.name,min,flow:f,wt,up,need,fmt:`Learn it first: 2 minutes of slow cycles, pausing at each position. Then flow ${work} s on, ${rest} s off for ${rounds} rounds. ${f.sw==='mid'?'Each cycle covers both lead sides: the hand switch in the middle changes your lead.':f.sw==='end'?'The hand switch at the end of each cycle changes your lead side, so cycles alternate sides.':'Switch your lead side every cycle.'}`,note:f.note,timer:{work,rest,rounds,lead:120}};
+  return{kind:'Flow',title:f.name,min,flow:f,wt,up,need,fmt:`Learn it first: 2 minutes of slow cycles, pausing at each position. Then flow ${work} s on, ${rest} s off for ${rounds} rounds. ${f.eq==='bw'?'Keep each cycle smooth and controlled; rest when form slips.':f.sw==='mid'?'Each cycle covers both lead sides: the hand switch in the middle changes your lead.':f.sw==='end'?'The hand switch at the end of each cycle changes your lead side, so cycles alternate sides.':'Switch your lead side every cycle.'}`,note:f.note,timer:{work,rest,rounds,lead:120}};
 }
 function forced(p,names){
   if(!names)return null;
-  const out=names.map(n=>X.find(x=>x.name===n)).filter(x=>x&&effEq(x.eq).on&&effEq(x.eq).w.length&&!limitedX(x));
+  const out=names.map(n=>X.find(x=>x.name===n)).filter(x=>x&&activeEq().includes(x.eq)&&xOk(x)&&!limitedX(x));
   return out.length?out:null;
 }
 const repBase=()=>S.level===1?6:S.level===2?8:10;
@@ -2035,7 +2164,8 @@ function generate(jump){
 const EQ_ICON={
   kb:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.2 6.6V5.4a2.8 2.8 0 0 1 5.6 0v1.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M3.2 10.4a4.8 4.8 0 1 1 9.6 0c0 1.7-.8 2.9-1.6 3.6H4.8c-.8-.7-1.6-1.9-1.6-3.6z" fill="currentColor"/></svg>',
   mace:'<svg viewBox="0 0 16 16" aria-hidden="true"><line x1="2.6" y1="13.4" x2="10.2" y2="5.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="11.6" cy="4.4" r="3" fill="currentColor"/></svg>',
-  club:'<svg viewBox="0 0 16 16" aria-hidden="true"><path transform="rotate(-42 8 8)" d="M7.3 15.2 7.1 9.6C6.9 6.9 5.4 4.8 5.4 3.1a2.6 2.6 0 0 1 5.2 0c0 1.7-1.5 3.8-1.7 6.5l-.2 5.6z" fill="currentColor"/></svg>'
+  club:'<svg viewBox="0 0 16 16" aria-hidden="true"><path transform="rotate(-42 8 8)" d="M7.3 15.2 7.1 9.6C6.9 6.9 5.4 4.8 5.4 3.1a2.6 2.6 0 0 1 5.2 0c0 1.7-1.5 3.8-1.7 6.5l-.2 5.6z" fill="currentColor"/></svg>',
+  bw:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="2.9" r="1.9" fill="currentColor"/><path d="M8 5.6v5M3.6 6.6l4.4 1.2 4.4-1.2M8 10.6l-2.6 4M8 10.6l2.6 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
 // one banner per movement: which tool, and the weight to grab
 function eqBanner(eq,wt,opts={}){
@@ -2132,11 +2262,18 @@ function wKind(w){if(!w)return null;
     return{k:'plan',t:'Weekly plan',name:p?(many?p.plan.length+'-week plan':'One-week plan'):'Weekly plan',when:`${WEEKFULL[w.weekRef.day]||w.weekRef.day}${soon('plan',x=>x.k===wk-1&&x.i===i)}, ${many?'week '+wk+' ':''}day ${i+1}`}}
   return{k:'single',t:'Single workout',name:'Built '+ago(w.built||Date.now()),when:''}}
 // the gear a workout needs: per implement, fixed weights (2 × when a pair is used) and each adjustable piece with its settings in order of use
+// the Bodyweight extras a workout uses (the first one you own for each move that needs one)
+function bwNeedTxt(w){const have=bwExt(),got=new Set();
+  (w.blocks||[]).forEach(b=>{const ns=b.flow&&b.flow.eq==='bw'?[b.flow.name,...b.flow.steps]:(b.moves||[]).filter(m=>m.eq==='bw').map(m=>m.name);
+    ns.forEach(n=>{const need=BW_NEED[n];if(!need||!need.length)return;const k=need.find(x=>have.includes(x));if(k)got.add(k)})});
+  const nm={home:'a sturdy door, chair or towel',bar:'pull-up bar',dip:'dip station',rings:'rings',straps:'suspension trainer',bench:'bench or box',band:'resistance band'};
+  return got.size?'Your body, plus '+listJoin([...got].map(k=>nm[k])):'Just your body and some floor space'}
 function needList(w){const by={};
   const add=(eq,wt,pid)=>{if(!eq)return;const e=by[eq]=by[eq]||{keys:[],pair:{},light:false};if(!wt){e.light=true;return}
     const p=wP(wt,unitOf(eq));if(!p)return;const a=adjFor(eq,p.key,pid),kk=(a?a.id:'')+'@'+p.key;if(!e.keys.includes(kk))e.keys.push(kk);if(/^2 ×/.test(String(wt)))e.pair[p.key]=1};
   (w.blocks||[]).forEach(b=>{if(b.flow)add(b.flow.eq,b.wt);(b.moves||[]).forEach(m=>{if(isPairWt(m)&&m.piece2&&adjOf(m)){const k=wP(m.wt,unitOf(m.eq)).key;add(m.eq,k,m.piece);add(m.eq,k,m.piece2)}else add(m.eq,m.wt,m.piece)})});
   return Object.keys(EQ).filter(k=>by[k]).map(k=>{const e=by[k],rows=[],fx=[],items={};
+    if(EQ[k].bw)return {eq:k,rows:[{label:'',txt:bwNeedTxt(w)}]};
     e.keys.forEach(kk=>{const i=kk.indexOf('@'),id=kk.slice(0,i),key=kk.slice(i+1),a=id?adjFor(k,key,id):null;if(a){const g=items[a.id]=items[a.id]||{a,keys:[]};if(!g.keys.includes(key))g.keys.push(key)}else if(!fx.includes(key))fx.push(key)});
     const t=key=>(e.pair[key]?'2 × ':'')+wTxt(key,k);
     if(fx.length)rows.push({label:'Fixed',txt:fx.slice().sort((x,y)=>wP(x).kg-wP(y).kg).map(t).join(', ')});
@@ -2182,7 +2319,7 @@ function adjustHTML(w,wi){if(!sesKey(w)||w.practice)return'';const A=adjInit(w),
   return `<details class="adjbox"${A.open?' open':''} data-adjbox="${wi}"><summary><b>Adjust this session</b><span class="hint">${esc(lab)}</span></summary><div class="adjbody">
     <div class="field"><span>Time</span><div class="adjrow"><div class="stepper"><button type="button" data-adj="min:-5" aria-label="5 minutes less">−</button><output>${A.min} min</output><button type="button" data-adj="min:5" aria-label="5 minutes more">+</button></div>${A.min!==w.minutes?`<span class="hint">now ${w.minutes} min</span>`:''}</div></div>
     ${S.setups.length>1?`<div class="field"><span>Where you're training</span>${seg('setup',S.setups.map(s=>[s.id,esc(s.name)]),A.setup)}<span class="hint">Switches your active setup too, so weights come from that rack.</span></div>`:''}
-    <div class="field"><span>Equipment for this session</span><div class="pickeq">${(A.setup===S.active?eqs:Object.keys(EQ).filter(k=>{const st=(S.setups.find(s=>s.id===A.setup)||{}).eq;return st&&st[k]&&st[k].on&&st[k].w.length})).map(k=>`<button type="button" class="tag tag-eq eq-${k}" data-adj="eq:${k}" aria-pressed="${A.eqs.includes(k)}">${EQ_ICON[k]}${EQ[k].name}</button>`).join('')}</div></div>
+    <div class="field"><span>Equipment for this session</span><div class="pickeq">${(A.setup===S.active?eqs:Object.keys(EQ).filter(k=>{const st=(S.setups.find(s=>s.id===A.setup)||{}).eq;return eqUsable(st,k)})).map(k=>`<button type="button" class="tag tag-eq eq-${k}" data-adj="eq:${k}" aria-pressed="${A.eqs.includes(k)}">${EQ_ICON[k]}${EQ[k].name}</button>`).join('')}</div></div>
     ${plan?`<div class="field"><span>Focus</span>${seg('type',Object.entries(GOALS),A.type)}</div>`:''}
     <p class="msg" data-adjmsg hidden></p>
     <div class="go"><button class="btn small" type="button" data-adj="apply:${wi}">Update this session</button>${T?`<button class="link" type="button" data-adj="reset:${wi}">Back to the ${src}'s version</button>`:''}</div>
@@ -2195,7 +2332,7 @@ function adjWire(out){
   out.querySelectorAll('[data-adj]').forEach(b=>b.onclick=()=>{const[k,v]=b.dataset.adj.split(':'),box=b.closest('.adjbox'),wi=+box.dataset.adjbox,w=wkAt(wi),A=adjInit(w);A.open=true;
     const msg=box.querySelector('[data-adjmsg]');
     if(k==='min'){A.min=Math.max(10,Math.min(90,A.min+(+v)));render();return}
-    if(k==='setup'){A.setup=v;const st=(S.setups.find(s=>s.id===v)||{}).eq||{};A.eqs=A.eqs.filter(e=>st[e]&&st[e].on&&st[e].w.length);if(!A.eqs.length)A.eqs=Object.keys(EQ).filter(e=>st[e]&&st[e].on&&st[e].w.length);render();return}
+    if(k==='setup'){A.setup=v;const st=(S.setups.find(s=>s.id===v)||{}).eq||{};A.eqs=A.eqs.filter(e=>eqUsable(st,e));if(!A.eqs.length)A.eqs=Object.keys(EQ).filter(e=>eqUsable(st,e));render();return}
     if(k==='eq'){A.eqs=A.eqs.includes(v)?A.eqs.filter(x=>x!==v):A.eqs.concat(v);render();return}
     if(k==='type'){A.type=v;render();return}
     if(k==='reset'){const T=w.tweak;if(!T)return;const nw=adjCarry(JSON.parse(JSON.stringify(T.base)),w);delete nw.tweak;adjStore(nw,wi);return}
@@ -2421,7 +2558,7 @@ function guidedSteps(w){
       steps.push(Object.assign({},base,{name:ph.name,detail:`${ph.label}${m.dose&&!/ s$/.test(m.dose)?' · '+m.dose:''}${half?' · switch lead side halfway':emom?' · switch lead side halfway through the reps':''}`,wt:m.wt,eq:m.eq,cue:m.cue,secs:ph.secs,half,one,lastKey:m.eq?[m.name,m.eq]:null}));
     });
   });
-  const st2=adjSteps(steps,w);steps.length=0;steps.push(...st2);
+  const st2=adjSteps(steps,w).slice();steps.length=0;steps.push(...st2);   // adjSteps can return steps itself: copy before clearing
   // number the working sets of each section and of each move, for the "sets done / left" line in guided mode
   const work=x=>!x.rest&&!x.prep&&!x.nocount,sec={},mv={};
   steps.forEach(x=>{if(!work(x))return;sec[x.bi]=(sec[x.bi]||0)+1;x.secI=sec[x.bi];const k=x.bi+'|'+x.name;mv[k]=(mv[k]||0)+1;x.mvI=mv[k]});
@@ -2676,7 +2813,10 @@ const OH_MOVES=new Set(['kb:Overhead press','kb:Push press','kb:Crush press','kb
   'club:Two-hand arm cast','club:Arm cast','club:Two-hand shield cast','club:One-arm shield cast','club:Switch shield cast','club:Mill','club:Reverse mill','club:Switch reverse mill','club:Double mill',
   'club:Torch press','club:Two-hand torch press','club:Rotational torch press','club:Club barbarian squat','club:Gamma cast','club:Bullwhip','club:Clock squat','club:Two-hand clock squat',
   'club:Two-hand arm cast to flag press','club:Two-hand clean to torch press','club:Reverse lunge arm cast','club:Two-hand reverse lunge arm cast']);
-const FLOOR_MOVES=new Set(['kb:Turkish get-up','mace:Plank pull-through']);
+['Pike push-up','Elevated pike push-up','Wall handstand hold','Wall handstand push-up','Dead hang','Arch hang','Negative pull-up','Pull-up','Chin-up','Hanging knee raise','Hanging leg raise','L-sit pull-up','Archer pull-up','Muscle-up','Tuck front lever','Advanced tuck front lever','Strap fallout','Slider fallout','Strap Y-T-I raise','Prone Y-T-I raise'].forEach(n=>OH_MOVES.add('bw:'+n));
+const FLOOR_MOVES=new Set(['kb:Turkish get-up','mace:Plank pull-through',...['Plank','Hollow hold','Arch hold','Push-up','Close push-up','Archer push-up','Decline push-up','Pseudo-planche push-up','Glute bridge','Single-leg glute bridge','Dead bug','Side plank','Pike push-up','Elevated pike push-up',
+  'Foot-supported L-sit','Tuck L-sit','L-sit','Traveling beast','Traveling crab','Underswitch','Strap hamstring curl','Towel slider hamstring curl','Lying reverse crunch','Lying straight-leg raise','Prone Y-T-I raise','Strap atomic push-up','Strap body saw','Strap pike',
+  'Slider push-up to tuck','Slider body saw','Slider pike','Slider fallout','Nordic curl','Beginner shrimp squat'].map(n=>'bw:'+n)]);
 const NO_TWIST=new Set(['kb:Halo','kb:Alternating halo']);
 const tagMemo=new Map();
 function moveTags(x){const k=x.eq+':'+x.name;if(tagMemo.has(k))return tagMemo.get(k);const t=new Set();
@@ -2696,7 +2836,7 @@ const hitLimit=t=>myLimits().some(k=>t.has(k));
 const limitedX=x=>!!x&&myLimits().length>0&&hitLimit(moveTags(x));
 const limitedFlow=f=>!!f&&myLimits().length>0&&hitLimit(flowTags(f));
 const limitedName=(n,eq)=>{if(!myLimits().length||!eq)return false;const x=X.find(z=>z.name===n&&z.eq===eq);return x?limitedX(x):hitLimit(looseTags(n,eq))};
-const BASIC_TAGS={'kb:basic:overhead':'overhead'};
+const BASIC_TAGS={'kb:basic:overhead':'overhead','bw:basic:support':'floor','bw:basic:hollow':'floor','bw:basic:beast':'floor','bw:basic:crab':'floor','bw:basic:wrist':'floor','bw:basic:hang':'overhead','bw:basic:scap':'overhead','bw:basic:squat':'knee'};
 function limitedStep(s){if(!s||!myLimits().length)return false;if(s.kind==='basic')return myLimits().includes(BASIC_TAGS[s.id]);
   if(s.kind==='flow')return limitedFlow(s.flow);return limitedX(X.find(x=>x.name===s.m&&x.eq===s.id.split(':')[0]))}
 function limitsHTML(id){return `<div class="limits" id="${id}" role="group" aria-label="Movement limits">${LIMITS.map(([k,l,d])=>`<button type="button" class="limchip" data-lim="${k}" aria-pressed="${myLimits().includes(k)}"><b>${l}</b><small>${d}</small></button>`).join('')}</div>
@@ -2745,7 +2885,23 @@ const PATH_DEF={
    levels:[
     ['Two-hand side swing','Two-hand clean','Order-position squat','Two-hand arm cast','Club barbarian squat','Two-hand shield cast','Two-hand torch press','Two-hand clean to torch press','Two-hand flag press','Two-hand arm cast to flag press','Two-hand swing squat','H2H clean','Club Foundations','Two-hand reverse lunge arm cast','Two-hand forward lunge flag press','Two-Hand Lunge Cast & Flag','Lateral swing','Arm cast','Swipe','One-hand 180','Inside circle','Outside circle'],
     ['Single-arm side swing','Side swipe','One-arm shield cast','Switch shield cast','Torch press','Flag press','Front lever hold','Side lever hold','Rotational torch press','Mill','Reverse mill','Three-Club Mini Flow','Switch 180','Single-Arm Foundations','Rotational Torch Press to Half Reverse Mill','Reverse lunge arm cast','Forward lunge flag press','Lunge Cast & Flag','Gamma cast','Side clean','Two-hand clock squat','Double swipe'],
-    ['Switch reverse mill','Bullwhip','Clock squat','Double mill']]}
+    ['Switch reverse mill','Bullwhip','Clock squat','Double mill']]},
+  bw:{name:'Bodyweight',basics:[
+    {k:'wrist',t:'Wrist prep',goal:'On hands and knees, circle the wrists, rock gently forward and back over the hands, then turn the fingers back and rock again. 60 seconds, never into pain. Do this before every floor session.'},
+    {k:'support',t:'Front support',goal:'The top of a push-up: hands under the shoulders, arms locked, body in one line from head to heels, shoulders pushing the floor away. Hold 20 seconds.'},
+    {k:'hollow',t:'Hollow and arch positions',goal:'Hollow: on your back, low back pressed down, arms and legs reaching long and low. Arch: face down, chest, arms and legs lifted a little. Hold each 15 seconds.'},
+    {k:'squat',t:'Deep squat hold',goal:'Sit into the bottom of a squat with heels down and a long back; hold a door frame if you need to. Build to 30 seconds.'},
+    {k:'beast',t:'Static beast',demo:'Traveling beast',goal:'Hands under shoulders, knees under hips, then lift the knees an inch off the floor. Back flat, breathe. Hold 15–20 seconds.'},
+    {k:'crab',t:'Static crab',demo:'Traveling crab',goal:'Sit, hands behind you with the fingers turned out, feet flat, then lift the hips a few inches. Shoulders down, chest open. Hold 15–20 seconds.'},
+    {k:'hang',t:'Dead hang',need:['bar','rings'],goal:'Hang from a bar or rings with straight arms, feet off the floor or lightly touching. Build to 30 seconds. Let go any time.'},
+    {k:'scap',t:'Scapular pull',need:['bar','rings'],goal:'From a dead hang with straight arms, pull the shoulders down away from the ears so the body rises an inch, then relax. 2 sets of 5 slow reps.'},
+    {k:'dsup',t:'Support hold',need:['dip','rings','home'],goal:'On parallel bars, rings or two sturdy chairs that can\'t tip or slide: press up to locked arms, shoulders down, body tall. Build to 20 seconds.'},
+    {k:'strap',t:'Strap setup',need:['straps'],goal:'Anchor the straps on something that can hold your weight, check the anchor and straps for wear, and learn to lengthen, shorten and switch to single-handle mode. Do the check before every session.'},
+    {k:'lean',t:'Strap lean hold',need:['straps'],goal:'Hold the handles, walk the feet forward and lean back with straight arms and a straight body. Hold 20 seconds at an easy angle.'}],
+   levels:[
+    ['Incline push-up','Squat','Glute bridge','Plank','Inverted row','Reverse lunge','Hollow hold','Push-up','Dead bug','Split squat','Arch hold','Side plank','Single-leg glute bridge','Foundations Ladder','Pike push-up','Strap row','Strap chest press','Strap Y-T-I raise','Assisted squat','Strap hamstring curl','Arch hang','Negative pull-up','Bench dip','Negative dip','Hanging knee raise','Foot-supported L-sit','Traveling beast','Traveling crab','Traveling ape','Underswitch','Beast & Crab Flow'],
+    ['Pull-up','Chin-up','Dip','Close push-up','Decline push-up','Archer push-up','Elevated pike push-up','Bulgarian split squat','Assisted pistol','Beginner shrimp squat','Single-leg hip thrust','Hanging leg raise','Tuck L-sit','Tuck front lever','Wall handstand hold','Strap single-arm row','Strap atomic push-up','Strap body saw','Strap pike','Strap suspended lunge','Strap power pull','Pull & Press Flow'],
+    ['L-sit','L-sit pull-up','Archer pull-up','Muscle-up','Ring dip','Ring push-up','Wall handstand push-up','Pistol squat','Advanced tuck front lever','Nordic curl','Strap fallout','Strap pistol']]}
 };
 // goals for moves and flows; anything not listed gets a goal from how the move is done
 const PATH_GOALS={
@@ -2777,33 +2933,73 @@ const PATH_GOALS={
   'club:Outside circle':'10 per arm, light club, slow and smooth.',
   'club:Mill':'8 per side, the elbow tracing a clean circle.',
   'club:Reverse mill':'8 per side, the elbow tracing a clean circle.',
-  'club:Gamma cast':'10 alternating gamma casts with no pause.'
+  'club:Gamma cast':'10 alternating gamma casts with no pause.',
+  'kb:One-arm swing ladder':'4 ladders of 20 swings (5 per hand, twice round) with crisp hand-to-hand switches at the top.',
+  'kb:Offset rack front squat':'3 sets of 5 per side from a clean rack, no leaning toward the bell.',
+  'club:Switch swipe':'10 swipes alternating sides through the switch 180, no pause.',
+  'club:Switch mill':'8 mills alternating hands, every circle clean.',
+  'bw:Push-up':'3 sets of 8–10 with the body in one line and the chest nearly touching.',
+  'bw:Incline push-up':'3 sets of 10 at a height where the last rep is still clean; lower the height as it gets easy.',
+  'bw:Squat':'3 sets of 15 deep squats, heels down.',
+  'bw:Pull-up':'3 sets of 5 strict pull-ups from a dead hang.',
+  'bw:Chin-up':'3 sets of 5 strict chin-ups from a dead hang.',
+  'bw:Negative pull-up':'3 sets of 3 lowering for 5 seconds each.',
+  'bw:Dip':'3 sets of 6 full dips with the shoulders down.',
+  'bw:Pistol squat':'3 sets of 3 per leg to full depth, no support.',
+  'bw:L-sit':'3 holds of 10 seconds with straight legs.',
+  'bw:Tuck L-sit':'3 holds of 15 seconds.',
+  'bw:Muscle-up':'3 clean muscle-ups with no kip.',
+  'bw:Inverted row':'3 sets of 8 with the body straight and the chest touching.',
+  'bw:Door towel row':'3 sets of 10, leaning back far enough that the last reps are hard.',
+  'bw:Traveling beast':'Crawl 10 steps forward and 10 back with the knees an inch off the floor and the back flat.',
+  'bw:Traveling crab':'Walk 10 steps forward and 10 back with the hips up.',
+  'bw:Traveling ape':'4 hops each way, landing softly and staying low.',
+  'bw:Underswitch':'5 underswitches each way, smooth and quiet.'
 };
 const slugP=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 function stepGoal(eq,x,f){
   if(PATH_GOALS[eq+':'+(x||f).name])return PATH_GOALS[eq+':'+(x||f).name];
-  if(f)return `Learn it slowly, pausing at each position. Then 2 minutes of the flow without stopping, ${eq==='kb'&&f.name!=='Halo Flow'?'both hands':'both lead sides'}, every transition smooth.`;
+  if(f)return `Learn it slowly, pausing at each position. Then 2 minutes of the flow without stopping, ${eq==='bw'?'every rep clean':eq==='kb'&&f.name!=='Halo Flow'?'both hands':'both lead sides'}, every transition smooth.`;
   const side=x.alt?' (alternating hands)':sided(x)?' per side':'';
-  if(/hold$/i.test(x.name))return `3 holds of 20–30 seconds${side}, ribs down and steady.`;
+  if(/hold$/i.test(x.name)||x.hold)return `3 holds of 20–30 seconds${side}, ribs down and steady.`;
+  if(eq==='bw')return `3 sets of 6–10 controlled reps${side} with form you'd be happy to film.`;
   if(x.b)return `3 sets of 8–10 smooth reps${side} with a light ${EQWORD[eq]}: the power comes from the hips, and you're in control at every point.`;
   if(x.load==='heavy')return `3 sets of 6–8 strong reps${side} with a flat back and no rushing.`;
   return `3 sets of 6–8 slow, controlled reps${side} with form you'd be happy to film.`;
 }
+/* Steps that need gear beyond the implement (a matching pair, a pull-up bar ...) carry need (any one of the keys) and,
+   when one exists, alt: a stand-in step of similar skill built from what you do have (STAND_INS). PATHS[eq].steps is the
+   path as written; pSteps(eq) is the path for your setup (effStep), which level completion, the open window, workouts and
+   badges read. A step your setup can't do and that has no stand-in is a bonus step: listed, never required. */
 const PATHS={};
-for(const eq in PATH_DEF){const D=PATH_DEF[eq],steps=D.basics.map(b=>({id:eq+':basic:'+b.k,lvl:0,kind:'basic',t:b.t,demo:b.demo||null,goal:b.goal}));
-  D.levels.forEach((names,li)=>names.forEach(n=>{const f=FLOWS.find(z=>z.name===n&&z.eq===eq),x=f?null:X.find(z=>z.name===n&&z.eq===eq);if(!f&&!x)return;
-    steps.push({id:eq+':'+slugP(n),lvl:li+1,kind:f?'flow':'move',t:n,m:n,flow:f||null,goal:stepGoal(eq,x,f)})}));
-  PATHS[eq]={name:D.name,steps}}
+const mkStep=(eq,n,li)=>{const f=FLOWS.find(z=>z.name===n&&z.eq===eq),x=f?null:X.find(z=>z.name===n&&z.eq===eq);if(!f&&!x)return null;
+  return {id:eq+':'+slugP(n),lvl:li,kind:f?'flow':'move',t:n,m:n,flow:f||null,goal:stepGoal(eq,x,f),need:(f?BW_NEED[n]:moveNeed(x))||null}};
+for(const eq in PATH_DEF){const D=PATH_DEF[eq],steps=D.basics.map(b=>({id:eq+':basic:'+b.k,lvl:0,kind:'basic',t:b.t,demo:b.demo||null,goal:b.goal,need:b.need||null})),alts=[];
+  D.levels.forEach((names,li)=>names.forEach(n=>{const st=mkStep(eq,n,li+1);if(!st)return;if(st.need&&!st.need.length)st.need=null;
+    const an=st.need&&STAND_INS[eq+':'+n],alt=an&&mkStep(eq,an,li+1);if(alt){if(alt.need&&!alt.need.length)alt.need=null;alt.standFor=st;st.alt=alt;alts.push(alt)}
+    steps.push(st)}));
+  PATHS[eq]={name:D.name,steps,alts}}
 const PS=()=>Store.state.path||(Store.state.path={});
 const pDone=id=>!!PS()[id];
-const pSteps=eq=>PATHS[eq]?PATHS[eq].steps:[];
+// the step that counts for your setup: the step itself, its stand-in, or null for a bonus step you can't do yet
+function effStep(eq,s){if(!s.need||pDone(s.id))return s;const av=gearOk(eq,s.need);
+  if(s.alt){if(pDone(s.alt.id))return s.alt;if(av)return s;return gearOk(eq,s.alt.need)?s.alt:null}
+  return av?s:null}
+const pStepsAll=eq=>PATHS[eq]?PATHS[eq].steps.concat(PATHS[eq].alts):[];
+const pSteps=eq=>PATHS[eq]?PATHS[eq].steps.map(s=>effStep(eq,s)).filter(Boolean):[];
+// the gear step itself, now that you have the gear, after you mastered its stand-in (optional)
+const newForSetup=(eq,s)=>!!(s.alt&&!pDone(s.id)&&pDone(s.alt.id)&&gearOk(eq,s.need));
+const lvlBadge=(eq,l)=>!!((Store.state.ach||{})['pl-'+eq+'-'+l]);
+// a level shows Full set once every step as written (stand-ins' originals and bonus steps too) is mastered
+const fullSet=(eq,l)=>{const ls=(PATHS[eq]?PATHS[eq].steps:[]).filter(s=>s.lvl===l);return ls.some(s=>s.need)&&ls.every(s=>pDone(s.id))};
 // the open steps: the first PATH_WIN not yet mastered, in order
 function pOpen(eq,n){const out=[];for(const s of pSteps(eq)){if(!pDone(s.id)&&!limitedStep(s)){out.push(s);if(out.length>=(n||PATH_WIN))break}}return out}
 // open to practice and mark: the next few steps in order, plus the moves and flows workouts are teaching you right now
 function pOpenAll(eq){const a=pOpen(eq),ids=new Set(a.map(x=>x.id));let n=0;for(const st of pSteps(eq)){if(st.kind==='basic'||pDone(st.id)||limitedStep(st))continue;if(n++>=PATH_WIN)break;if(!ids.has(st.id)){ids.add(st.id);a.push(st)}}return a}
 const lvlSteps=(eq,l)=>pSteps(eq).filter(s=>s.lvl===l);
 // steps set aside for your movement limits don't count toward finishing a level
-const lvlReq=(eq,l)=>lvlSteps(eq,l).filter(x=>!limitedStep(x));
+// once a level's badge is earned, gear steps that open up later (new gear) don't take it away
+const lvlReq=(eq,l)=>lvlSteps(eq,l).filter(x=>!limitedStep(x)&&!(lvlBadge(eq,l)&&(x.need||x.standFor)&&!pDone(x.id)));
 const lvlDone=(eq,l)=>lvlSteps(eq,l).length>0&&lvlReq(eq,l).every(x=>pDone(x.id));
 const basicsDone=eq=>lvlDone(eq,0);
 function pathStarted(eq){return pSteps(eq).some(s=>pDone(s.id))}
@@ -2869,7 +3065,7 @@ function buildPractice(eq){
     if(s.kind==='flow')o.fl=s.flow.name;if(s.demo)o.demo=s.demo;if(x&&x.u)o.u=true;return o});
   const min=Math.max(8,Math.min(25,steps.length*4)),blocks=[];
   if(S.warm!==false&&steps.some(s=>s.kind!=='basic'))blocks.push(warmBlock([eq],4));
-  blocks.push({kind:'Practice',title:PATHS[eq].name+' practice',min,fmt:`Two rounds of each step, with your lightest ${EQWORD[eq]}. Go slowly and stop a round early if your form slips.`,moves});
+  blocks.push({kind:'Practice',title:PATHS[eq].name+' practice',min,fmt:EQ[eq].bw?'Two rounds of each step. Go slowly and stop a round early if your form slips.':`Two rounds of each step, with your lightest ${EQWORD[eq]}. Go slowly and stop a round early if your form slips.`,moves});
   return{id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),type:'mixed',label:PATHS[eq].name+' practice',practice:{eq,ids:steps.map(s=>s.id)},eqs:[eq],
     minutes:min+(blocks.length>1?4:0),blocks,opts:{},built:Date.now()};
 }
@@ -2896,22 +3092,24 @@ function openOnboard(){onb={step:0,know:{},unit:{}};let el=$('onb');if(!el){el=d
   el.hidden=false;document.documentElement.classList.add('onboarding');drawOnboard()}
 function closeOnboard(){try{localStorage.setItem(ONB_KEY,'1')}catch(e){}const el=$('onb');if(el)el.hidden=true;document.documentElement.classList.remove('onboarding');onb=null;
   fromStore=true;save();renderRack();renderSettings();renderPrograms();renderContinue();try{renderRec(true)}catch(e){}}
-function onbGear(){return Object.keys(EQ).filter(k=>S.eq[k].on&&S.eq[k].w.length)}
+function onbGear(){return Object.keys(EQ).filter(k=>eqUsable(S.eq,k))}
 function drawOnboard(){const el=$('onb');if(!el||!onb)return;const N=5,st=onb.step;let body='',next='Next',canNext=true;
   if(st===0){body=`<h2 id="onbH">Welcome to Arc &amp; Iron</h2><p>Kettlebell, steel mace and steel club workouts built from the gear you own, with guided sessions and skill paths that teach each piece of gear step by step.</p>
       <p class="hint">A few quick questions and you'll be training. It takes about a minute.</p>`;next='Get started'}
   if(st===1){body=`<h2 id="onbH">What gear do you have?</h2><p class="hint">Turn on each piece you own and tap its weights. You can mix kg and lb, and change all of this later under Build › Edit setup.</p>`+
       Object.keys(EQ).map(k=>{const e=EQ[k],s=S.eq[k],u=onb.unit[k]||unitOf(k),own=new Set(s.w);
+        if(e.bw)return `<div class="onb-eq${s.on?' on':''}"><label class="pairrow"><input type="checkbox" data-oeq="${k}" ${s.on?'checked':''}> <b>${e.name}</b></label>
+          ${s.on?`<p class="hint">Push-ups, squats, pulls, core and ground flows. Add a pull-up bar, rings or straps later under Build › Edit setup.</p>`:''}</div>`;
         return `<div class="onb-eq${s.on?' on':''}"><label class="pairrow"><input type="checkbox" data-oeq="${k}" ${s.on?'checked':''}> <b>${e.name}</b></label>
           ${s.on?`<div class="rk-browse"><span class="unit">Sizes listed in</span><div class="seg unitseg"><button type="button" data-ou="${k}:kg" aria-pressed="${u==='kg'}">kg</button><button type="button" data-ou="${k}:lb" aria-pressed="${u==='lb'}">lb</button></div></div>
           <div class="weights">${[...new Set([...e.lists[u].map(v=>v+u),...s.w])].map(x=>wP(x)).sort((a,b)=>a.kg-b.kg).map(p=>`<button type="button" class="chip" data-ow="${k}:${p.key}" aria-pressed="${own.has(p.key)}">${p.v}<i>${p.u}</i></button>`).join('')}</div>`:''}</div>`}).join('');
-    canNext=onbGear().length>0;if(!canNext)body+=`<p class="hint">Pick at least one piece of gear and one weight.</p>`}
+    canNext=onbGear().length>0;if(!canNext)body+=`<p class="hint">Pick at least one piece of gear (and a weight for it), or Bodyweight.</p>`}
   if(st===2){body=`<h2 id="onbH">What do you want most?</h2><div class="onb-goals">${Object.entries(GOALS).map(([k,l])=>`<button type="button" class="limchip" data-og="${k}" aria-pressed="${S.goal===k}"><b>${l}</b><small>${{flow:'Smooth, mobile, coordinated',conditioning:'Heart rate up, sweat',strength:'Heavier, stronger',mixed:'A bit of everything'}[k]}</small></button>`).join('')}</div>`}
   if(st===3){const g=onbGear();body=`<h2 id="onbH">Have you used this gear before?</h2><p>Each skill path starts with <b>Basics</b>: how to pick the gear up, set it down and hold it. Weekly plans and programs open once you've done them.</p>
       ${g.map(k=>`<label class="pairrow check"><input type="checkbox" data-ok="${k}" ${onb.know[k]?'checked':''}> I already know the ${esc(EQWORD[k])} basics: mark them done</label>`).join('')}
       <p class="hint">Not sure? Leave it unticked. The first practice session walks you through them.</p>`}
   if(st===4){body=`<h2 id="onbH">Anything to go easy on?</h2><p class="hint">Optional. Pick any kinds of movement you want left out for now, for example while an old injury settles. You can change this any time under Build › Session.</p>${limitsHTML('onbLim')}`;next='Finish'}
-  if(st===5){const g=onbGear(),nb=g.filter(k=>!basicsDone(k));body=`<h2 id="onbH">You're set</h2><p>${nb.length?`Start with a short guided practice of the ${esc(EQWORD[nb[0]])} basics. You'll learn to pick it up, set it down and hold it, and the app will mark steps mastered as you go.`:'Your Basics are done, so everything is open. Build your first workout, or start a program.'}</p>
+  if(st===5){const g=onbGear(),nb=g.filter(k=>!basicsDone(k));body=`<h2 id="onbH">You're set</h2><p>${nb.length?`Start with a short guided practice of the ${esc(EQWORD[nb[0]])} basics. ${nb[0]==='bw'?"You'll learn the base positions (front support, hollow and arch, beast and crab)":"You'll learn to pick it up, set it down and hold it"}, and the app will mark steps mastered as you go.`:'Your Basics are done, so everything is open. Build your first workout, or start a program.'}</p>
       <div class="go">${nb.length?`<button class="btn" type="button" data-oend="practice:${nb[0]}">▶ Start my first practice</button>`:''}<button class="btn${nb.length?' ghost':''}" type="button" data-oend="build">Build my first workout</button><button class="link" type="button" data-oend="look">Look around first</button></div>`}
   el.innerHTML=`<div class="onb-in">${st>0&&st<N?`<div class="onb-dots" aria-label="Step ${st} of ${N-1}">${Array.from({length:N-1},(_,i)=>`<i class="${i<st?'on':''}"></i>`).join('')}</div>`:''}${body}
     ${st<N?`<div class="go onb-nav">${st>0?'<button class="btn ghost" type="button" data-onav="-1">Back</button>':''}<button class="btn" type="button" data-onav="1" ${canNext?'':'disabled'}>${next}</button>${st===0?'<button class="link" type="button" data-oend="skip">Skip setup</button>':''}</div>`:''}</div>`;
@@ -2950,6 +3148,13 @@ const PROGRAMS=[
        {type:'strength',min:25,label:'Bell strength'},
        {type:'conditioning',min:m,format:'emom',force:['Two-hand swing','Halo'],reps,label:'Swing EMOM'}][d-1]},
    notes:['8 swings each minute. Stop the set if your back takes over from your hips.','10 swings a minute. Keep the bell floating, not lifted.','12 a minute. Use a heavier bell for the strength day if swings feel easy.','15 a minute. You have built a real swing.']},
+  {id:'bw-found',name:'Bodyweight Foundations',weeks:8,days:3,needs:['bw'],level:'Beginner',
+   blurb:'Eight weeks of push-ups, squats, pulls, core and ground flows, built from whatever extras you have. Three full-body days a week.',
+   day(w,d){const m=[25,25,30,20,30,30,35,20][w-1];
+     return [{type:'strength',min:m,label:'Bodyweight strength'},
+       {type:'flow',min:Math.max(20,m-5),flow:['Beast & Crab Flow','Beast & Crab Flow','Foundations Ladder','Beast & Crab Flow','Foundations Ladder','Beast & Crab Flow','Foundations Ladder','Beast & Crab Flow'][w-1],label:'Ground flow'},
+       {type:'conditioning',min:m,format:['intervals','intervals','amrap','intervals','emom','amrap','tabata','intervals'][w-1],label:'Bodyweight conditioning'}][d-1]},
+   notes:['Find the version of each move you can do for clean sets: incline push-ups, assisted squats, door rows.','Same moves, steadier. Add a rep or a few seconds where it feels easy.','Move one exercise to its next version if your last sessions felt easy.','Lighter week: shorter sessions, easy effort. Let your joints catch up.','Back to work. Try the next version of a push or a pull.','Add a round where it feels smooth.','Best week: your hardest versions and longest holds.','Lighter week, then test: see how many clean push-ups and how long a plank you can hold.']},
   {id:'hybrid',name:'Iron Hybrid',weeks:6,days:4,needs:'any2',level:'Intermediate',
    blurb:'Four days a week using all your gear: strength, flow, conditioning and a mixed day.',
    day(w,d){const m=[30,30,35,35,40,30][w-1];
@@ -3004,17 +3209,19 @@ function renderPrograms(){
   const sp=$('paths');if(!sp)return;
   syncPathLevel();
   sp.innerHTML=Object.entries(PATHS).map(([eq,P])=>{
-    const cur=pathLevel(eq),cnt=P.steps.filter(x=>pDone(x.id)).length,open=new Set(pOpenAll(eq).map(x=>x.id)),nx=pOpen(eq,1)[0];
-    const lvls=PATH_LVLS.map((ln,l)=>{const ls=lvlSteps(eq,l),req=lvlReq(eq,l),dn=req.filter(x=>pDone(x.id)).length,all=dn===req.length,aside=ls.length-req.length;
-      return `<details class="plvl${all?' pl-done':''}" ${(openLvl[eq]!=null?openLvl[eq]===l:l===Math.min(cur,3))?'open':''} data-pl="${eq}:${l}"><summary><span class="badge-mini t${l}">${TIERS[l]}</span><b>${ln}</b><small>${dn} of ${req.length}${all?' · complete ✓':''}${aside?` · ${aside} set aside`:''}</small></summary>
+    const eff=pSteps(eq),cur=pathLevel(eq),cnt=eff.filter(x=>pDone(x.id)).length,open=new Set(pOpenAll(eq).map(x=>x.id)),nx=pOpen(eq,1)[0];
+    const lvls=PATH_LVLS.map((ln,l)=>{const ls=P.steps.filter(x=>x.lvl===l),req=lvlReq(eq,l),dn=req.filter(x=>pDone(x.id)).length,all=dn===req.length,aside=lvlSteps(eq,l).filter(limitedStep).length,bon=ls.filter(x=>!effStep(eq,x)).length;
+      return `<details class="plvl${all?' pl-done':''}" ${(openLvl[eq]!=null?openLvl[eq]===l:l===Math.min(cur,3))?'open':''} data-pl="${eq}:${l}"><summary><span class="badge-mini t${l}">${TIERS[l]}</span><b>${ln}</b><small>${dn} of ${req.length}${all?' · complete ✓':''}${fullSet(eq,l)?' · Full set ★':''}${aside?` · ${aside} set aside`:''}${bon?` · ${bon} bonus`:''}</small></summary>
         ${l===0?`<p class="hint">How to pick up, set down and hold the ${esc(EQWORD[eq])}. ${pathLock()?'Finish these to unlock weekly plans and programs with it.':''}</p>`:''}
         ${!all?`<p class="go"><button class="link" type="button" data-lvall="${eq}:${l}">I already know this level: mark it all mastered</button></p>`:''}
-        <ol class="steps">${ls.map(x=>{const st=pDone(x.id)?'done':limitedStep(x)?'aside':open.has(x.id)?'now':'locked',n=P.steps.indexOf(x)+1;
+        <ol class="steps">${ls.map(x0=>{const e=effStep(eq,x0),x=e||x0,bonus=!e,sub=!!e&&e!==x0,st=pDone(x.id)?'done':bonus||limitedStep(x)?'aside':open.has(x.id)?'now':'locked',n=P.steps.indexOf(x0)+1;
           const dm=x.kind==='flow'?(hasFlowAnim(x.flow)?flowDemoBtn(x.flow):''):x.kind==='basic'?(x.demo?demo(x.demo,eq):''):demo(x.m,eq);
-          return `<li class="st-${st}"><span class="num">${st==='done'?'✓':n}</span><div><b>${esc(x.t)}</b>${x.kind==='flow'?' <span class="tag">Flow</span>':x.kind==='basic'?' <span class="tag">Basics</span>':''}<p>${esc(x.goal)}</p>
+          const gearNote=sub?`<p class="hint">Stands in for ${esc(x0.t)}, which needs ${esc(needTxt(x0.need))}. It counts the same.</p>`:bonus?`<p class="hint">Needs ${esc(needTxt(x0.need))}. A bonus step: it doesn't count toward this level and opens when you add the gear.</p>`:'';
+          const nw=newForSetup(eq,x0)?`<p class="hint newgear"><b>New for your setup:</b> ${esc(x0.t)}. Optional, now that you have ${esc(needTxt(x0.need))}. <button class="link" type="button" data-sk="${esc(x0.id)}:1">Mark it mastered</button></p>`:'';
+          return `<li class="st-${st}"><span class="num">${st==='done'?'✓':n}</span><div><b>${esc(x.t)}</b>${x.kind==='flow'?' <span class="tag">Flow</span>':x.kind==='basic'?' <span class="tag">Basics</span>':''}${sub?' <span class="tag">Stand-in</span>':bonus?' <span class="tag">Bonus</span>':x0.need&&!pDone(x0.id)&&lvlBadge(eq,x0.lvl)?' <span class="tag">New for your setup · optional</span>':''}<p>${esc(x.goal)}</p>${gearNote}${nw}
             ${x.kind==='flow'?`<p class="hint">Moves: ${x.flow.steps.map(n2=>stepLink(n2,eq)).join(', ')}</p>`:''}
-            <div class="go">${dm}${st==='done'?`<button class="link" data-sk="${esc(x.id)}:0">Undo</button>`:st==='now'?`<button class="btn small" data-sk="${esc(x.id)}:1">Mark mastered</button>`:st==='aside'?'<span class="hint">Set aside for your movement limits</span>':'<span class="hint">Opens as you master the steps before it</span>'}</div></div></li>`}).join('')}</ol></details>`}).join('');
-    return `<details class="pathcard" ${openPath===eq?'open':''} data-path="${eq}"><summary>${artHTML(PATH_ART[eq])}<span><b>${P.name} path</b><small>${cur>3?'Complete':PATH_LVLS[cur]+' · '}${nx?'Next: '+esc(nx.t):''} · ${cnt} of ${P.steps.length} mastered</small></span><span class="meter"><i class="s-ready" style="width:${Math.round(cnt/P.steps.length*100)}%"></i></span></summary>
+            <div class="go">${dm}${st==='done'?`<button class="link" data-sk="${esc(x.id)}:0">Undo</button>`:st==='now'?`<button class="btn small" data-sk="${esc(x.id)}:1">Mark mastered</button>`:st==='aside'?(bonus?'':'<span class="hint">Set aside for your movement limits</span>'):'<span class="hint">Opens as you master the steps before it</span>'}</div></div></li>`}).join('')}</ol></details>`}).join('');
+    return `<details class="pathcard" ${openPath===eq?'open':''} data-path="${eq}"><summary>${artHTML(PATH_ART[eq])}<span><b>${P.name} path</b><small>${cur>3?'Complete':PATH_LVLS[cur]+' · '}${nx?'Next: '+esc(nx.t):''} · ${cnt} of ${eff.length} mastered</small></span><span class="meter"><i class="s-ready" style="width:${Math.round(cnt/Math.max(1,eff.length)*100)}%"></i></span></summary>
       ${activeEq().includes(eq)&&pOpenAll(eq).length?`<div class="go"><button class="btn small" type="button" data-pp="${eq}">▶ Practice the next steps</button><span class="hint">${pOpenAll(eq).slice(0,6).length} steps · about ${Math.max(8,Math.min(25,pOpenAll(eq).slice(0,6).length*4))} min, guided</span></div>`:''}<p class="hint">The next ${PATH_WIN} steps are open at a time, plus the next ${PATH_WIN} moves and flows${followPaths()?', which workouts mix in with what you have mastered':''}. Logging three solid sessions with an open move marks it mastered for you.</p>${lvls}</details>`}).join('');
   sp.querySelectorAll('details.pathcard').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)openPath=d.dataset.path;else if(openPath===d.dataset.path)openPath=null}));
   sp.querySelectorAll('details.plvl').forEach(d=>d.addEventListener('toggle',()=>{const[eq,l]=d.dataset.pl.split(':');if(d.open)openLvl[eq]=+l}));
@@ -3069,10 +3276,10 @@ function renderPrograms(){
 let openPath=null;const openLvl={};
 
 /* ================= TRACKER ================= */
-const GROUPS={shoulders:'Shoulders',chest:'Chest',back:'Back',arms:'Arms',grip:'Grip & forearms',core:'Core & obliques',quads:'Quads',glutes:'Glutes & hamstrings',calves:'Calves'};
+const GROUPS={shoulders:'Shoulders',chest:'Chest',back:'Back',arms:'Arms',grip:'Grip & forearms',core:'Core & obliques',hips:'Hip flexors',quads:'Quads',glutes:'Glutes & hamstrings',calves:'Calves'};
 const PAT_MUSCLES={hinge:{glutes:2,back:1,grip:1},squat:{quads:2,glutes:1,core:1},lunge:{quads:2,glutes:2,calves:1},press:{shoulders:2,arms:1,core:1,chest:1},
   pull:{back:2,arms:1,grip:1},swing:{shoulders:2,core:1,grip:1},rotate:{core:2,shoulders:1},core:{core:2,grip:1}};
-const FLOW_MUSCLES={mace:{shoulders:2,core:2,grip:1,quads:1,glutes:1,calves:1},club:{shoulders:2,grip:2,core:1,arms:1,chest:1},kb:{glutes:2,shoulders:1,core:1,quads:1,calves:1}};
+const FLOW_MUSCLES={bw:{core:2,shoulders:2,quads:1,glutes:1,hips:1,arms:1},mace:{shoulders:2,core:2,grip:1,quads:1,glutes:1,calves:1},club:{shoulders:2,grip:2,core:1,arms:1,chest:1},kb:{glutes:2,shoulders:1,core:1,quads:1,calves:1}};
 // moves that work chest or calves beyond their movement pattern (added on top of PAT_MUSCLES)
 const MOVE_EXTRA={'kb:Crush press':{chest:2},'kb:Pullover':{chest:1},'kb:Tricep press':{chest:1},'mace:Shield press':{chest:1},'mace:Plank pull-through':{chest:1},'mace:Archer hold':{chest:1},
   'club:Two-hand shield cast':{chest:1},'club:One-arm shield cast':{chest:1},'club:Switch shield cast':{chest:1},'club:Front lever hold':{chest:1},'kb:Farmer carry':{calves:1},'kb:Thrusters':{calves:1},'kb:Push press':{calves:1}};
@@ -3123,8 +3330,48 @@ const MUSCLE_MAP=(()=>{const D={
  'club:Forward lunge flag press':'quads3 glutes3 shoulders3 grip2 core2 calves1','club:Two-hand forward lunge flag press':'quads3 glutes3 shoulders3 core2 grip1 calves1',
  'club:Side clean':'core3 glutes2 shoulders2 grip2 back1 quads1','club:Bullwhip':'shoulders3 grip3 core3 back2 arms2','club:Clock squat':'quads3 shoulders3 grip3 glutes2 core2 back1',
  'club:Two-hand clock squat':'quads3 shoulders3 glutes2 grip2 core2 back1','club:Front lever hold':'shoulders3 grip3 core2 chest1 arms1','club:Side lever hold':'shoulders3 grip3 core2 back1',
+
+ // stand-ins (project doc claude/muscles-worked-bodyweight.md)
+ 'kb:One-arm swing ladder':'glutes3 core3 back2 grip2 shoulders1 quads1 calves1','kb:Offset rack front squat':'quads3 core3 glutes2 back1 shoulders1 calves1',
+ 'club:Switch swipe':'grip3 core3 glutes2 shoulders2 back2 quads1','club:Switch mill':'shoulders3 grip3 core2 back2 arms2 chest1',
+ // bodyweight (hip flexors in claude/hip-flexors.md)
+ 'bw:Static beast':'core3 shoulders2 quads2 arms1 chest1','bw:Static crab':'shoulders2 arms2 glutes2 core1 back1 grip1',
+ 'bw:Plank':'core3 shoulders2 chest1 arms1 quads1','bw:Hollow hold':'core3 quads1','bw:Arch hold':'back3 glutes2 shoulders1',
+ 'bw:Incline push-up':'chest3 arms2 shoulders2 core1','bw:Push-up':'chest3 arms3 shoulders2 core2 quads1','bw:Squat':'quads3 glutes2 core1 calves1',
+ 'bw:Split squat':'quads3 glutes2 core1 calves1','bw:Reverse lunge':'quads3 glutes3 core1 calves1','bw:Glute bridge':'glutes3 core1 back1',
+ 'bw:Single-leg glute bridge':'glutes3 core2 back1','bw:Dead bug':'core3 shoulders1','bw:Side plank':'core3 shoulders2 glutes1','bw:Pike push-up':'shoulders3 arms2 chest1 core1',
+ 'bw:Inverted row':'back3 arms2 grip2 shoulders2 core1 glutes1','bw:Strap row':'back3 arms2 grip2 shoulders2 core2','bw:Strap chest press':'chest3 arms2 shoulders2 core2',
+ 'bw:Strap Y-T-I raise':'back3 shoulders3 core1 grip1','bw:Assisted squat':'quads3 glutes2 back1 grip1 calves1','bw:Strap hamstring curl':'glutes3 core2 calves1',
+ 'bw:Arch hang':'back3 grip3 shoulders2 core1','bw:Negative pull-up':'back3 arms2 grip2 shoulders2 core1','bw:Bench dip':'arms3 shoulders2 chest1',
+ 'bw:Negative dip':'arms3 chest3 shoulders2 core1','bw:Hanging knee raise':'core3 grip2 back1 shoulders1','bw:Foot-supported L-sit':'core2 shoulders2 arms2',
+ 'bw:Traveling beast':'core3 shoulders2 quads2 arms1 chest1 glutes1 calves1','bw:Traveling crab':'shoulders2 arms2 glutes2 core2 back1 grip1',
+ 'bw:Traveling ape':'quads3 glutes2 shoulders2 core2 arms1 calves1','bw:Underswitch':'core3 shoulders2 glutes2 arms1 quads1',
+ 'bw:Pull-up':'back3 arms2 grip2 shoulders2 core1 chest1','bw:Chin-up':'back3 arms3 grip2 chest2 shoulders1 core1','bw:Dip':'arms3 chest3 shoulders2 core1 back1',
+ 'bw:Close push-up':'chest3 arms3 shoulders2 core2','bw:Decline push-up':'chest3 shoulders3 arms2 core2','bw:Archer push-up':'chest3 arms3 shoulders2 core2',
+ 'bw:Elevated pike push-up':'shoulders3 arms3 core1 back1','bw:Bulgarian split squat':'quads3 glutes3 core1 calves1','bw:Assisted pistol':'quads3 glutes2 core1 calves1 grip1',
+ 'bw:Beginner shrimp squat':'quads3 glutes2 core1 calves1','bw:Single-leg hip thrust':'glutes3 core1 quads1','bw:Hanging leg raise':'core3 grip2 quads1 back1 shoulders1',
+ 'bw:Tuck L-sit':'core3 shoulders2 arms2 quads1 chest1','bw:Tuck front lever':'back3 core3 shoulders2 grip2 arms1','bw:Wall handstand hold':'shoulders3 arms2 core2 back1 grip1',
+ 'bw:Strap single-arm row':'back3 core3 arms2 grip2 shoulders2','bw:Strap atomic push-up':'chest3 core3 arms2 shoulders2','bw:Strap body saw':'core3 shoulders2 back1 chest1',
+ 'bw:Strap pike':'core3 shoulders2 arms1','bw:Strap suspended lunge':'quads3 glutes3 core2 calves1','bw:Strap power pull':'back3 core3 arms2 grip2 shoulders2',
+ 'bw:L-sit':'core3 shoulders3 arms2 quads1 chest1','bw:L-sit pull-up':'back3 core3 arms2 grip2 quads1 shoulders1','bw:Archer pull-up':'back3 arms3 grip2 shoulders2 core2',
+ 'bw:Muscle-up':'back3 arms3 shoulders3 chest2 grip2 core2','bw:Ring dip':'arms3 chest3 shoulders3 core2 back1','bw:Ring push-up':'chest3 arms3 shoulders2 core2',
+ 'bw:Wall handstand push-up':'shoulders3 arms3 core2 back1','bw:Pistol squat':'quads3 glutes3 core2 calves1','bw:Advanced tuck front lever':'back3 core3 shoulders2 grip2 arms1',
+ 'bw:Nordic curl':'glutes3 core1 calves1','bw:Strap fallout':'core3 shoulders2 back1 chest1','bw:Strap pistol':'quads3 glutes3 core2 calves1 grip1',
+ 'bw:Door towel row':'back3 grip3 arms2 shoulders1 core1','bw:Prone Y-T-I raise':'back3 shoulders3','bw:Towel slider hamstring curl':'glutes3 core2 calves1',
+ 'bw:Lying reverse crunch':'core3','bw:Lying straight-leg raise':'core3 quads1','bw:Single-arm door towel row':'back3 grip3 arms2 core2 shoulders1',
+ 'bw:Slider push-up to tuck':'chest3 core3 arms2 shoulders2','bw:Slider body saw':'core3 shoulders2 back1 chest1','bw:Slider pike':'core3 shoulders2 arms1',
+ 'bw:Pseudo-planche push-up':'shoulders3 chest3 arms2 core2 grip1','bw:Slider fallout':'core3 shoulders2 back1 chest1',
  // steps inside flows that are not library moves
  'kb:Overhead hold':'shoulders3 core2 arms1 grip1 back1','mace:Front lunge':'quads3 glutes3 core2 shoulders1 calves1','mace:Switch hands: high grab into the row position':'grip2 shoulders2 core1 back1'};
+
+ // Hip flexors (project doc claude/hip-flexors.md): added on top of the grades above
+ const HIP={kb:{1:['Two-hand swing','One-arm swing','Hand-to-hand swing','Double swing','One-arm swing ladder','Clean','Snatch','High pull','Single-leg deadlift','Rack reverse lunge','Farmer carry','Turkish get-up','Windmill']},
+  mace:{2:['Offset march'],1:['Shouldered reverse lunge','Lateral lunge','Front lunge','Lunge to 360','Plank pull-through']},
+  club:{1:['Swipe','Double swipe','Switch swipe','Two-hand swing squat','Reverse lunge arm cast','Two-hand reverse lunge arm cast','Forward lunge flag press','Two-hand forward lunge flag press']},
+  bw:{3:['Hanging knee raise','Hanging leg raise','Lying straight-leg raise','Tuck L-sit','L-sit','L-sit pull-up','Strap pike','Slider pike'],
+   2:['Hollow hold','Dead bug','Lying reverse crunch','Foot-supported L-sit','Static beast','Traveling beast','Underswitch','Strap atomic push-up','Slider push-up to tuck','Pistol squat','Strap pistol'],
+   1:['Plank','Push-up','Close push-up','Archer push-up','Decline push-up','Pseudo-planche push-up','Strap chest press','Strap body saw','Slider body saw','Traveling ape','Reverse lunge','Split squat','Bulgarian split squat','Strap suspended lunge','Assisted pistol','Tuck front lever','Advanced tuck front lever']}};
+ for(const eq in HIP)for(const g in HIP[eq])HIP[eq][g].forEach(n=>{const k=eq+':'+n;if(D[k])D[k]+=' hips'+g});
  const out={};for(const k in D){const m={};D[k].split(' ').forEach(t=>{const g=t.slice(0,-1);m[g]=+t.slice(-1)});out[k]=m}return out})();
 // names used inside flows for library moves
 const FLOW_ALIAS={'kb:Press':'Overhead press','kb:Thruster':'Thrusters','kb:Skull crusher':'Tricep press','kb:Hand-to-hand swing switch':'Hand-to-hand swing',
@@ -3210,7 +3457,7 @@ function recoverFromLogs(){const st=Store.state;if(st.recovered)return;const log
   const path=st.path||(st.path={});
   for(const id in P)if(new Set(P[id]).size>=2&&!path[id])path[id]=Date.now();
   // moves and flows logged solidly three times
-  for(const eq in PATHS)PATHS[eq].steps.forEach(stp=>{if(stp.kind==='basic'||path[stp.id])return;
+  for(const eq in PATHS)pStepsAll(eq).forEach(stp=>{if(stp.kind==='basic'||path[stp.id])return;
     const hits=logs.filter(l=>(l.moves||[]).some(m=>m.eq===eq&&sameMove(m.name,stp.m,eq)&&m.feel!=='h'));if(hits.length>=3)path[stp.id]=hits[2].ts});
   // badges: credit again quietly, with the dates they were first earned
   if(!st.ach||Object.keys(st.ach).length<5)delete st.ach;
@@ -3238,7 +3485,7 @@ const LVL=[['Ready','s-ready'],['Recovering','s-rec'],['Rest it','s-rest']];
 // Generated from point lists (Catmull-Rom smoothed); the outline is filled as a closed half and stroked without its centre seam
 const BODY_OUTLINE="M-9.0 50.0 C-9.2 51.3 -7.8 55.7 -10.0 58.0 C-12.2 60.3 -17.3 62.0 -22.0 64.0 C-26.7 66.0 -33.5 68.2 -38.0 70.0 C-42.5 71.8 -46.0 72.2 -49.0 75.0 C-52.0 77.8 -54.5 82.2 -56.0 87.0 C-57.5 91.8 -57.7 98.3 -58.0 104.0 C-58.3 109.7 -57.7 114.8 -58.0 121.0 C-58.3 127.2 -59.3 134.7 -60.0 141.0 C-60.7 147.3 -61.0 153.2 -62.0 159.0 C-63.0 164.8 -64.7 169.8 -66.0 176.0 C-67.3 182.2 -69.0 189.7 -70.0 196.0 C-71.0 202.3 -71.3 208.7 -72.0 214.0 C-72.7 219.3 -73.2 223.0 -74.0 228.0 C-74.8 233.0 -76.8 238.7 -77.0 244.0 C-77.2 249.3 -76.2 256.0 -75.0 260.0 C-73.8 264.0 -71.8 267.7 -70.0 268.0 C-68.2 268.3 -65.2 265.7 -64.0 262.0 C-62.8 258.3 -63.3 251.2 -63.0 246.0 C-62.7 240.8 -62.8 236.7 -62.0 231.0 C-61.2 225.3 -59.3 218.3 -58.0 212.0 C-56.7 205.7 -55.3 199.0 -54.0 193.0 C-52.7 187.0 -51.2 181.2 -50.0 176.0 C-48.8 170.8 -48.0 167.7 -47.0 162.0 C-46.0 156.3 -45.0 148.7 -44.0 142.0 C-43.0 135.3 -41.8 126.7 -41.0 122.0 C-40.2 117.3 -39.3 113.0 -39.0 114.0 C-38.7 115.0 -39.2 122.0 -39.0 128.0 C-38.8 134.0 -38.8 142.7 -38.0 150.0 C-37.2 157.3 -34.5 165.3 -34.0 172.0 C-33.5 178.7 -34.0 184.3 -35.0 190.0 C-36.0 195.7 -38.5 200.3 -40.0 206.0 C-41.5 211.7 -43.0 217.3 -44.0 224.0 C-45.0 230.7 -45.8 237.7 -46.0 246.0 C-46.2 254.3 -46.0 265.0 -45.0 274.0 C-44.0 283.0 -41.5 292.7 -40.0 300.0 C-38.5 307.3 -36.5 312.0 -36.0 318.0 C-35.5 324.0 -37.0 329.7 -37.0 336.0 C-37.0 342.3 -37.0 348.7 -36.0 356.0 C-35.0 363.3 -32.5 372.3 -31.0 380.0 C-29.5 387.7 -27.8 396.3 -27.0 402.0 C-26.2 407.7 -25.3 410.3 -26.0 414.0 C-26.7 417.7 -30.5 421.0 -31.0 424.0 C-31.5 427.0 -32.7 430.7 -29.0 432.0 C-25.3 433.3 -12.2 433.7 -9.0 432.0 C-5.8 430.3 -9.3 425.3 -10.0 422.0 C-10.7 418.7 -12.5 416.7 -13.0 412.0 C-13.5 407.3 -13.2 401.0 -13.0 394.0 C-12.8 387.0 -12.3 377.7 -12.0 370.0 C-11.7 362.3 -11.0 355.3 -11.0 348.0 C-11.0 340.7 -12.0 333.0 -12.0 326.0 C-12.0 319.0 -11.7 313.3 -11.0 306.0 C-10.3 298.7 -9.0 290.0 -8.0 282.0 C-7.0 274.0 -5.8 264.7 -5.0 258.0 C-4.2 251.3 -3.8 245.0 -3.0 242.0 C-2.2 239.0 -0.5 240.3 0.0 240.0 L0 50 Z";
 const BODY_EDGE=()=>"M-9.0 50.0 C-9.2 51.3 -7.8 55.7 -10.0 58.0 C-12.2 60.3 -17.3 62.0 -22.0 64.0 C-26.7 66.0 -33.5 68.2 -38.0 70.0 C-42.5 71.8 -46.0 72.2 -49.0 75.0 C-52.0 77.8 -54.5 82.2 -56.0 87.0 C-57.5 91.8 -57.7 98.3 -58.0 104.0 C-58.3 109.7 -57.7 114.8 -58.0 121.0 C-58.3 127.2 -59.3 134.7 -60.0 141.0 C-60.7 147.3 -61.0 153.2 -62.0 159.0 C-63.0 164.8 -64.7 169.8 -66.0 176.0 C-67.3 182.2 -69.0 189.7 -70.0 196.0 C-71.0 202.3 -71.3 208.7 -72.0 214.0 C-72.7 219.3 -73.2 223.0 -74.0 228.0 C-74.8 233.0 -76.8 238.7 -77.0 244.0 C-77.2 249.3 -76.2 256.0 -75.0 260.0 C-73.8 264.0 -71.8 267.7 -70.0 268.0 C-68.2 268.3 -65.2 265.7 -64.0 262.0 C-62.8 258.3 -63.3 251.2 -63.0 246.0 C-62.7 240.8 -62.8 236.7 -62.0 231.0 C-61.2 225.3 -59.3 218.3 -58.0 212.0 C-56.7 205.7 -55.3 199.0 -54.0 193.0 C-52.7 187.0 -51.2 181.2 -50.0 176.0 C-48.8 170.8 -48.0 167.7 -47.0 162.0 C-46.0 156.3 -45.0 148.7 -44.0 142.0 C-43.0 135.3 -41.8 126.7 -41.0 122.0 C-40.2 117.3 -39.3 113.0 -39.0 114.0 C-38.7 115.0 -39.2 122.0 -39.0 128.0 C-38.8 134.0 -38.8 142.7 -38.0 150.0 C-37.2 157.3 -34.5 165.3 -34.0 172.0 C-33.5 178.7 -34.0 184.3 -35.0 190.0 C-36.0 195.7 -38.5 200.3 -40.0 206.0 C-41.5 211.7 -43.0 217.3 -44.0 224.0 C-45.0 230.7 -45.8 237.7 -46.0 246.0 C-46.2 254.3 -46.0 265.0 -45.0 274.0 C-44.0 283.0 -41.5 292.7 -40.0 300.0 C-38.5 307.3 -36.5 312.0 -36.0 318.0 C-35.5 324.0 -37.0 329.7 -37.0 336.0 C-37.0 342.3 -37.0 348.7 -36.0 356.0 C-35.0 363.3 -32.5 372.3 -31.0 380.0 C-29.5 387.7 -27.8 396.3 -27.0 402.0 C-26.2 407.7 -25.3 410.3 -26.0 414.0 C-26.7 417.7 -30.5 421.0 -31.0 424.0 C-31.5 427.0 -32.7 430.7 -29.0 432.0 C-25.3 433.3 -12.2 433.7 -9.0 432.0 C-5.8 430.3 -9.3 425.3 -10.0 422.0 C-10.7 418.7 -12.5 416.7 -13.0 412.0 C-13.5 407.3 -13.2 401.0 -13.0 394.0 C-12.8 387.0 -12.3 377.7 -12.0 370.0 C-11.7 362.3 -11.0 355.3 -11.0 348.0 C-11.0 340.7 -12.0 333.0 -12.0 326.0 C-12.0 319.0 -11.7 313.3 -11.0 306.0 C-10.3 298.7 -9.0 290.0 -8.0 282.0 C-7.0 274.0 -5.8 264.7 -5.0 258.0 C-4.2 251.3 -3.8 245.0 -3.0 242.0 C-2.2 239.0 -0.5 240.3 0.0 240.0";
-const BODY_PARTS={front:[["shoulders", "M-40.0 70.0 C-42.0 68.7 -45.5 71.3 -48.0 74.0 C-50.5 76.7 -53.5 81.7 -55.0 86.0 C-56.5 90.3 -57.2 95.3 -57.0 100.0 C-56.8 104.7 -55.3 111.0 -54.0 114.0 C-52.7 117.0 -50.5 119.3 -49.0 118.0 C-47.5 116.7 -46.3 110.0 -45.0 106.0 C-43.7 102.0 -42.5 98.0 -41.0 94.0 C-39.5 90.0 -36.2 86.0 -36.0 82.0 C-35.8 78.0 -38.0 71.3 -40.0 70.0 Z"], ["chest", "M-36.0 82.0 C-33.8 79.3 -31.3 78.7 -28.0 78.0 C-24.7 77.3 -19.8 77.3 -16.0 78.0 C-12.2 78.7 -7.0 79.0 -5.0 82.0 C-3.0 85.0 -3.8 91.7 -4.0 96.0 C-4.2 100.3 -4.3 105.0 -6.0 108.0 C-7.7 111.0 -10.7 113.3 -14.0 114.0 C-17.3 114.7 -22.5 113.7 -26.0 112.0 C-29.5 110.3 -32.5 107.0 -35.0 104.0 C-37.5 101.0 -40.8 97.7 -41.0 94.0 C-41.2 90.3 -38.2 84.7 -36.0 82.0 Z"], ["back", "M-9.0 58.0 C-10.5 57.3 -15.8 61.2 -20.0 63.0 C-24.2 64.8 -33.7 67.7 -34.0 69.0 C-34.3 70.3 -25.8 71.3 -22.0 71.0 C-18.2 70.7 -13.2 69.2 -11.0 67.0 C-8.8 64.8 -7.5 58.7 -9.0 58.0 Z"], ["arms", "M-45.0 119.0 C-46.3 116.5 -50.2 118.8 -52.0 121.0 C-53.8 123.2 -55.2 127.8 -56.0 132.0 C-56.8 136.2 -57.2 142.0 -57.0 146.0 C-56.8 150.0 -56.2 154.0 -55.0 156.0 C-53.8 158.0 -51.5 159.0 -50.0 158.0 C-48.5 157.0 -47.0 153.7 -46.0 150.0 C-45.0 146.3 -44.2 141.2 -44.0 136.0 C-43.8 130.8 -43.7 121.5 -45.0 119.0 Z"], ["grip", "M-50.0 165.0 C-50.7 163.2 -53.2 163.8 -55.0 166.0 C-56.8 168.2 -59.3 173.0 -61.0 178.0 C-62.7 183.0 -64.2 190.3 -65.0 196.0 C-65.8 201.7 -66.3 207.7 -66.0 212.0 C-65.7 216.3 -64.0 222.3 -63.0 222.0 C-62.0 221.7 -61.2 215.0 -60.0 210.0 C-58.8 205.0 -57.5 197.5 -56.0 192.0 C-54.5 186.5 -52.0 181.5 -51.0 177.0 C-50.0 172.5 -49.3 166.8 -50.0 165.0 Z"], ["grip", "M-57.0 160.0 C-57.2 157.5 -60.3 160.5 -62.0 163.0 C-63.7 165.5 -65.7 170.0 -67.0 175.0 C-68.3 180.0 -69.8 187.8 -70.0 193.0 C-70.2 198.2 -68.8 205.7 -68.0 206.0 C-67.2 206.3 -66.2 199.7 -65.0 195.0 C-63.8 190.3 -62.3 183.8 -61.0 178.0 C-59.7 172.2 -56.8 162.5 -57.0 160.0 Z"], ["core", "M-14.0 117.0 C-12.2 114.0 -4.8 114.2 -3.0 117.0 C-1.2 119.8 -1.2 131.0 -3.0 134.0 C-4.8 137.0 -12.2 137.8 -14.0 135.0 C-15.8 132.2 -15.8 120.0 -14.0 117.0 Z"], ["core", "M-14.0 138.0 C-12.2 134.8 -4.8 135.0 -3.0 138.0 C-1.2 141.0 -1.2 152.8 -3.0 156.0 C-4.8 159.2 -12.2 160.0 -14.0 157.0 C-15.8 154.0 -15.8 141.2 -14.0 138.0 Z"], ["core", "M-14.0 160.0 C-12.3 156.8 -4.8 157.0 -3.0 160.0 C-1.2 163.0 -1.3 174.8 -3.0 178.0 C-4.7 181.2 -11.2 182.0 -13.0 179.0 C-14.8 176.0 -15.7 163.2 -14.0 160.0 Z"], ["core", "M-13.0 182.0 C-11.5 179.2 -4.7 176.7 -3.0 182.0 C-1.3 187.3 -2.3 209.0 -3.0 214.0 C-3.7 219.0 -5.5 214.5 -7.0 212.0 C-8.5 209.5 -11.0 204.0 -12.0 199.0 C-13.0 194.0 -14.5 184.8 -13.0 182.0 Z"], ["core", "M-26.0 121.0 C-27.0 119.7 -33.0 118.7 -35.0 119.0 C-37.0 119.3 -39.0 121.7 -38.0 123.0 C-37.0 124.3 -31.0 127.3 -29.0 127.0 C-27.0 126.7 -25.0 122.3 -26.0 121.0 Z"], ["core", "M-26.0 130.0 C-27.3 128.8 -34.0 128.3 -36.0 129.0 C-38.0 129.7 -39.3 132.8 -38.0 134.0 C-36.7 135.2 -30.0 136.7 -28.0 136.0 C-26.0 135.3 -24.7 131.2 -26.0 130.0 Z"], ["core", "M-26.0 139.0 C-27.3 138.0 -33.2 138.2 -35.0 139.0 C-36.8 139.8 -38.3 143.0 -37.0 144.0 C-35.7 145.0 -28.8 145.8 -27.0 145.0 C-25.2 144.2 -24.7 140.0 -26.0 139.0 Z"], ["core", "M-18.0 148.0 C-19.5 144.2 -23.2 148.2 -26.0 149.0 C-28.8 149.8 -33.5 149.5 -35.0 153.0 C-36.5 156.5 -35.3 164.2 -35.0 170.0 C-34.7 175.8 -34.2 182.8 -33.0 188.0 C-31.8 193.2 -30.5 199.5 -28.0 201.0 C-25.5 202.5 -19.8 201.8 -18.0 197.0 C-16.2 192.2 -17.0 180.2 -17.0 172.0 C-17.0 163.8 -16.5 151.8 -18.0 148.0 Z"], ["quads", "M-38.0 226.0 C-40.0 226.0 -42.8 237.0 -44.0 244.0 C-45.2 251.0 -45.3 260.0 -45.0 268.0 C-44.7 276.0 -43.5 285.0 -42.0 292.0 C-40.5 299.0 -37.8 308.7 -36.0 310.0 C-34.2 311.3 -32.0 306.7 -31.0 300.0 C-30.0 293.3 -29.8 279.3 -30.0 270.0 C-30.2 260.7 -30.7 251.3 -32.0 244.0 C-33.3 236.7 -36.0 226.0 -38.0 226.0 Z"], ["quads", "M-29.0 226.0 C-30.5 228.3 -32.5 237.7 -33.0 246.0 C-33.5 254.3 -32.8 266.7 -32.0 276.0 C-31.2 285.3 -29.5 297.0 -28.0 302.0 C-26.5 307.0 -24.3 309.7 -23.0 306.0 C-21.7 302.3 -20.3 289.3 -20.0 280.0 C-19.7 270.7 -20.3 258.0 -21.0 250.0 C-21.7 242.0 -22.7 236.0 -24.0 232.0 C-25.3 228.0 -27.5 223.7 -29.0 226.0 Z"], ["quads", "M-20.0 282.0 C-18.3 280.3 -15.2 286.0 -14.0 290.0 C-12.8 294.0 -12.3 301.7 -13.0 306.0 C-13.7 310.3 -16.2 315.0 -18.0 316.0 C-19.8 317.0 -23.0 314.7 -24.0 312.0 C-25.0 309.3 -24.7 305.0 -24.0 300.0 C-23.3 295.0 -21.7 283.7 -20.0 282.0 Z"], ["", "M-6.0 238.0 C-7.3 234.7 -11.5 234.0 -14.0 236.0 C-16.5 238.0 -19.8 244.0 -21.0 250.0 C-22.2 256.0 -22.0 266.0 -21.0 272.0 C-20.0 278.0 -17.0 285.3 -15.0 286.0 C-13.0 286.7 -10.5 281.0 -9.0 276.0 C-7.5 271.0 -6.5 262.3 -6.0 256.0 C-5.5 249.7 -4.7 241.3 -6.0 238.0 Z"], ["calves", "M-14.0 330.0 C-15.2 326.7 -18.7 328.7 -20.0 332.0 C-21.3 335.3 -22.0 343.3 -22.0 350.0 C-22.0 356.7 -21.2 368.0 -20.0 372.0 C-18.8 376.0 -16.2 377.3 -15.0 374.0 C-13.8 370.7 -13.2 359.3 -13.0 352.0 C-12.8 344.7 -12.8 333.3 -14.0 330.0 Z"], ["calves", "M-26.0 330.0 C-27.5 327.7 -30.8 331.7 -32.0 336.0 C-33.2 340.3 -33.5 348.0 -33.0 356.0 C-32.5 364.0 -30.3 377.0 -29.0 384.0 C-27.7 391.0 -26.0 399.7 -25.0 398.0 C-24.0 396.3 -23.3 382.0 -23.0 374.0 C-22.7 366.0 -22.5 357.3 -23.0 350.0 C-23.5 342.7 -24.5 332.3 -26.0 330.0 Z"]],
+const BODY_PARTS={front:[["hips", "M-30.0 205.0 C-26.0 205.5 -21.0 206.5 -17.5 208.5 C-14.5 211.0 -13.8 216.0 -14.5 221.5 C-15.5 225.5 -18.5 227.5 -21.0 226.0 C-24.5 222.5 -28.0 216.5 -30.5 210.0 C-31.0 208.0 -31.0 206.0 -30.0 205.0 Z"],["shoulders", "M-40.0 70.0 C-42.0 68.7 -45.5 71.3 -48.0 74.0 C-50.5 76.7 -53.5 81.7 -55.0 86.0 C-56.5 90.3 -57.2 95.3 -57.0 100.0 C-56.8 104.7 -55.3 111.0 -54.0 114.0 C-52.7 117.0 -50.5 119.3 -49.0 118.0 C-47.5 116.7 -46.3 110.0 -45.0 106.0 C-43.7 102.0 -42.5 98.0 -41.0 94.0 C-39.5 90.0 -36.2 86.0 -36.0 82.0 C-35.8 78.0 -38.0 71.3 -40.0 70.0 Z"], ["chest", "M-36.0 82.0 C-33.8 79.3 -31.3 78.7 -28.0 78.0 C-24.7 77.3 -19.8 77.3 -16.0 78.0 C-12.2 78.7 -7.0 79.0 -5.0 82.0 C-3.0 85.0 -3.8 91.7 -4.0 96.0 C-4.2 100.3 -4.3 105.0 -6.0 108.0 C-7.7 111.0 -10.7 113.3 -14.0 114.0 C-17.3 114.7 -22.5 113.7 -26.0 112.0 C-29.5 110.3 -32.5 107.0 -35.0 104.0 C-37.5 101.0 -40.8 97.7 -41.0 94.0 C-41.2 90.3 -38.2 84.7 -36.0 82.0 Z"], ["back", "M-9.0 58.0 C-10.5 57.3 -15.8 61.2 -20.0 63.0 C-24.2 64.8 -33.7 67.7 -34.0 69.0 C-34.3 70.3 -25.8 71.3 -22.0 71.0 C-18.2 70.7 -13.2 69.2 -11.0 67.0 C-8.8 64.8 -7.5 58.7 -9.0 58.0 Z"], ["arms", "M-45.0 119.0 C-46.3 116.5 -50.2 118.8 -52.0 121.0 C-53.8 123.2 -55.2 127.8 -56.0 132.0 C-56.8 136.2 -57.2 142.0 -57.0 146.0 C-56.8 150.0 -56.2 154.0 -55.0 156.0 C-53.8 158.0 -51.5 159.0 -50.0 158.0 C-48.5 157.0 -47.0 153.7 -46.0 150.0 C-45.0 146.3 -44.2 141.2 -44.0 136.0 C-43.8 130.8 -43.7 121.5 -45.0 119.0 Z"], ["grip", "M-50.0 165.0 C-50.7 163.2 -53.2 163.8 -55.0 166.0 C-56.8 168.2 -59.3 173.0 -61.0 178.0 C-62.7 183.0 -64.2 190.3 -65.0 196.0 C-65.8 201.7 -66.3 207.7 -66.0 212.0 C-65.7 216.3 -64.0 222.3 -63.0 222.0 C-62.0 221.7 -61.2 215.0 -60.0 210.0 C-58.8 205.0 -57.5 197.5 -56.0 192.0 C-54.5 186.5 -52.0 181.5 -51.0 177.0 C-50.0 172.5 -49.3 166.8 -50.0 165.0 Z"], ["grip", "M-57.0 160.0 C-57.2 157.5 -60.3 160.5 -62.0 163.0 C-63.7 165.5 -65.7 170.0 -67.0 175.0 C-68.3 180.0 -69.8 187.8 -70.0 193.0 C-70.2 198.2 -68.8 205.7 -68.0 206.0 C-67.2 206.3 -66.2 199.7 -65.0 195.0 C-63.8 190.3 -62.3 183.8 -61.0 178.0 C-59.7 172.2 -56.8 162.5 -57.0 160.0 Z"], ["core", "M-14.0 117.0 C-12.2 114.0 -4.8 114.2 -3.0 117.0 C-1.2 119.8 -1.2 131.0 -3.0 134.0 C-4.8 137.0 -12.2 137.8 -14.0 135.0 C-15.8 132.2 -15.8 120.0 -14.0 117.0 Z"], ["core", "M-14.0 138.0 C-12.2 134.8 -4.8 135.0 -3.0 138.0 C-1.2 141.0 -1.2 152.8 -3.0 156.0 C-4.8 159.2 -12.2 160.0 -14.0 157.0 C-15.8 154.0 -15.8 141.2 -14.0 138.0 Z"], ["core", "M-14.0 160.0 C-12.3 156.8 -4.8 157.0 -3.0 160.0 C-1.2 163.0 -1.3 174.8 -3.0 178.0 C-4.7 181.2 -11.2 182.0 -13.0 179.0 C-14.8 176.0 -15.7 163.2 -14.0 160.0 Z"], ["core", "M-13.0 182.0 C-11.5 179.2 -4.7 176.7 -3.0 182.0 C-1.3 187.3 -2.3 209.0 -3.0 214.0 C-3.7 219.0 -5.5 214.5 -7.0 212.0 C-8.5 209.5 -11.0 204.0 -12.0 199.0 C-13.0 194.0 -14.5 184.8 -13.0 182.0 Z"], ["core", "M-26.0 121.0 C-27.0 119.7 -33.0 118.7 -35.0 119.0 C-37.0 119.3 -39.0 121.7 -38.0 123.0 C-37.0 124.3 -31.0 127.3 -29.0 127.0 C-27.0 126.7 -25.0 122.3 -26.0 121.0 Z"], ["core", "M-26.0 130.0 C-27.3 128.8 -34.0 128.3 -36.0 129.0 C-38.0 129.7 -39.3 132.8 -38.0 134.0 C-36.7 135.2 -30.0 136.7 -28.0 136.0 C-26.0 135.3 -24.7 131.2 -26.0 130.0 Z"], ["core", "M-26.0 139.0 C-27.3 138.0 -33.2 138.2 -35.0 139.0 C-36.8 139.8 -38.3 143.0 -37.0 144.0 C-35.7 145.0 -28.8 145.8 -27.0 145.0 C-25.2 144.2 -24.7 140.0 -26.0 139.0 Z"], ["core", "M-18.0 148.0 C-19.5 144.2 -23.2 148.2 -26.0 149.0 C-28.8 149.8 -33.5 149.5 -35.0 153.0 C-36.5 156.5 -35.3 164.2 -35.0 170.0 C-34.7 175.8 -34.2 182.8 -33.0 188.0 C-31.8 193.2 -30.5 199.5 -28.0 201.0 C-25.5 202.5 -19.8 201.8 -18.0 197.0 C-16.2 192.2 -17.0 180.2 -17.0 172.0 C-17.0 163.8 -16.5 151.8 -18.0 148.0 Z"], ["quads", "M-38.0 226.0 C-40.0 226.0 -42.8 237.0 -44.0 244.0 C-45.2 251.0 -45.3 260.0 -45.0 268.0 C-44.7 276.0 -43.5 285.0 -42.0 292.0 C-40.5 299.0 -37.8 308.7 -36.0 310.0 C-34.2 311.3 -32.0 306.7 -31.0 300.0 C-30.0 293.3 -29.8 279.3 -30.0 270.0 C-30.2 260.7 -30.7 251.3 -32.0 244.0 C-33.3 236.7 -36.0 226.0 -38.0 226.0 Z"], ["quads", "M-29.0 226.0 C-30.5 228.3 -32.5 237.7 -33.0 246.0 C-33.5 254.3 -32.8 266.7 -32.0 276.0 C-31.2 285.3 -29.5 297.0 -28.0 302.0 C-26.5 307.0 -24.3 309.7 -23.0 306.0 C-21.7 302.3 -20.3 289.3 -20.0 280.0 C-19.7 270.7 -20.3 258.0 -21.0 250.0 C-21.7 242.0 -22.7 236.0 -24.0 232.0 C-25.3 228.0 -27.5 223.7 -29.0 226.0 Z"], ["quads", "M-20.0 282.0 C-18.3 280.3 -15.2 286.0 -14.0 290.0 C-12.8 294.0 -12.3 301.7 -13.0 306.0 C-13.7 310.3 -16.2 315.0 -18.0 316.0 C-19.8 317.0 -23.0 314.7 -24.0 312.0 C-25.0 309.3 -24.7 305.0 -24.0 300.0 C-23.3 295.0 -21.7 283.7 -20.0 282.0 Z"], ["", "M-6.0 238.0 C-7.3 234.7 -11.5 234.0 -14.0 236.0 C-16.5 238.0 -19.8 244.0 -21.0 250.0 C-22.2 256.0 -22.0 266.0 -21.0 272.0 C-20.0 278.0 -17.0 285.3 -15.0 286.0 C-13.0 286.7 -10.5 281.0 -9.0 276.0 C-7.5 271.0 -6.5 262.3 -6.0 256.0 C-5.5 249.7 -4.7 241.3 -6.0 238.0 Z"], ["calves", "M-14.0 330.0 C-15.2 326.7 -18.7 328.7 -20.0 332.0 C-21.3 335.3 -22.0 343.3 -22.0 350.0 C-22.0 356.7 -21.2 368.0 -20.0 372.0 C-18.8 376.0 -16.2 377.3 -15.0 374.0 C-13.8 370.7 -13.2 359.3 -13.0 352.0 C-12.8 344.7 -12.8 333.3 -14.0 330.0 Z"], ["calves", "M-26.0 330.0 C-27.5 327.7 -30.8 331.7 -32.0 336.0 C-33.2 340.3 -33.5 348.0 -33.0 356.0 C-32.5 364.0 -30.3 377.0 -29.0 384.0 C-27.7 391.0 -26.0 399.7 -25.0 398.0 C-24.0 396.3 -23.3 382.0 -23.0 374.0 C-22.7 366.0 -22.5 357.3 -23.0 350.0 C-23.5 342.7 -24.5 332.3 -26.0 330.0 Z"]],
   back:[["back", "M-3.0 54.0 C-4.0 38.8 -5.8 57.2 -9.0 59.0 C-12.2 60.8 -17.2 62.7 -22.0 65.0 C-26.8 67.3 -36.5 70.2 -38.0 73.0 C-39.5 75.8 -33.8 78.8 -31.0 82.0 C-28.2 85.2 -23.8 87.3 -21.0 92.0 C-18.2 96.7 -16.2 103.7 -14.0 110.0 C-11.8 116.3 -9.8 123.3 -8.0 130.0 C-6.2 136.7 -3.8 162.7 -3.0 150.0 C-2.2 137.3 -2.0 69.2 -3.0 54.0 Z"], ["shoulders", "M-40.0 70.0 C-42.0 68.7 -45.5 71.3 -48.0 74.0 C-50.5 76.7 -53.5 81.7 -55.0 86.0 C-56.5 90.3 -57.2 95.3 -57.0 100.0 C-56.8 104.7 -55.3 111.0 -54.0 114.0 C-52.7 117.0 -50.5 119.3 -49.0 118.0 C-47.5 116.7 -46.3 110.0 -45.0 106.0 C-43.7 102.0 -42.5 98.0 -41.0 94.0 C-39.5 90.0 -36.2 86.0 -36.0 82.0 C-35.8 78.0 -38.0 71.3 -40.0 70.0 Z"], ["back", "M-36.0 90.0 C-34.0 89.7 -31.3 92.5 -29.0 94.0 C-26.7 95.5 -22.8 96.3 -22.0 99.0 C-21.2 101.7 -22.3 107.5 -24.0 110.0 C-25.7 112.5 -29.3 114.3 -32.0 114.0 C-34.7 113.7 -38.5 111.0 -40.0 108.0 C-41.5 105.0 -41.7 99.0 -41.0 96.0 C-40.3 93.0 -38.0 90.3 -36.0 90.0 Z"], ["back", "M-22.0 115.0 C-24.7 113.8 -30.2 115.2 -33.0 117.0 C-35.8 118.8 -38.3 120.8 -39.0 126.0 C-39.7 131.2 -38.0 140.7 -37.0 148.0 C-36.0 155.3 -35.2 164.3 -33.0 170.0 C-30.8 175.7 -27.3 179.3 -24.0 182.0 C-20.7 184.7 -15.5 188.0 -13.0 186.0 C-10.5 184.0 -9.2 177.7 -9.0 170.0 C-8.8 162.3 -10.7 147.7 -12.0 140.0 C-13.3 132.3 -15.3 128.2 -17.0 124.0 C-18.7 119.8 -19.3 116.2 -22.0 115.0 Z"], ["back", "M-3.0 152.0 C-4.0 141.7 -7.5 143.0 -9.0 146.0 C-10.5 149.0 -11.5 161.3 -12.0 170.0 C-12.5 178.7 -12.7 191.7 -12.0 198.0 C-11.3 204.3 -9.5 206.3 -8.0 208.0 C-6.5 209.7 -3.8 217.3 -3.0 208.0 C-2.2 198.7 -2.0 162.3 -3.0 152.0 Z"], ["core", "M-35.0 172.0 C-36.2 173.0 -34.8 184.8 -34.0 190.0 C-33.2 195.2 -31.5 201.5 -30.0 203.0 C-28.5 204.5 -25.5 202.2 -25.0 199.0 C-24.5 195.8 -25.3 188.5 -27.0 184.0 C-28.7 179.5 -33.8 171.0 -35.0 172.0 Z"], ["arms", "M-44.0 119.0 C-45.3 116.5 -49.7 117.2 -52.0 119.0 C-54.3 120.8 -56.7 125.5 -58.0 130.0 C-59.3 134.5 -60.0 141.3 -60.0 146.0 C-60.0 150.7 -59.3 155.7 -58.0 158.0 C-56.7 160.3 -53.8 161.3 -52.0 160.0 C-50.2 158.7 -48.3 154.3 -47.0 150.0 C-45.7 145.7 -44.5 139.2 -44.0 134.0 C-43.5 128.8 -42.7 121.5 -44.0 119.0 Z"], ["grip", "M-50.0 165.0 C-50.7 163.2 -53.2 163.8 -55.0 166.0 C-56.8 168.2 -59.3 173.0 -61.0 178.0 C-62.7 183.0 -64.2 190.3 -65.0 196.0 C-65.8 201.7 -66.3 207.7 -66.0 212.0 C-65.7 216.3 -64.0 222.3 -63.0 222.0 C-62.0 221.7 -61.2 215.0 -60.0 210.0 C-58.8 205.0 -57.5 197.5 -56.0 192.0 C-54.5 186.5 -52.0 181.5 -51.0 177.0 C-50.0 172.5 -49.3 166.8 -50.0 165.0 Z"], ["grip", "M-57.0 160.0 C-57.2 157.5 -60.3 160.5 -62.0 163.0 C-63.7 165.5 -65.7 170.0 -67.0 175.0 C-68.3 180.0 -69.8 187.8 -70.0 193.0 C-70.2 198.2 -68.8 205.7 -68.0 206.0 C-67.2 206.3 -66.2 199.7 -65.0 195.0 C-63.8 190.3 -62.3 183.8 -61.0 178.0 C-59.7 172.2 -56.8 162.5 -57.0 160.0 Z"], ["glutes", "M-22.0 202.0 C-23.0 200.0 -30.8 199.0 -34.0 200.0 C-37.2 201.0 -40.2 205.3 -41.0 208.0 C-41.8 210.7 -41.2 215.3 -39.0 216.0 C-36.8 216.7 -30.8 214.3 -28.0 212.0 C-25.2 209.7 -21.0 204.0 -22.0 202.0 Z"], ["glutes", "M-4.0 213.0 C-6.7 205.3 -15.0 208.7 -20.0 209.0 C-25.0 209.3 -30.3 211.2 -34.0 215.0 C-37.7 218.8 -41.0 226.0 -42.0 232.0 C-43.0 238.0 -42.3 246.5 -40.0 251.0 C-37.7 255.5 -32.7 257.7 -28.0 259.0 C-23.3 260.3 -16.0 259.7 -12.0 259.0 C-8.0 258.3 -5.3 262.7 -4.0 255.0 C-2.7 247.3 -1.3 220.7 -4.0 213.0 Z"], ["glutes", "M-25.0 264.0 C-27.3 259.8 -35.2 257.7 -38.0 260.0 C-40.8 262.3 -42.0 271.2 -42.0 278.0 C-42.0 284.8 -39.7 294.7 -38.0 301.0 C-36.3 307.3 -34.0 315.2 -32.0 316.0 C-30.0 316.8 -27.3 311.2 -26.0 306.0 C-24.7 300.8 -24.2 292.0 -24.0 285.0 C-23.8 278.0 -22.7 268.2 -25.0 264.0 Z"], ["glutes", "M-8.0 264.0 C-10.2 259.8 -19.7 261.5 -22.0 266.0 C-24.3 270.5 -22.7 283.0 -22.0 291.0 C-21.3 299.0 -19.7 310.5 -18.0 314.0 C-16.3 317.5 -13.5 315.8 -12.0 312.0 C-10.5 308.2 -9.7 299.0 -9.0 291.0 C-8.3 283.0 -5.8 268.2 -8.0 264.0 Z"], ["calves", "M-24.0 327.0 C-26.2 324.2 -32.0 329.0 -34.0 333.0 C-36.0 337.0 -36.7 344.7 -36.0 351.0 C-35.3 357.3 -32.2 367.5 -30.0 371.0 C-27.8 374.5 -24.5 375.5 -23.0 372.0 C-21.5 368.5 -20.8 357.5 -21.0 350.0 C-21.2 342.5 -21.8 329.8 -24.0 327.0 Z"], ["calves", "M-13.0 327.0 C-14.3 323.8 -18.7 326.7 -20.0 331.0 C-21.3 335.3 -21.3 345.3 -21.0 353.0 C-20.7 360.7 -19.3 373.8 -18.0 377.0 C-16.7 380.2 -14.0 376.5 -13.0 372.0 C-12.0 367.5 -12.0 357.5 -12.0 350.0 C-12.0 342.5 -11.7 330.2 -13.0 327.0 Z"], ["calves", "M-16.0 380.0 C-17.8 375.3 -26.0 373.8 -28.0 376.0 C-30.0 378.2 -28.7 388.3 -28.0 393.0 C-27.3 397.7 -25.8 402.2 -24.0 404.0 C-22.2 405.8 -18.3 408.0 -17.0 404.0 C-15.7 400.0 -14.2 384.7 -16.0 380.0 Z"]]};
 const BODY_FILL=['var(--good)','var(--warn)','var(--bad)'];
 function bodyFigure(view,rs,dx){
@@ -3293,7 +3540,7 @@ function renderLogForm(){
     $('lgMin').value=pendingLog.minutes;$('lgType').value=pendingLog.type;
     $('lgWtField').hidden=!pendingLog.moves.length&&!pendingLog.practice;$('lgEqField').hidden=true;
     const pr=pendingLog.practice,prSteps=pr?pr.ids.map(id=>pSteps(pr.eq).find(x=>x.id===id)).filter(Boolean):[];
-    $('lgWts').innerHTML=(prSteps.length?`<div class="prrate"><b>How did each step go?</b><p class="hint">Solid means you met the goal with clean form. A step that's solid on two different days is marked mastered.</p>${prSteps.map(x=>`<div class="wtrow"><span>${esc(x.t)}</span><div class="feel" role="group" aria-label="How ${esc(x.t)} went"><button type="button" data-pr="${esc(x.id)}:1" aria-pressed="${lgPrac[x.id]===true}">Solid</button><button type="button" data-pr="${esc(x.id)}:0" aria-pressed="${lgPrac[x.id]===false}">Not yet</button></div></div>`).join('')}</div>`:'')+(pendingLog.moves.length?`<p class="hint">Optional: tap how each move felt. Easy and Right move the weight up after a couple of sessions; Hard holds it.</p>`+pendingLog.moves.map((m,i)=>`<div class="wtrow"><span id="lgn-${i}">${esc(m.name)}${m.flow?' <small>flow</small>':''}${m.dbl?' <small>pair</small>':''}</span><span class="lwin"><button type="button" class="lwb" data-lw="${i}:-1" aria-label="Lighter ${esc(m.name)}">−</button><input type="number" id="lgw-${i}" min="0" step="0.5" value="${isNaN(m.wt)?'':m.wt}" aria-label="Weight for ${esc(m.name)}"><button type="button" class="lwb" data-lw="${i}:1" aria-label="Heavier ${esc(m.name)}">+</button></span><small id="lgu-${i}">${m.unit}</small><small class="lwplan" id="lgp-${i}"></small>
+    $('lgWts').innerHTML=(prSteps.length?`<div class="prrate"><b>How did each step go?</b><p class="hint">Solid means you met the goal with clean form. A step that's solid on two different days is marked mastered.</p>${prSteps.map(x=>`<div class="wtrow"><span>${esc(x.t)}</span><div class="feel" role="group" aria-label="How ${esc(x.t)} went"><button type="button" data-pr="${esc(x.id)}:1" aria-pressed="${lgPrac[x.id]===true}">Solid</button><button type="button" data-pr="${esc(x.id)}:0" aria-pressed="${lgPrac[x.id]===false}">Not yet</button></div></div>`).join('')}</div>`:'')+(pendingLog.moves.length?`<p class="hint">Optional: tap how each move felt. ${pendingLog.moves.every(m=>EQ[m.eq]&&EQ[m.eq].bw)?'Easy and Right count toward mastering the move on your skill path, which opens the next version; Hard holds it.':'Easy and Right move the weight up after a couple of sessions; Hard holds it.'}</p>`+pendingLog.moves.map((m,i)=>`<div class="wtrow"><span id="lgn-${i}">${esc(m.name)}${m.flow?' <small>flow</small>':''}${m.dbl?' <small>pair</small>':''}</span>${EQ[m.eq]&&EQ[m.eq].bw?`<input type="hidden" id="lgw-${i}" value=""><small id="lgu-${i}">bodyweight</small>`:`<span class="lwin"><button type="button" class="lwb" data-lw="${i}:-1" aria-label="Lighter ${esc(m.name)}">−</button><input type="number" id="lgw-${i}" min="0" step="0.5" value="${isNaN(m.wt)?'':m.wt}" aria-label="Weight for ${esc(m.name)}"><button type="button" class="lwb" data-lw="${i}:1" aria-label="Heavier ${esc(m.name)}">+</button></span><small id="lgu-${i}">${m.unit}</small>`}<small class="lwplan" id="lgp-${i}"></small>
       ${m.flow?'':handSeg('lh',i,m.name,m.eq,true)}<div class="feel" role="group" aria-label="How ${esc(m.name)} felt">${[['e','Easy'],['r','Right'],['h','Hard']].map(([v,l])=>`<button type="button" data-feel="${i}:${v}" aria-pressed="${lgFeel[i]===v}">${l}</button>`).join('')}</div></div>`).join(''):'');
     $('lgWts').querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{const v=b.dataset.pr,id=v.slice(0,v.lastIndexOf(':'));lgPrac[id]=v.endsWith(':1');
       b.parentNode.querySelectorAll('button').forEach(z=>z.setAttribute('aria-pressed',String(z===b)))});
@@ -3898,7 +4145,7 @@ function coachChecks(){
 function noteText(n){
   if(n.kind==='level')return n.to>n.from?`<b>Moved you up to ${LEVELS[n.to-1]}.</b> Your last four weeks were steady at moderate effort, so new workouts have more reps, longer work periods and harder flows.`
     :`<b>Eased you back to ${LEVELS[n.to-1]} for now.</b> Your last few sessions were rated 9 or 10 out of 10. It moves back up once training feels steady again.`;
-  if(n.kind==='skill'){const P=PATHS[n.eq],st=n.sid&&P&&P.steps.find(x=>x.id===n.sid);if(!st)return '';const nx=pOpen(n.eq,1)[0];
+  if(n.kind==='skill'){const P=PATHS[n.eq],st=n.sid&&P&&pStepsAll(n.eq).find(x=>x.id===n.sid);if(!st)return '';const nx=pOpen(n.eq,1)[0];
     return `<b>Marked “${esc(st.t)}” mastered</b> on your ${esc(P.name.toLowerCase())} path after ${n.via==='practice'?'two solid practice sessions':'three solid sessions with it'}.${nx?` Next up: ${esc(nx.t)}.`:' That finishes the path.'}`}
   if(n.kind==='plevel'){const P=PATHS[n.eq];if(!P)return '';const nm=P.name.toLowerCase(),lv=LEVELS[n.to-1],held=(S.lvlHold||{})[n.eq];if(held)return '';
     const lower=activeEq().filter(k=>PATHS[k]&&k!==n.eq&&pathLvlFor(k)<n.to);
@@ -4090,8 +4337,8 @@ function renderTrack(){
 }
 
 /* ---- artwork ---- */
-const PROG_ART={'mace-found':'mace360','club-found':'clubs','swing':'swing','hybrid':'hybrid'};
-const PATH_ART={mace:'mace360',club:'clubs',kb:'swing'};
+const PROG_ART={'mace-found':'mace360','club-found':'clubs','swing':'swing','hybrid':'hybrid','bw-found':'hybrid'};
+const PATH_ART={mace:'mace360',club:'clubs',kb:'swing',bw:'hybrid'};
 const VIEW_ART={continue:'resume',build:'rack',programs:'hybrid',log:'ledger',progress:'progress',recovery:'recovery'};
 const artStyle=()=>S.art||'poster';
 function artHTML(scene,cls='art'){if(!window.Art||artStyle()==='off'||!scene)return '';return `<div class="${cls} art-${artStyle()}" aria-hidden="true">${Art.scene(scene,artStyle())}</div>`}
