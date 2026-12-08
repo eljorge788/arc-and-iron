@@ -804,6 +804,7 @@ html.guiding,html.guiding body{overflow:hidden}
     <section aria-labelledby="ct-h">
       <h2 id="ct-h">Continue</h2>
       <p class="note">Everything you have started, in one place.</p>
+      <div data-news-card></div>
       <div data-ib-card></div>
       <div id="cont" class="cont"></div>
     </section>
@@ -1049,6 +1050,11 @@ html.guiding,html.guiding body{overflow:hidden}
     </details></div>
   </details>
 
+  <details class="lib" id="newsBox">
+    <summary>What’s new</summary>
+    <div class="libgrid"><div id="newsPanel"></div></div>
+  </details>
+
   <details class="lib" id="feedbackBox" data-fb-box hidden>
     <summary>Send feedback</summary>
     <div class="libgrid"><div id="fbPanel"></div></div>
@@ -1289,6 +1295,56 @@ const IronFeedback=(()=>{
 })();
 /* ==== end IronFeedback ==== */
 IronFeedback.init({app:'arc-and-iron',label:'Arc & Iron',mount:'fbPanel',btn:'btn ghost small'});
+</script>
+<script>
+/* ==== IronNews: "What's new" after an update (shared by Arc & Iron, Iron Canteen, Iron Soul; keep the three copies the same) ====
+   Each app passes its own list, newest first: [{id:'YYYY-MM-DD' (a letter may follow for a second entry that day), items:[text]}].
+   localStorage `news-<app>` = {seen: id of the newest entry this phone has been shown}. A phone that has never opened the app
+   (none of its own keys saved yet) marks everything seen quietly; one that has used it before gets the entries it hasn't seen.
+   [data-news-card] shows a card until dismissed; the Settings panel (mount) always lists the full history.
+   Config: {app, label, list, used() (true if the app has saved anything before this open), mount, btn}. */
+const IronNews=(()=>{
+  let C=null,open=false;
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const key=()=>'news-'+C.app;
+  const seen=()=>{try{return(JSON.parse(localStorage.getItem(key())||'null')||{}).seen}catch(e){return undefined}};
+  const setSeen=id=>{try{localStorage.setItem(key(),JSON.stringify({seen:id}))}catch(e){}};
+  const latest=()=>(C.list[0]||{}).id||'';
+  const unseen=()=>{const s=seen()||'';return C.list.filter(e=>e.id>s)};
+  const when=id=>{const d=new Date(id.slice(0,10)+'T12:00:00');return isNaN(d)?id:d.toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'})};
+  const entryHTML=e=>`<p class="nw-d">${esc(when(e.id))}</p><ul class="nw-ul">${e.items.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
+  const B=()=>C.btn?` class="${C.btn}"`:'';
+  function card(){const u=unseen();if(!u.length)return'';const n=u.reduce((a,e)=>a+e.items.length,0);
+    return `<div class="nw-card" role="status"><div class="nw-top"><b>New in ${esc(C.label)}</b><button type="button" class="nw-x" data-nw="done" aria-label="Dismiss what's new">✕</button></div>
+      ${open?u.map(entryHTML).join('')+`<div class="nw-row"><button type="button" data-nw="done"${B()}>Got it</button></div>`
+        :`<p class="nw-p">${n===1?'1 update':n+' updates'} since you last opened the app.</p><div class="nw-row"><button type="button" data-nw="open"${B()}>See what’s new</button></div>`}</div>`}
+  function render(){if(!C)return;document.querySelectorAll('[data-news-card]').forEach(el=>{el.innerHTML=card()});
+    const p=C.mount&&document.getElementById(C.mount);if(p)p.innerHTML=C.list.length?C.list.map(entryHTML).join(''):'<p class="nw-p">Nothing yet.</p>'}
+  function click(e){const b=e.target.closest&&e.target.closest('[data-nw]');if(!b||!C)return;
+    if(b.dataset.nw==='open'){open=true;render()}else if(b.dataset.nw==='done'){open=false;setSeen(latest());render()}}
+  function init(cfg){C=Object.assign({btn:'',list:[],mount:null,used:()=>true},cfg);
+    // first time this phone runs the app (or this feature, with nothing saved): nothing to catch up on
+    if(seen()===undefined){let used=false;try{used=!!C.used()}catch(e){}if(!used)setSeen(latest())}
+    document.addEventListener('click',click);render()}
+  if(!document.getElementById('nw-style')){const st=document.createElement('style');st.id='nw-style';st.textContent=
+    `.nw-card{border:1px solid var(--line,#8884);border-left:4px solid var(--aqua,var(--accent,var(--copper,currentColor)));border-radius:12px;padding:12px 14px;margin:0 0 14px;background:var(--surface,var(--card,transparent))}
+    .nw-top{display:flex;justify-content:space-between;align-items:center;gap:10px}.nw-x{background:none;border:0;font:inherit;font-size:18px;line-height:1;padding:4px 6px;cursor:pointer;color:var(--muted,var(--mute,inherit));min-height:0}
+    .nw-p{margin:6px 0 10px;color:var(--muted,var(--mute,inherit));font-size:14px;line-height:1.45}.nw-d{font-weight:700;margin:12px 0 2px;font-size:14px}.nw-d:first-child{margin-top:0}
+    .nw-card .nw-d{margin-top:10px}.nw-ul{margin:4px 0 6px;padding-left:20px;font-size:14px;line-height:1.45}.nw-ul li{margin:3px 0}.nw-row{display:flex;gap:8px;margin-top:8px}`;
+    (document.head||document.documentElement).appendChild(st)}
+  return{init,render,unseen,_seen:seen};
+})();
+/* ==== end IronNews ==== */
+// What's new: add an entry at the top whenever a change users will notice ships (plain words, one line per change)
+IronNews.init({app:'arc-and-iron',label:'Arc & Iron',mount:'newsPanel',btn:'btn ghost small',used:()=>{for(let i=0;i<localStorage.length;i++)if(/^ironflow/.test(localStorage.key(i)))return true;return false},
+ list:[
+ {
+  "id": "2026-12-08",
+  "items": [
+   "Send feedback (bottom of any tab): share an idea or tell the developer when something’s wrong."
+  ]
+ }
+]});
 </script>
 <script>
 const EQ={
