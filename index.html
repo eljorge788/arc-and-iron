@@ -348,6 +348,7 @@ button.steplink{font:inherit;font-weight:700;background:none;border:0;padding:0;
 /* continue */
 .cont{display:grid;gap:12px}
 .ccard{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:14px;display:grid;gap:8px}
+.soulv{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:1.05rem;line-height:1.45}
 details.cfold{display:block;padding:0;margin-bottom:10px}
 details.cfold>*:not(summary){margin:0 14px 10px}
 details.cfold>.art{margin:0 0 10px}
@@ -827,6 +828,7 @@ html.guiding,html.guiding body{overflow:hidden}
         <div class="range vol"><span class="unit">Volume</span><input type="range" id="voiceVol" min="10" max="100" step="10" aria-label="Voice volume"><output id="voiceVolOut"></output><button class="btn ghost small" id="voiceTest" type="button">Test</button></div></div>
       <div class="prepset"><label class="pairrow check"><input type="checkbox" id="warmSet"> Include a warm-up</label><label class="pairrow check"><input type="checkbox" id="coolSet"> Include a cool-down</label><span class="hint">When one is off, its minutes go to the main workout. You can also skip either on any single workout.</span></div>
       <label class="pairrow check"><input type="checkbox" id="recov"> Work around muscles that need rest (from your Recovery tab)</label>
+      <label class="pairrow check"><input type="checkbox" id="soulSet"> Show today's verse from Iron Soul on Continue (when you use Iron Soul in this browser)</label>
       <div class="field"><span>Movement limits</span><div id="limBox"></div></div>
       <div class="field"><span>Pause between sections (guided)</span><div class="seg" id="prepSeg"></div><span class="hint">Time to read the next section and set up your equipment. Sections themselves are never split.</span></div>
       <label class="pairrow check"><input type="checkbox" id="progSet"> Progress automatically: raise weights, reps and level from what you log. Every change is shown, and you can undo it.</label>
@@ -1678,6 +1680,7 @@ function renderSettings(){
   $('voiceRow').hidden=!VOICE_OK;$('voiceSet').checked=S.voice!==false;$('voiceSet').onchange=e=>{S.voice=e.target.checked;save();syncVoiceUI();if(S.voice)say('Voice coach on.',{interrupt:true})};
   bindVol('voiceVol','voiceVolOut');$('voiceTest').onclick=testVoice;syncVoiceUI();
   $('warmSet').checked=S.warm!==false;$('warmSet').onchange=e=>{S.warm=e.target.checked;save()};
+  $('soulSet').checked=S.soul!==false;$('soulSet').onchange=e=>{S.soul=e.target.checked;save();renderContinue()};
   $('coolSet').checked=S.cool!==false;$('coolSet').onchange=e=>{S.cool=e.target.checked;save()};
   $('recov').checked=S.recov!==false;$('recov').onchange=e=>{S.recov=e.target.checked;save()};
   if(S.prep==null)S.prep=30;
@@ -4610,7 +4613,15 @@ function contSaved(r){return savedList().filter(w=>!w.program&&!(r&&r.w.id===w.i
    right now starts open, the rest start folded), and completed programs and plans can be dismissed
    (Store.state.contHide, keyed by program and end time or plan id). */
 const contHidden=k=>!!(Store.state.contHide||{})[k];
-const CONT_OPEN={resume:1,today:1,goal:1};
+const CONT_OPEN={resume:1,today:1,goal:1,soul:1};
+/* Sister apps: Iron Soul reads ironflow-today for its workout card; Iron Soul shares today's reading in ironsoul-today.
+   Same origin (eljorge788.github.io), so this only works in the same browser; iOS home-screen apps keep separate storage. */
+function shareToday(td,due,doneT){try{localStorage.setItem('ironflow-today',JSON.stringify({date:td,due:due.map(u=>({label:u.label,min:u.minutes||0})),done:doneT.map(l=>({title:l.title||'Workout',min:l.minutes||0}))}))}catch(e){}}
+function soulCardHTML(){if(S.soul===false)return '';let d=null;try{if(!localStorage.getItem('ironsoul'))return '';d=JSON.parse(localStorage.getItem('ironsoul-today')||'null')}catch(e){return ''}
+  const today=d&&d.date===todayStr();
+  const body=today?`${d.v?`<p class="soulv">“${esc(d.v)}”</p>`:''}<p class="hint"><b>${esc(d.ref||'')}</b>${d.ver&&d.v?' ('+esc(d.ver)+')':''} · ${esc(d.t||'')}${d.pname?' · '+esc(d.pname):''}${d.done?' · ✓ done today':''}</p>`
+    :`<p class="hint">Your reading, prayer and journal for today are waiting in Iron Soul.</p>`;
+  return `<article class="ccard" data-ck="soul"><div class="eyebrow">Iron Soul</div><h3>${today?"Today's verse":"Today's reading"}</h3>${body}<p class="hint"><a href="../iron-soul/">Open Iron Soul ›</a></p></article>`}
 function contFold(box){const F=S.contFold||{};
   box.querySelectorAll('article[data-ck]').forEach(a=>{const k=a.dataset.ck,ey=a.querySelector(':scope > .eyebrow'),h3=a.querySelector(':scope > h3');
     const t=ey?ey.textContent:(k==='goal'?'Weekly goal':''),sub=h3?h3.textContent:'';
@@ -4652,6 +4663,7 @@ function renderContinue(){
       <div class="go"><button class="link" data-c="wnew">Replace with a new plan</button><button class="link" data-c="wend">End plan</button></div></article>`}
   /* Today's workout: always shown right under the goal card. Plan and program sessions due today, else what was done today, else today's recommendation. */
   const tday=(()=>{const td=todayStr(),due=upcoming(1).filter(u=>u.date===td),doneT=Store.logs.filter(l=>l.date===td),rc=st.rec&&st.rec.day===td&&st.rec.w?st.rec:null;
+    shareToday(td,due,doneT);
     let body,h3;
     if(due.length){h3=due.length===1?esc(due[0].label):due.length+' sessions scheduled';
       body=due.map((u,i)=>`<div class="trow"><span>${eqDots(u.eqs)}<b>${esc(u.label)}</b></span><button class="btn small" data-c="due:${i}">Open</button></div>`).join('')
@@ -4690,7 +4702,7 @@ function renderContinue(){
   const gst=goalStats();
   if(!items.length)h=`<div class="empty"><p><b>Nothing in progress yet.</b> Workouts you build, weekly plans, programs and skill paths you start will show up here so you can pick up where you left off.</p>
       <div class="go"><button class="btn" data-c="tobuild">Build a workout</button><button class="btn ghost" data-c="progs">Browse programs</button></div></div>`;
-  box.innerHTML=(gst?goalCardHTML(gst,true).replace('<article class="goal','<article data-ck="goal" class="goal'):'')+tday+h;
+  box.innerHTML=(gst?goalCardHTML(gst,true).replace('<article class="goal','<article data-ck="goal" class="goal'):'')+tday+soulCardHTML()+h;
   contFold(box);
   box.querySelectorAll('[data-goal="see"]').forEach(b=>b.onclick=()=>go('progress'));
   box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const[k,a,c]=b.dataset.c.split(':');const r=readResume();
