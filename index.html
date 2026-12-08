@@ -805,6 +805,7 @@ html.guiding,html.guiding body{overflow:hidden}
       <h2 id="ct-h">Continue</h2>
       <p class="note">Everything you have started, in one place.</p>
       <div data-news-card></div>
+      <div data-tour-card></div>
       <div data-ib-card></div>
       <div id="cont" class="cont"></div>
     </section>
@@ -1003,7 +1004,7 @@ html.guiding,html.guiding body{overflow:hidden}
     </div>
   </details>
 
-  <details class="lib">
+  <details class="lib" id="homeBox">
     <summary>Put it on your home screen</summary>
     <div class="libgrid">
       <div class="flowcard"><b>iPhone</b><p>Open this page in Safari. Tap the Share button, then Add to Home Screen, then Add.</p></div>
@@ -1048,6 +1049,11 @@ html.guiding,html.guiding body{overflow:hidden}
       <p class="hint" id="hkReadyMsg"></p>
       </div>
     </details></div>
+  </details>
+
+  <details class="lib" id="tourBox">
+    <summary>How it works</summary>
+    <div class="libgrid"><div id="tourPanel"></div></div>
   </details>
 
   <details class="lib" id="newsBox">
@@ -1338,6 +1344,7 @@ const IronNews=(()=>{
 // What's new: add an entry at the top whenever a change users will notice ships (plain words, one line per change)
 IronNews.init({app:'arc-and-iron',label:'Arc & Iron',mount:'newsPanel',btn:'btn ghost small',used:()=>{for(let i=0;i<localStorage.length;i++)if(/^ironflow/.test(localStorage.key(i)))return true;return false},
  list:[
+ {"id":"2026-12-08b","items":["A quick guided tour, plus How it works at the bottom of any tab: every feature explained, with Show me buttons."]},
  {
   "id": "2026-12-08",
   "items": [
@@ -1345,6 +1352,521 @@ IronNews.init({app:'arc-and-iron',label:'Arc & Iron',mount:'newsPanel',btn:'btn 
   ]
  }
 ]});
+</script>
+<script>
+/* ==== IronTour: guided tour and How it works guide (shared by Arc & Iron, Iron Canteen, Iron Soul; keep the three copies the same) ====
+   Tour: dims the page and highlights one real element at a time with a short note (Back / Next / Skip), switching tabs as it goes.
+   Guide: every feature, grouped, each with Show me (switches tab, opens the section, highlights it).
+   localStorage `tour-<app>` = {s}: 'new' (auto-start once the app is ready), 'offer' (existing user: a one-time card offers it),
+   'no' (said No thanks), 'done' (finished or skipped). Take the tour is always in the guide.
+   Config: {app, label, tabSel ('button[data-tab="%"]'; % = tab name), steps:[{tab, sel, open, t, x}],
+            guide:[{h, items:[{t, x, tab, sel, open}]}], mount (guide panel id), used(), canStart(), btn} */
+const IronTour=(()=>{
+  let C=null,run=null,i=0,ov=null,hole=null,bub=null,openG={};
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const key=()=>'tour-'+C.app;
+  const st=()=>{try{return(JSON.parse(localStorage.getItem(key())||'null')||{}).s}catch(e){return undefined}};
+  const setSt=s=>{try{localStorage.setItem(key(),JSON.stringify({s}))}catch(e){}};
+  const B=(x)=>` class="${C.btn?C.btn+' ':''}${x||''}"`;
+  function goTab(t){if(!t)return;const b=document.querySelector(C.tabSel.replace('%',t));if(b&&b.getAttribute('aria-selected')!=='true'&&!b.classList.contains('on'))b.click();else if(b)b.click()}
+  const visible=el=>{if(!el)return false;const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(el).visibility!=='hidden'};
+  function target(s){if(!s.sel)return null;const el=document.querySelector(s.sel);
+    if(el&&s.open){let d=el.tagName==='DETAILS'?el:el.closest('details');while(d){d.open=true;d=d.parentElement&&d.parentElement.closest('details')}}
+    // a closed <details> parent hides the element: open it so it can be seen
+    if(el&&!visible(el)){let d=el.closest('details:not([open])');while(d){d.open=true;d=d.parentElement&&d.parentElement.closest('details:not([open])')}}
+    return visible(el)?el:null}
+  function ui(){if(ov)return;ov=document.createElement('div');ov.className='tr-ov';ov.setAttribute('aria-hidden','true');
+    hole=document.createElement('div');hole.className='tr-hole';bub=document.createElement('div');bub.className='tr-bub';bub.setAttribute('role','dialog');bub.setAttribute('aria-live','polite');
+    document.body.append(ov,hole,bub);window.addEventListener('resize',place);window.addEventListener('scroll',place,true);document.addEventListener('keydown',keys)}
+  function close(){if(!ov)return;[ov,hole,bub].forEach(e=>e.remove());ov=hole=bub=null;window.removeEventListener('resize',place);window.removeEventListener('scroll',place,true);document.removeEventListener('keydown',keys);run=null}
+  function keys(e){if(e.key==='Escape')finish();else if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1)}
+  let cur=null;
+  function place(){if(!bub)return;const vw=innerWidth,vh=innerHeight,w=Math.min(340,vw-24);bub.style.width=w+'px';
+    if(!cur){hole.style.display='none';ov.style.background='rgba(0,0,0,.55)';bub.style.left=(vw-w)/2+'px';bub.style.top=Math.max(12,(vh-bub.offsetHeight)/2)+'px';return}
+    ov.style.background='transparent';hole.style.display='block';
+    const r=cur.getBoundingClientRect(),p=6,top=Math.max(4,r.top-p),bot=Math.min(vh-4,r.bottom+p);
+    Object.assign(hole.style,{left:Math.max(4,r.left-p)+'px',top:top+'px',width:Math.min(vw-8,r.width+2*p)+'px',height:Math.max(0,bot-top)+'px'});
+    const h=bub.offsetHeight;let y=bot+10;if(y+h>vh-8)y=top-h-10;if(y<8)y=vh-h-12;
+    bub.style.top=Math.max(8,y)+'px';bub.style.left=Math.min(vw-w-12,Math.max(12,r.left+r.width/2-w/2))+'px'}
+  function show(){const s=run[i],single=run.length===1;goTab(s.tab);
+    setTimeout(()=>{if(!run)return;cur=target(s);
+      if(cur){const r=cur.getBoundingClientRect();if(r.top<70||r.bottom>innerHeight-180)cur.scrollIntoView({block:r.height>innerHeight*.6?'start':'center'})}
+      const miss=!cur&&s.sel?`<p class="tr-x tr-m">You’ll see this once you start using it.</p>`:'';
+      bub.innerHTML=`<p class="tr-n">${single?esc(C.label):`${i+1} of ${run.length}`}</p><p class="tr-t">${esc(s.t)}</p><p class="tr-x">${esc(s.x)}</p>${miss}
+        <div class="tr-row">${single?`<button type="button" class="tr-go" data-tr="end">Got it</button>`
+          :`${i?`<button type="button" class="tr-bk" data-tr="back">Back</button>`:''}<button type="button" class="tr-go" data-tr="next">${i===run.length-1?'Done':'Next'}</button><button type="button" class="tr-sk" data-tr="end">${i===run.length-1?'':'Skip tour'}</button>`}</div>`;
+      requestAnimationFrame(()=>{place();const b=bub&&bub.querySelector('.tr-go');if(b)b.focus({preventScroll:true})})},120)}
+  function step(d){if(!run)return;const n=i+d;if(n<0)return;if(n>=run.length){finish();return}i=n;show()}
+  function finish(){const was=run&&run.length>1;close();if(was){setSt('done');render()}}
+  function start(steps){if(!C)return;ui();run=steps||C.steps;i=0;show()}
+  function showMe(g,k){const it=C.guide[g]&&C.guide[g].items[k];if(!it)return;start([{tab:it.tab,sel:it.sel,open:it.open,t:it.t,x:it.x}])}
+  function click(e){const b=e.target.closest&&e.target.closest('[data-tr]');if(!b||!C)return;const a=b.dataset.tr;
+    if(a==='next')step(1);else if(a==='back')step(-1);else if(a==='end')finish();
+    else if(a==='start'){e.preventDefault();start()}
+    else if(a==='no'){setSt('no');render()}
+    else if(a==='show'){e.preventDefault();showMe(+b.dataset.g,+b.dataset.k)}
+    else if(a==='grp'){const g=b.dataset.g;openG[g]=!openG[g];render()}}
+  function card(){if(st()!=='offer')return'';
+    return `<div class="tr-card"><b>New: a quick tour of ${esc(C.label)}</b><p>See the main features in about a minute. The full guide is always in ${esc(C.guideWhere||'Settings')}.</p>
+      <div class="tr-row2"><button type="button" data-tr="start"${B()}>Start tour</button><button type="button" data-tr="no"${B()}>No thanks</button></div></div>`}
+  function panel(){return `<p class="tr-p">Every feature, explained. Tap <b>Show me</b> to jump to it.</p>
+    <div class="tr-row2"><button type="button" data-tr="start"${B()}>Take the tour</button></div>
+    ${C.guide.map((g,gi)=>`<div class="tr-g"><button type="button" class="tr-gh" data-tr="grp" data-g="${gi}" aria-expanded="${!!openG[gi]}">${esc(g.h)}<span>${openG[gi]?'−':'+'}</span></button>
+      ${openG[gi]?`<div class="tr-gb">${g.items.map((it,k)=>`<div class="tr-it"><p class="tr-it-t">${esc(it.t)}</p><p class="tr-it-x">${esc(it.x)}</p>${it.sel?`<button type="button" class="tr-show" data-tr="show" data-g="${gi}" data-k="${k}">Show me</button>`:''}</div>`).join('')}</div>`:''}</div>`).join('')}`}
+  function render(){if(!C)return;document.querySelectorAll('[data-tour-card]').forEach(el=>{el.innerHTML=card()});
+    const p=C.mount&&document.getElementById(C.mount);if(p)p.innerHTML=panel()}
+  function auto(){let n=0;const t=setInterval(()=>{if(++n>600||st()!=='new'){clearInterval(t);return}
+      let ok=false;try{ok=C.canStart()}catch(e){}if(ok&&!run){clearInterval(t);setSt('done');start()}},1000)}
+  function init(cfg){C=Object.assign({btn:'',tabSel:'button[data-tab="%"]',steps:[],guide:[],mount:'tourPanel',used:()=>true,canStart:()=>true},cfg);
+    if(st()===undefined){let used=false;try{used=!!C.used()}catch(e){}setSt(used?'offer':'new')}
+    document.addEventListener('click',click);render();if(st()==='new')setTimeout(auto,1500)}
+  if(!document.getElementById('tr-style')){const s=document.createElement('style');s.id='tr-style';s.textContent=
+    `.tr-ov{position:fixed;inset:0;z-index:9997;background:transparent}
+    .tr-hole{position:fixed;z-index:9998;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.55);outline:3px solid #fff;outline-offset:0;pointer-events:none;transition:all .2s}
+    .tr-bub{position:fixed;z-index:9999;background:#fff;color:#1b2328;border-radius:14px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.35);font:15px/1.45 system-ui,-apple-system,sans-serif;text-align:left}
+    .tr-bub p{margin:0}.tr-n{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#5b6770}.tr-t{font-weight:700;font-size:17px;margin:2px 0 4px!important}.tr-m{margin-top:6px!important;font-style:italic;color:#5b6770}
+    .tr-row{display:flex;gap:8px;align-items:center;margin-top:12px}.tr-bub button{font:inherit;border-radius:10px;padding:8px 14px;cursor:pointer;border:1px solid #c9d1d6;background:#fff;color:#1b2328;min-height:40px}
+    .tr-bub .tr-go{background:#1b2328;color:#fff;border-color:#1b2328;font-weight:600}.tr-bub .tr-sk{margin-left:auto;border:0;background:none;color:#5b6770;padding:8px 4px}.tr-bub .tr-sk:empty{display:none}
+    .tr-card{border:1px solid var(--line,#8884);border-left:4px solid var(--copper,var(--accent,var(--aqua,currentColor)));border-radius:12px;padding:12px 14px;margin:0 0 14px;background:var(--surface,var(--card,transparent))}
+    .tr-card p,.tr-p{margin:6px 0 10px;color:var(--muted,var(--mute,inherit));font-size:14px;line-height:1.45}.tr-row2{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px}
+    .tr-g{border-top:1px solid var(--line,#8884)}.tr-g:first-of-type{margin-top:10px}
+    .tr-gh{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;width:100%;padding:12px 2px;font-weight:700;cursor:pointer;font-size:15px}.tr-gh span{font-weight:400;opacity:.7}
+    .tr-gb{padding:0 2px 8px}.tr-it{padding:8px 0;border-top:1px dashed var(--line,#8884)}.tr-it:first-child{border-top:0;padding-top:0}
+    .tr-it-t{margin:0;font-weight:600;font-size:14px}.tr-it-x{margin:2px 0 6px;font-size:14px;line-height:1.45;color:var(--muted,var(--mute,inherit))}
+    .tr-show{all:unset;cursor:pointer;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}`;
+    (document.head||document.documentElement).appendChild(s)}
+  return{init,start,render,state:st,_steps:()=>C&&C.steps,_guide:()=>C&&C.guide};
+})();
+/* ==== end IronTour ==== */
+// Tour and How it works guide: when a feature is added or moved, update its tour stop or guide topic here
+IronTour.init({app:'arc-and-iron',label:"Arc & Iron",tabSel:".tabs button[data-v=\"%\"]",guideWhere:"the menu at the bottom of every tab",mount:'tourPanel',used:()=>{for(let i=0;i<localStorage.length;i++)if(/^ironflow/.test(localStorage.key(i)))return true;return false},canStart:()=>{const g=document.getElementById('guide');return !document.documentElement.classList.contains('onboarding')&&(!g||g.hidden)},btn:'btn ghost small',
+
+"steps": [
+{
+"tab": "continue",
+"sel": ".tabs",
+"t": "Six tabs",
+"x": "Continue, Build, Programs, Log, Progress and Recovery. Here's what each one is for."
+},
+{
+"tab": "continue",
+"sel": "#cont",
+"t": "Continue",
+"x": "Everything you've started, in one place: today's workout, your plan or program, and your weekly goal."
+},
+{
+"tab": "build",
+"sel": "#bs-eq",
+"t": "Your equipment",
+"x": "Tell it which weights you own. Workouts only use what's in your setup. Add more setups for the gym or travel."
+},
+{
+"tab": "build",
+"sel": "#bs-set",
+"t": "Build a workout",
+"x": "Pick your focus and how much time you have, then Build. Switch to Weekly plan to lay out a whole week."
+},
+{
+"tab": "programs",
+"sel": "#pg-all",
+"t": "Programs",
+"x": "Multi-week plans that progress for you. Open the next session, train, log it, and it's checked off."
+},
+{
+"tab": "programs",
+"sel": "#pg-paths",
+"t": "Skill paths",
+"x": "Learn each implement level by level. Every move is a step; master it and the next one opens."
+},
+{
+"tab": "log",
+"sel": "#v-log .form",
+"t": "Log a workout",
+"x": "Save what you did and how hard it felt. The coach uses it to set your next weights."
+},
+{
+"tab": "progress",
+"sel": "#ps-goal",
+"t": "Progress",
+"x": "Your weekly goal and totals, with body stats, records and achievements below."
+},
+{
+"tab": "recovery",
+"sel": "#bodyMap",
+"t": "Recovery",
+"x": "An estimate of which muscles need rest, from what you logged and your soreness check-ins."
+},
+{
+"tab": null,
+"sel": "#lib",
+"t": "Movement library",
+"x": "Every move and flow, with animated demos. Tap ▶ Watch demo beside any move to see how it moves."
+},
+{
+"tab": null,
+"sel": "#tourBox",
+"t": "The full guide lives here",
+"x": "Everything the app can do, explained, each with a Show me button. It's in the menu at the bottom of every tab. You can take this tour again from here anytime."
+}
+],
+"guide": [
+{
+"h": "Getting set up",
+"items": [
+{
+"t": "Setup walkthrough",
+"x": "Run the first-time setup again: gear, focus, Basics you know and movement limits.",
+"tab": "build",
+"sel": "#onbAgain",
+"open": true
+},
+{
+"t": "Equipment and setups",
+"x": "Tap the weights you own. Make more setups (home, gym, travel) and switch between them.",
+"tab": "build",
+"sel": "#bs-eq",
+"open": true
+},
+{
+"t": "Adjustable and plate-loaded gear",
+"x": "Add adjustable bells or plate-loaded pieces in Edit setup. Workouts group moves to keep weight changes few, and guided mode tells you which plates to move.",
+"tab": "build",
+"sel": "#gearBox",
+"open": true
+},
+{
+"t": "Experience level",
+"x": "Sets how hard workouts start. Skill paths can set it for you.",
+"tab": "build",
+"sel": "#level",
+"open": true
+},
+{
+"t": "Movement limits",
+"x": "Leave out overhead work, knee-heavy moves, floor work and more. Workouts, programs and paths respect it.",
+"tab": "build",
+"sel": "#limBox",
+"open": true
+},
+{
+"t": "Your profile",
+"x": "Age, height and units for body stats and weigh-ins.",
+"tab": null,
+"sel": "#profBox",
+"open": true
+}
+]
+},
+{
+"h": "Building workouts",
+"items": [
+{
+"t": "Recommended for today",
+"x": "A workout picked for you around your schedule and recovery.",
+"tab": "build",
+"sel": "#bs-rec",
+"open": true
+},
+{
+"t": "Focus and style",
+"x": "Choose what the workout is for and how conditioning is done (intervals, EMOM, AMRAP, ladders, deck of cards).",
+"tab": "build",
+"sel": "#goal",
+"open": true
+},
+{
+"t": "Time",
+"x": "How many minutes you have. Warm-up and cool-down fit inside it.",
+"tab": "build",
+"sel": "#minutes",
+"open": true
+},
+{
+"t": "Single workout or weekly plan",
+"x": "Build one session, or a plan of 1, 4 or 6 weeks that steps up and ends with a lighter week.",
+"tab": "build",
+"sel": "#mode",
+"open": true
+},
+{
+"t": "Equipment for this workout",
+"x": "Leave out an implement just for today without changing your setup.",
+"tab": "build",
+"sel": "#pickEq",
+"open": true
+},
+{
+"t": "Warm-up and cool-down",
+"x": "Turn either off for new workouts; their minutes go to the main work.",
+"tab": "build",
+"sel": "#warmSet",
+"open": true
+},
+{
+"t": "Your flows",
+"x": "Build your own flow from library moves, watch it as a demo and use it in a workout.",
+"tab": "build",
+"sel": "#bs-flows",
+"open": true
+},
+{
+"t": "Copy as text",
+"x": "Copies the workout so you can paste it anywhere.",
+"tab": "build",
+"sel": "#copy",
+"open": true
+}
+]
+},
+{
+"h": "Doing the workout",
+"items": [
+{
+"t": "The workout sheet",
+"x": "Starts with You'll need, then each section. Step any weight up or down from your rack, or switch hands (one, two, or two implements).",
+"tab": "build",
+"sel": "#bs-out",
+"open": true
+},
+{
+"t": "Guided mode and voice coach",
+"x": "Runs the workout step by step with timers. The voice coach says each step and counts down.",
+"tab": "build",
+"sel": "#voiceRow",
+"open": true
+},
+{
+"t": "Pause between sections",
+"x": "Time to read the next section and set up your gear.",
+"tab": "build",
+"sel": "#prepSeg",
+"open": true
+},
+{
+"t": "Watch a demo",
+"x": "Every move and flow has an animated demo with the muscles it works.",
+"tab": null,
+"sel": "#lib",
+"open": true
+}
+]
+},
+{
+"h": "Programs and skill paths",
+"items": [
+{
+"t": "Programs",
+"x": "Multi-week plans for one implement or several. Pick your training days when you start.",
+"tab": "programs",
+"sel": "#pg-all",
+"open": true
+},
+{
+"t": "Current programs",
+"x": "Programs you're running, with the next session ready to open.",
+"tab": "programs",
+"sel": "#pg-cur",
+"open": true
+},
+{
+"t": "Skill paths",
+"x": "Basics, Beginner, Intermediate and Advanced for each implement. Each level you finish earns a badge.",
+"tab": "programs",
+"sel": "#pg-paths",
+"open": true
+},
+{
+"t": "Practice sessions",
+"x": "A short guided session of the steps you're learning. Rate each Solid or Not yet; solid on two days masters it.",
+"tab": "programs",
+"sel": "#paths",
+"open": true
+},
+{
+"t": "Build from what you've mastered",
+"x": "Workouts use the moves you know plus the next few you're learning.",
+"tab": "programs",
+"sel": "#useSkills",
+"open": true
+}
+]
+},
+{
+"h": "Logging and the coach",
+"items": [
+{
+"t": "Log a workout",
+"x": "Date, minutes, effort and the weights you used. Finished plan days and program sessions are ticked off.",
+"tab": "log",
+"sel": "#v-log .form",
+"open": true
+},
+{
+"t": "History",
+"x": "A calendar of everything you've logged. Tap a day for details.",
+"tab": "log",
+"sel": "#cal",
+"open": true
+},
+{
+"t": "The coach",
+"x": "Raises weights after two good sessions, holds on hard ones and plans lighter weeks. Every change is shown and can be undone.",
+"tab": "build",
+"sel": "#progSet",
+"open": true
+},
+{
+"t": "Coach notes",
+"x": "What the coach changed and why, with Undo.",
+"tab": "build",
+"sel": "#bs-coach",
+"open": true
+},
+{
+"t": "Send workouts to Apple Health",
+"x": "Set up a Shortcut once, then Save + send to Health logs it there too.",
+"tab": null,
+"sel": "#hkWo",
+"open": true
+},
+{
+"t": "Add to Calendar",
+"x": "Puts your upcoming plan and program sessions in your phone's calendar.",
+"tab": "continue",
+"sel": "[data-ck=\"cal\"]",
+"open": true
+}
+]
+},
+{
+"h": "Progress and body",
+"items": [
+{
+"t": "Weekly goal and streak",
+"x": "Set how many workouts a week. Your streak counts weeks you hit it.",
+"tab": "progress",
+"sel": "#ps-goal",
+"open": true
+},
+{
+"t": "Body stats",
+"x": "Weight trend, BMI, body fat estimate, healthy range and daily energy from your weigh-ins.",
+"tab": "progress",
+"sel": "#ps-body",
+"open": true
+},
+{
+"t": "Muscle growth",
+"x": "Reads lean mass, tape measurements and strength to tell whether you're building muscle.",
+"tab": "progress",
+"sel": "#ps-musc",
+"open": true
+},
+{
+"t": "Weight progression",
+"x": "Each move's weight over time.",
+"tab": "progress",
+"sel": "#ps-lifts",
+"open": true
+},
+{
+"t": "Minutes trained",
+"x": "Your last 8 weeks.",
+"tab": "progress",
+"sel": "#ps-week",
+"open": true
+},
+{
+"t": "Achievements and records",
+"x": "Badges you've earned and your personal bests.",
+"tab": "progress",
+"sel": "#ps-ach",
+"open": true
+},
+{
+"t": "Weigh-ins from Apple Health",
+"x": "A Shortcut copies your scale's numbers; tap Paste from Health in the check-in.",
+"tab": null,
+"sel": "#hkHelp",
+"open": true
+}
+]
+},
+{
+"h": "Recovery",
+"items": [
+{
+"t": "Muscle recovery map",
+"x": "Front and back body map colored by how recovered each muscle is. Tap a muscle to find it in the list.",
+"tab": "recovery",
+"sel": "#bodyMap",
+"open": true
+},
+{
+"t": "Soreness check-in",
+"x": "Rate each area 0 to 3, and add a weigh-in or waist if you like.",
+"tab": "recovery",
+"sel": "#soreForm",
+"open": true
+},
+{
+"t": "Scale readings and measurements",
+"x": "Body fat, muscle and more from your scale, and monthly tape measurements.",
+"tab": "recovery",
+"sel": "#ciScale",
+"open": true
+},
+{
+"t": "Work around sore muscles",
+"x": "New workouts avoid muscles that still need rest.",
+"tab": "build",
+"sel": "#recov",
+"open": true
+}
+]
+},
+{
+"h": "App settings and your data",
+"items": [
+{
+"t": "Theme",
+"x": "Four looks, light or dark, and artwork on or off.",
+"tab": null,
+"sel": "#lookBox",
+"open": true
+},
+{
+"t": "Put it on your home screen",
+"x": "Install it like an app so it opens full screen and works offline.",
+"tab": null,
+"sel": "#homeBox",
+"open": true
+},
+{
+"t": "Back up your data",
+"x": "Your workouts live on this phone. Save a copy to Files or iCloud Drive, or roll back to an automatic copy.",
+"tab": null,
+"sel": "#backupBox",
+"open": true
+},
+{
+"t": "What's new",
+"x": "Every update, newest first.",
+"tab": null,
+"sel": "#newsBox",
+"open": true
+},
+{
+"t": "Send feedback",
+"x": "Share an idea or tell the developer when something's wrong.",
+"tab": null,
+"sel": "#feedbackBox",
+"open": true
+}
+]
+}
+]
+});
 </script>
 <script>
 const EQ={
