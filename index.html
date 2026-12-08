@@ -22,6 +22,14 @@
 <style>
 :root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 body{margin:0;font:14px/1.4 system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}
+
+/* Your flows (flow builder) */
+.mfbox{display:grid;gap:12px}.mfcard{border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:6px}.mfcard h4{margin:4px 0 0}.mfcard p{margin:0}
+.mfed{display:grid;gap:12px}.mfed textarea{font:inherit;width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.mfed select{font:inherit;padding:8px;border-radius:8px;max-width:100%;flex:1 1 180px}
+.mfsteps{margin:4px 0 8px;padding-left:22px;display:grid;gap:6px}.mfsteps li{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.mfn{flex:1 1 140px;font-weight:600}.mfdose{width:92px;font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.mfbtns{display:inline-flex;gap:4px}.mfbtns .btn{padding:6px 10px;min-width:34px}.mfwarn{color:var(--ember)}
 </style>
 </head>
 <body>
@@ -796,6 +804,7 @@ html.guiding,html.guiding body{overflow:hidden}
     <section aria-labelledby="ct-h">
       <h2 id="ct-h">Continue</h2>
       <p class="note">Everything you have started, in one place.</p>
+      <div data-ib-card></div>
       <div id="cont" class="cont"></div>
     </section>
   </div>
@@ -846,6 +855,7 @@ html.guiding,html.guiding body{overflow:hidden}
   </section>
 
   </details>
+  <details class="bsec" id="bs-flows"><summary class="bs-h"><span class="bs-t">Your flows</span><span class="bs-s" id="bsS-flows"></span></summary><section id="myFlowBox" class="mfbox" aria-label="Your flows"></section></details>
   <details class="bsec" id="bs-out" hidden><summary class="bs-h"><span class="bs-t">Your workout</span><span class="bs-s" id="bsS-out"></span></summary><section id="out" aria-live="polite"></section></details>
 
   </div>
@@ -1042,8 +1052,11 @@ html.guiding,html.guiding body{overflow:hidden}
   <details class="lib" id="backupBox">
     <summary>Back up your data</summary>
     <div class="libgrid">
-      <p class="note">Your log, check-ins, skills and program progress are saved on this device only. Download a backup now and then, and restore it on a new phone or after clearing your browser.</p>
-      <div class="go"><button class="btn ghost small" id="bkSave" type="button">Download backup</button><label class="btn ghost small" for="bkFile">Restore from backup</label><input type="file" id="bkFile" accept="application/json,.json" hidden></div>
+      <p class="note">Your log, check-ins, skills and program progress are saved on this device only.</p>
+      <div id="ibPanel"></div>
+      <p class="ib-h">Restore from a backup file</p>
+      <p class="note">On a new phone or after clearing your browser, open a backup file you saved. It adds its workouts and check-ins to what’s here.</p>
+      <div class="go"><label class="btn ghost small" for="bkFile">Restore from backup file</label><input type="file" id="bkFile" accept="application/json,.json" hidden></div>
       <p class="msg" id="bkMsg" hidden></p>
     </div>
   </details>
@@ -1078,6 +1091,121 @@ html.guiding,html.guiding body{overflow:hidden}
   </div>
 </div>
 
+<script>
+/* ==== IronBackup (shared by Arc & Iron, Iron Canteen and Iron Soul; keep the three copies the same) ====
+   1. Snapshots on this device: on the first open of each day, before the app touches anything, the app's saved
+      localStorage keys are copied into IndexedDB (database "<app>-snapshots"). Kept: the last 7 days, one per week for
+      5 weeks before that, and always the largest one (so a wipe can never push the good copies out). Restoring one
+      replaces the app's data with it and reloads; the data it replaced is kept as "Before your last restore" (undo).
+   2. Backups off this phone: Save backup opens the share sheet with the app's normal backup file (Save to Files puts it
+      in iCloud Drive); without file sharing it downloads. The file restores with the app's own Restore button.
+      A reminder card (card()) shows when the last one is older than the chosen interval (weekly by default).
+   Meta (last off-phone backup, interval, snooze) lives in localStorage "ib-<app>", outside the app's own keys.
+   Config: {app, label, own(k) which localStorage keys are the app's, file() the backup object, fileName(),
+            summary(map of key->string) e.g. "212 workouts", hasData(), btn class for buttons, onSaved(), mount id} */
+const IronBackup=(()=>{
+  let C=null,snaps=[],armed=null,armT=0,busy=false;
+  const DAY=864e5,KEEP_DAYS=7,KEEP_WEEKS=5;
+  const pad=n=>String(n).padStart(2,'0');
+  const dayKey=d=>{d=d||new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const metaKey=()=>'ib-'+C.app;
+  const meta=()=>{try{return Object.assign({every:7},JSON.parse(localStorage.getItem(metaKey())||'{}'))}catch(e){return{every:7}}};
+  const setMeta=m=>{try{localStorage.setItem(metaKey(),JSON.stringify(Object.assign(meta(),m)))}catch(e){}};
+  const ownKeys=()=>{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&C.own(k))ks.push(k)}return ks};
+  const grab=()=>{const o={};ownKeys().forEach(k=>{o[k]=localStorage.getItem(k)});return o};
+  // ---- IndexedDB ----
+  let dbp=null;
+  const db=()=>dbp||(dbp=new Promise((res,rej)=>{if(!window.indexedDB){rej(new Error('no idb'));return}
+    const r=indexedDB.open(C.app+'-snapshots',1);r.onupgradeneeded=()=>r.result.createObjectStore('snaps',{keyPath:'day'});
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+  const tx=(mode,fn)=>db().then(d=>new Promise((res,rej)=>{const t=d.transaction('snaps',mode),st=t.objectStore('snaps');const out=fn(st);
+    t.oncomplete=()=>res(out&&out.result!==undefined?out.result:out);t.onerror=()=>rej(t.error)}));
+  const all=()=>tx('readonly',st=>st.getAll()).then(a=>(a||[]).sort((x,y)=>y.ts-x.ts));
+  const put=s=>tx('readwrite',st=>st.put(s));
+  const del=day=>tx('readwrite',st=>st.delete(day));
+  // keep 7 days, then one per week (the newest of each week) for 5 weeks, plus the largest ever; never the undo copy
+  const weekOf=day=>{const d=new Date(day+'T12:00:00');d.setDate(d.getDate()-d.getDay());return dayKey(d)};
+  function prune(list){const days=list.filter(s=>s.day!=='undo');if(!days.length)return Promise.resolve();
+    const keep=new Set(days.slice(0,KEEP_DAYS).map(s=>s.day)),weeks=new Set();
+    days.slice(KEEP_DAYS).forEach(s=>{const w=weekOf(s.day);if(!weeks.has(w)&&weeks.size<KEEP_WEEKS){weeks.add(w);keep.add(s.day)}});
+    keep.add(days.reduce((a,b)=>b.size>a.size?b:a).day);
+    return Promise.all(days.filter(s=>!keep.has(s.day)).map(s=>del(s.day)))}
+  function snapshot(){const data=grab(),keys=Object.keys(data);if(!keys.length)return Promise.resolve();
+    const size=keys.reduce((n,k)=>n+(data[k]||'').length,0),day=dayKey();
+    return all().then(list=>{if(list.some(s=>s.day===day))return list;
+      return put({day,ts:Date.now(),size,data,sum:sumOf(data)}).then(all)}).then(prune).catch(()=>{})}
+  const sumOf=data=>{try{return C.summary?C.summary(data):''}catch(e){return''}};
+  // ---- restore a snapshot: keep the current data as "undo", replace the app's keys, reload ----
+  function restore(day){return all().then(list=>{const s=list.find(x=>x.day===day);if(!s)throw new Error('gone');
+    const cur=grab(),write=()=>{ownKeys().forEach(k=>localStorage.removeItem(k));Object.keys(s.data).forEach(k=>localStorage.setItem(k,s.data[k]))};
+    const p=day==='undo'?Promise.resolve():put({day:'undo',ts:Date.now(),size:JSON.stringify(cur).length,data:cur,sum:sumOf(cur),from:s.day});
+    return p.then(()=>{write();window.__ibRestoring=true;location.reload()})})}
+  // ---- off this phone ----
+  function fileObj(){const json=JSON.stringify(C.file(),null,1);return new File([json],C.fileName(),{type:'application/json'})}
+  async function saveOff(){if(busy)return;busy=true;const f=fileObj();let ok=false,how='';
+    try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:C.label+' backup'});ok=true;how='share'}
+      else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();
+        setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);ok=true;how='download'}}
+    catch(e){/* closed the share sheet: not saved */}
+    busy=false;if(ok){setMeta({last:Date.now(),snooze:0});if(C.onSaved)try{C.onSaved()}catch(e){}}
+    msg(ok?(how==='share'?'Backup handed over. If you picked Save to Files, it’s in the folder you chose.':'Backup downloaded.'):'Not saved. The share sheet was closed.');
+    render();return ok}
+  const ago=ts=>{if(!ts)return'never';const d=Math.floor((Date.now()-ts)/DAY);return d<1?'today':d===1?'yesterday':d+' days ago'};
+  function due(){if(!C||!C.hasData())return false;const m=meta();if(!m.every)return false;if(m.snooze&&m.snooze===dayKey())return false;
+    return !m.last||Date.now()-m.last>m.every*DAY}
+  // ---- UI ----
+  const B=()=>C.btn?` class="${C.btn}"`:'';
+  function card(){if(!due())return'';const m=meta();
+    return `<div class="ib-card"><b>Time for a backup</b><p>Your ${esc(C.what)} live on this phone only. Last saved off this phone: ${ago(m.last)}. Save a copy to Files or iCloud Drive so nothing is lost if the phone is replaced or cleared.</p>
+      <div class="ib-row"><button type="button" data-ib="save"${B()}>Save backup</button><button type="button" data-ib="later"${B()}>Not today</button></div></div>`}
+  function snapLabel(s){const d=new Date(s.ts);
+    return (s.day==='undo'?'Before your last restore':d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+(s.day===dayKey()?' (today)':''))+(s.sum?' · '+esc(s.sum):'')}
+  function panelHTML(){const m=meta(),ev=[[7,'Weekly'],[14,'Every 2 weeks'],[30,'Monthly'],[0,'Never remind me']];
+    let h=`<div class="ib-panel"><p class="ib-h">Save a copy off this phone</p>
+      <p class="ib-note">Last saved off this phone: <b>${ago(m.last)}</b>. Save backup opens the share sheet: pick <b>Save to Files</b>, then iCloud Drive, to keep it safe even if this phone is lost.</p>
+      <div class="ib-row"><button type="button" data-ib="save"${B()}>Save backup</button>
+      <label class="ib-sel">Remind me <select data-ib="every">${ev.map(([v,t])=>`<option value="${v}"${+m.every===v?' selected':''}>${t}</option>`).join('')}</select></label></div>
+      <p class="ib-h">Automatic copies on this phone</p>
+      <p class="ib-note">Each day you open the app, a copy of your data is saved here first. The last 7 days are kept, then one a week for 5 weeks. If something goes wrong, roll back to one of these. They stay on this phone, so they don’t replace a backup saved off it.</p>`;
+    if(!snaps.length)h+=`<p class="ib-note"><i>No copies yet. The first one is made the next time you open the app with data saved.</i></p>`;
+    else h+=`<ul class="ib-list">${snaps.map(s=>`<li><span>${snapLabel(s)}</span><button type="button" data-ib="restore" data-day="${esc(s.day)}"${B()}>${armed===s.day?'Tap again to restore':s.day==='undo'?'Undo restore':'Restore'}</button></li>`).join('')}</ul>
+      <p class="ib-note">Restoring replaces what’s on this phone now with that copy. What it replaces is kept as “Before your last restore”, so you can undo it.</p>`;
+    return h+`<p class="ib-msg" id="ibMsg-${C.app}" hidden></p></div>`}
+  let lastMsg='';
+  function msg(t){lastMsg=t;const el=document.getElementById('ibMsg-'+C.app);if(el){el.textContent=t;el.hidden=!t}}
+  function render(){if(!C)return;const box=C.mount&&document.getElementById(C.mount);
+    document.querySelectorAll('[data-ib-card]').forEach(el=>{el.innerHTML=card()});
+    if(C.onCard)try{C.onCard()}catch(e){}
+    if(!box)return;all().then(l=>{snaps=l}).catch(()=>{snaps=[]}).then(()=>{box.innerHTML=panelHTML();if(lastMsg)msg(lastMsg)})}
+  function click(e){const b=e.target.closest&&e.target.closest('[data-ib]');if(!b||!C||b.tagName==='SELECT')return;const a=b.dataset.ib;
+    if(a==='save'){e.preventDefault();saveOff()}
+    else if(a==='later'){setMeta({snooze:dayKey()});render()}
+    else if(a==='restore'){const day=b.dataset.day;if(armed!==day){armed=day;clearTimeout(armT);armT=setTimeout(()=>{armed=null;render()},5000);render();return}
+      armed=null;restore(day).catch(()=>{msg('That copy could not be restored.')})}}
+  function change(e){const s=e.target;if(s&&s.dataset&&s.dataset.ib==='every'){setMeta({every:+s.value,snooze:0});render()}}
+  function init(cfg){C=Object.assign({btn:'',what:'data',onSaved:null,mount:null},cfg);
+    const ready=snapshot();
+    document.addEventListener('click',click);document.addEventListener('change',change);
+    ready.then(()=>render());return ready}
+  // style: uses each app's colours where they exist
+  if(!document.getElementById('ib-style')){const st=document.createElement('style');st.id='ib-style';st.textContent=
+    `.ib-card{border:1px solid var(--line,#8884);border-radius:12px;padding:12px 14px;margin:0 0 14px;background:var(--surface,var(--card,transparent))}
+    .ib-card p,.ib-note{margin:6px 0 10px;color:var(--muted,var(--mute,inherit));font-size:14px;line-height:1.45}
+    .ib-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ib-h{font-weight:700;margin:14px 0 2px}.ib-panel .ib-h:first-child{margin-top:0}
+    .ib-sel{display:inline-flex;gap:6px;align-items:center;font-size:14px}.ib-sel select{font:inherit;padding:6px 8px;border-radius:8px}
+    .ib-list{list-style:none;padding:0;margin:6px 0}.ib-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line,#8884);font-size:14px}
+    .ib-msg{font-size:14px;margin:8px 0 0}`;(document.head||document.documentElement).appendChild(st)}
+  return{init,render,card,due,snapshot,saveOff,restore,list:()=>all(),meta,_dayKey:dayKey};
+})();
+/* ==== end IronBackup ==== */
+
+IronBackup.init({app:'arc-and-iron',label:'Arc & Iron',what:'workouts, check-ins and progress',btn:'btn ghost small',mount:'ibPanel',
+  own:k=>k.startsWith('ironflow')&&k!=='ironflow-today',
+  file:()=>bkData(),fileName:()=>'arc-and-iron-backup-'+IronBackup._dayKey()+'.json',
+  summary:d=>{let n=0,c=0;try{n=JSON.parse(d['ironflow-logs']||'[]').length;c=JSON.parse(d['ironflow-checks']||'[]').length}catch(e){}return n+' workout'+(n===1?'':'s')+(c?', '+c+' check-in'+(c===1?'':'s'):'')},
+  hasData:()=>{try{return JSON.parse(localStorage.getItem('ironflow-logs')||'[]').length>0}catch(e){return false}}});
+</script>
 <script>
 const EQ={
   kb:{name:'Kettlebell',unit:'kg',lists:{kg:[4,6,8,10,12,14,16,18,20,22,24,28,32,36,40,48],lb:[5,10,15,20,25,30,35,40,45,50,53,60,70,80,88,97,106]},pair:true},
@@ -1313,7 +1441,7 @@ const NEED_WORD={pair:'a matching pair',bar:'a pull-up bar',dip:'a dip station',
 function gearOk(eq,need){if(!need||!need.length)return true;return need.some(k=>{if(k==='pair'){const o=NO_TODAY;NO_TODAY=true;try{return hasPair(eq)}finally{NO_TODAY=o}}return bwExt().includes(k)})}
 const moveNeed=x=>x?(x.d?['pair']:x.eq==='bw'?BW_NEED[x.name]||null:null):null;
 const xOk=x=>!x||gearOk(x.eq,moveNeed(x));
-const flowOk=f=>!f||f.eq!=='bw'||gearOk('bw',BW_NEED[f.name]);
+const flowOk=f=>!f||(f.mine?f.steps.every(n=>xOk(X.find(x=>x.name===n&&x.eq===f.eq))):f.eq!=='bw'||gearOk('bw',BW_NEED[f.name]));
 const needTxt=need=>listJoinOr((need||[]).map(k=>NEED_WORD[k]||k));
 const listJoinOr=a=>a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' or '+a[a.length-1];
 const altHands=m=>!!(m&&(m.alt||(m.eq&&X.some(x=>x.alt&&x.name===m.name&&x.eq===m.eq))));
@@ -2016,7 +2144,7 @@ function warmBlock(eqs,min){
 function coolBlock(min){return{kind:'Cool-down',title:'Cool-down',min,fmt:'Hold each stretch, breathing slowly through the nose.',moves:shuffle(COOL).slice(0,Math.max(3,Math.min(5,Math.round(min/1.2)))).map(n=>({name:n,dose:'45–60 s'}))}}
 
 function flowBlock(eqs,min,used,pref){
-  let f=pref?FLOWS.find(x=>x.name===pref&&eqs.includes(x.eq)&&!limitedFlow(x)&&flowOk(x)):null;
+  let f=pref?allFlows().find(x=>x.name===pref&&eqs.includes(x.eq)&&!limitedFlow(x)&&flowOk(x)):null;
   if(!f){
     let fe=eqs;const ctx=BUILD_CTX,FL=FLOWS.filter(x=>!limitedFlow(x)&&flowOk(x));
     if(ctx&&ctx.rest.length){const safe=eqs.filter(k=>!ctx.rest.some(g=>(FLOW_MUSCLES[k]||{})[g]===2));if(safe.length){if(safe.length<eqs.length)ctx.avoided=true;fe=safe}}
@@ -2025,6 +2153,7 @@ function flowBlock(eqs,min,used,pref){
       if(!opts.length)opts=FL.filter(x=>fe.includes(x.eq)&&!skillLocked(x,40))}
     if(!opts.length)opts=FL.filter(x=>fe.includes(x.eq)&&x.lvl<=S.level&&!used.has(x.name));
     if(!opts.length)opts=FL.filter(x=>fe.includes(x.eq)&&x.lvl<=S.level);
+    {const mine=myFlowObjs().filter(x=>x.mix&&fe.includes(x.eq)&&!used.has(x.name)&&!limitedFlow(x)&&flowOk(x));if(mine.length&&opts.length&&Math.random()<.35)opts=mine;else if(!opts.length)opts=mine}
     if(!opts.length)return null;
     const top=opts.filter(x=>x.lvl===S.level);f=(top.length&&Math.random()<.6)?rnd(top):rnd(opts);
   }
@@ -2032,7 +2161,7 @@ function flowBlock(eqs,min,used,pref){
   const rl=rackList(f.eq);let wt=rl.length?wLab(midItem(rl)):'',up;
   const pp=progPick(f.name,f.eq,false);let need;if(pp){wt=wLab(pp.wt);if(pp.dir!=='hold')up={from:pp.from,dir:pp.dir};need=pp.need}
   const work=S.level===1?45:60,rest=30;const rounds=Math.max(2,Math.floor((min*60-120)/(work+rest)));
-  return{kind:'Flow',title:f.name,min,flow:f,wt,up,need,fmt:`Learn it first: 2 minutes of slow cycles, pausing at each position. Then flow ${work} s on, ${rest} s off for ${rounds} rounds. ${f.eq==='bw'?'Keep each cycle smooth and controlled; rest when form slips.':f.sw==='mid'?'Each cycle covers both lead sides: the hand switch in the middle changes your lead.':f.sw==='end'?'The hand switch at the end of each cycle changes your lead side, so cycles alternate sides.':'Switch your lead side every cycle.'}`,note:f.note,timer:{work,rest,rounds,lead:120}};
+  return{kind:'Flow',title:f.name,min,flow:f,wt,up,need,fmt:`Learn it first: 2 minutes of slow cycles, pausing at each position. Then flow ${work} s on, ${rest} s off for ${rounds} rounds. ${f.eq==='bw'?'Keep each cycle smooth and controlled; rest when form slips.':f.sw==='none'?'No lead side to switch: keep each cycle smooth and even.':f.sw==='mid'?'Each cycle covers both lead sides: the hand switch in the middle changes your lead.':f.sw==='end'?'The hand switch at the end of each cycle changes your lead side, so cycles alternate sides.':'Switch your lead side every cycle.'}`,note:f.note,timer:{work,rest,rounds,lead:120}};
 }
 function forced(p,names){
   if(!names)return null;
@@ -2199,6 +2328,8 @@ function eqBanner(eq,wt,opts={}){
 function eqLabel(eqs){return eqs.map(k=>EQ[k].name).join(' + ')}
 // moves and flows that were renamed: old log name -> current name, so history and weights carry over
 const RENAMED={'mace|Ballistic curl':'Ballistic curl 360','mace|Hand switches':'Prayer switch','mace|Mace overhead press':'Offset press','kb|Bottoms-up press':'Crush press','club|Two-hand 180':'One-hand 180','club|Half Mill to Torch Press':'Rotational Torch Press to Half Reverse Mill','club|Half Mill to Rotational Torch Press':'Rotational Torch Press to Half Reverse Mill','club|Two-hand swipe':'Swipe','club|Pullover':'Two-hand arm cast','club|One-hand pullover':'Arm cast'};
+// renamed flows of your own (S.myRenamed, from the flow builder) carry their history the same way
+try{Object.assign(RENAMED,S.myRenamed||{})}catch(e){}
 const sameMove=(logName,name,eq)=>logName===name||RENAMED[eq+'|'+logName]===name;
 function lastFor(name,eq){
   let best=null;
@@ -3102,7 +3233,7 @@ function buildPractice(eq){
 }
 function startPractice(eq){if(!activeEq().includes(eq)){goPaths(eq);return}const w=buildPractice(eq);if(w)startGuided(w,0)}
 function practiceGuided(b,base,steps){
-  b.moves.forEach((m,mi)=>{const fl=m.fl?FLOWS.find(f=>f.name===m.fl&&f.eq===m.eq):null;
+  b.moves.forEach((m,mi)=>{const fl=m.fl?allFlows().find(f=>f.name===m.fl&&f.eq===m.eq):null;
     for(let r=1;r<=2;r++){
       steps.push(Object.assign({},base,{name:m.name,detail:`Practice · round ${r} of 2 · ${m.dose}`,wt:m.wt,eq:m.eq,cue:m.cue,secs:fl?120:null,flow:fl,demoName:m.demo||null,one:!!m.u,lastKey:m.basic?null:[m.fl||m.name,m.eq]}));
       if(!(mi===b.moves.length-1&&r===2))steps.push(Object.assign({},base,{name:'Rest',detail:r<2?'Next: '+m.name+', round 2':'Next: '+b.moves[mi+1].name,rest:true,secs:45}))}})}
@@ -3261,7 +3392,7 @@ function progState(id){return progList().find(x=>x.id===id)||null}
 function progAvail(p){const a=activeEq();return p.needs==='any2'?a.length>=2:p.needs.every(k=>a.includes(k))}
 function progNeedBasics(p){const a=activeEq();return needBasics(p.needs==='any2'?a:p.needs.filter(k=>a.includes(k)))}
 function progLimited(p){const hit=new Set();for(let w=1;w<=p.weeks;w++)for(let d=1;d<=p.days;d++){const sp=p.day(w,d);(sp.force||[]).forEach(n=>{const x=X.find(z=>z.name===n);if(x&&limitedX(x))hit.add(n.toLowerCase())});
-    if(sp.flow){const f=FLOWS.find(z=>z.name===sp.flow);if(f&&limitedFlow(f))hit.add(f.name)}}return [...hit]}
+    if(sp.flow){const f=allFlows().find(z=>z.name===sp.flow);if(f&&limitedFlow(f))hit.add(f.name)}}return [...hit]}
 const progLimHTML=p=>{const l=progLimited(p);return l.length?`<p class="hint">Some sessions use ${esc(listJoin(l))}, which your movement limits leave out. Those parts are swapped for other moves.</p>`:''};
 const progLockHTML=p=>{const nb=progNeedBasics(p);return nb.length?`<span class="hint">Finish the Basics on your ${esc(eqNames(nb))} path to start this. <button class="link" type="button" data-gopath="${nb[0]}">Go to Basics</button></span>`:''};
 function progEqs(p,spec){const a=activeEq(),all=p.needs==='any2'?a:p.needs.filter(k=>a.includes(k));
@@ -3496,7 +3627,7 @@ const fmtDate=ts=>new Date(ts).toLocaleDateString(undefined,{month:'short',day:'
 function musclesFor(moves,type){
   const m={};
   moves.forEach(mv=>{let map=null;
-    if(mv.flow){const f=FLOWS.find(z=>z.name===mv.name&&z.eq===mv.eq);map=(f&&flowMuscles(f))||FLOW_MUSCLES[mv.eq]}else{const ex=X.find(x=>x.name===mv.name&&x.eq===mv.eq);map=ex?moveMuscles(ex):null}
+    if(mv.flow){const f=allFlows().find(z=>z.name===mv.name&&z.eq===mv.eq);map=(f&&flowMuscles(f))||FLOW_MUSCLES[mv.eq]}else{const ex=X.find(x=>x.name===mv.name&&x.eq===mv.eq);map=ex?moveMuscles(ex):null}
     if(map)for(const g in map)m[g]=(m[g]||0)+map[g]});
   if(!Object.keys(m).length&&TYPE_MUSCLES[type])Object.assign(m,TYPE_MUSCLES[type]);
   const tot=Object.values(m).reduce((a,b)=>a+b,0)||1;const out={};for(const g in m)out[g]=Math.round(m[g]/tot*1000)/1000;return out;
@@ -4599,6 +4730,7 @@ function bsSync(){const set=(id,t)=>{const e=$('bsS-'+id);if(e&&e.textContent!==
   set('rec',[due?due+' scheduled today':'',rt?rt.textContent:''].filter(Boolean).join(' · '));
   const ae=activeEq();set('eq',activeSetup().name+(ae.length?' · '+ae.map(k=>EQ[k].name).join(', '):' · nothing selected'));
   set('set',S.mode==='week'?`Weekly plan · ${S.planWeeks||4} week${(S.planWeeks||4)>1?'s':''}`:`Single workout · ${GOALS[S.goal]||''} · ${S.minutes} min`);
+  {const n=(S.myFlows||[]).length;set('flows',MF?'Editing':n?n+' saved':'Build your own')}
   hide('out',!current);let ot='';
   if(current){const w=current.single||(current.week&&current.week[selDay]);const K=w&&!w.stub?wKind(w):null;if(K)ot=`${K.t} · ${K.when||K.name} · ${GOALS[w.type]} ${w.minutes} min`}
   set('out',ot)}
@@ -4631,6 +4763,121 @@ function contItems(){
   if(Object.keys(PATHS).some(eq=>activeEq().includes(eq)&&pOpen(eq,1).length))it.push('skills');
   return it;
 }
+/* ---------- Add to Calendar ----------
+   calCardHTML() (last card on Continue, data-ck="cal") lists the plan and program sessions coming up in the next
+   CAL_DAYS days (upcoming()) and makes an .ics file of them: each session at S.calTime (default 07:00, local time),
+   its planned minutes long, with an alert S.calAlert minutes before (0 = none). UIDs are stable per session
+   (calUid()), so a calendar that matches UIDs updates the event instead of adding a second one. S.calAt = last time. */
+const CAL_DAYS=42;
+function calUid(u){return (u.src==='prog'?'prog-'+u.id+'-'+((progList().find(x=>x.id===u.id)||{}).start||'')+'-w'+u.pw+'d'+u.pd:'plan-'+((planNorm()||{}).id||'p')+'-w'+(u.k+1)+'-'+u.i)+'@arc-and-iron'}
+function calSessions(){return upcoming(CAL_DAYS)}
+function icsText(list){const t=(S.calTime||'07:00').split(':'),hh=+t[0]||7,mm=+t[1]||0,al=S.calAlert==null?30:+S.calAlert;
+  const p2=n=>String(n).padStart(2,'0'),stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+Z$/,'Z');
+  const escI=x=>String(x).replace(/\\/g,'\\\\').replace(/;/g,'\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+  const fold=l=>{const out=[];while(l.length>73){out.push(l.slice(0,73));l=' '+l.slice(73)}out.push(l);return out.join('\r\n')};
+  const url=location.origin+location.pathname+'#continue',L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Arc & Iron//Workouts//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Arc & Iron'];
+  list.forEach(u=>{const d=u.date.replace(/-/g,''),eq=(u.eqs||[]).map(e=>EQ[e]?EQ[e].name:e).join(', ');
+    L.push('BEGIN:VEVENT','UID:'+calUid(u),'DTSTAMP:'+stamp,'DTSTART:'+d+'T'+p2(hh)+p2(mm)+'00','DURATION:PT'+(+u.minutes||30)+'M',
+      'SUMMARY:'+escI('Arc & Iron · '+(u.src==='prog'?u.why:'Plan · '+GOALS[u.type])),
+      'DESCRIPTION:'+escI(u.label+(eq?'\nGear: '+eq:'')+'\nOpen Arc & Iron: '+url),'URL:'+url);
+    if(al>0)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+escI('Workout in '+al+' min'),'TRIGGER:-PT'+al+'M','END:VALARM');
+    L.push('END:VEVENT')});
+  L.push('END:VCALENDAR');return L.map(fold).join('\r\n')+'\r\n'}
+function calCardHTML(){const list=calSessions();if(!list.length)return'';const al=S.calAlert==null?30:+S.calAlert;
+  const last=list[list.length-1],fmt=ds=>new Date(ds+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  return `<article class="ccard" data-ck="cal"><div class="eyebrow">Calendar</div><h3 class="cf-only">Add your sessions</h3>
+    <p class="hint">Put your next ${list.length} plan and program session${list.length===1?'':'s'} (through ${fmt(last.date)}) on your phone’s calendar, with a reminder before each one.</p>
+    <div class="go" style="align-items:center"><label class="hint">Time <input type="time" id="calTime" value="${esc(S.calTime||'07:00')}"></label>
+      <label class="hint">Remind me <select id="calAlert">${[[0,'No reminder'],[10,'10 min before'],[30,'30 min before'],[60,'1 hour before'],[120,'2 hours before']].map(([v,t])=>`<option value="${v}"${v===al?' selected':''}>${t}</option>`).join('')}</select></label></div>
+    <div class="go"><button class="btn small" id="calGo" type="button">Add to Calendar</button></div>
+    <p class="hint">${S.calAt?'Last added '+fmt(ymd(new Date(S.calAt)))+'. ':''}On iPhone, tap <b>Add All</b> on the screen that opens. If your schedule changes, add them again and delete any old ones that show twice.</p>
+    <p class="msg" id="calMsg" hidden></p></article>`}
+function calWire(box){const go=box.querySelector('#calGo');if(!go)return;
+  box.querySelector('#calTime').onchange=e=>{S.calTime=e.target.value||'07:00';save()};
+  box.querySelector('#calAlert').onchange=e=>{S.calAlert=+e.target.value;save()};
+  go.onclick=()=>{const list=calSessions();if(!list.length)return;
+    const f=new Blob([icsText(list)],{type:'text/calendar'}),a=document.createElement('a');a.href=URL.createObjectURL(f);a.download='arc-and-iron-sessions.ics';
+    document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+    S.calAt=Date.now();save();const m=box.querySelector('#calMsg');if(m){m.textContent='Calendar file made with '+list.length+' session'+(list.length===1?'':'s')+'.';m.hidden=false}}}
+/* ---------- Your flows (flow builder) ----------
+   S.myFlows = [{id:'mf…', name, eq, sw:'end'|'mid'|'none', steps:[X move names], doses:[text per step], note, mix, at}].
+   Kept in settings, so the backup file and the daily snapshots carry them. myFlowObjs() turns them into FLOWS-shaped
+   objects (mine:true, lvl = hardest step) and allFlows() = FLOWS + them: flowBlock() (pref and, when mix is on, the
+   random pick, about a third of the time), guided practice, the muscles of a logged flow and the flow demo button
+   read allFlows(). They are not on the skill paths and don't count toward the flow achievements. Names never match a
+   built-in flow or another of yours (logs refer to flows by name). Editor state lives in MF while open. */
+let MF=null,mfDel=null,mfMsg='';
+const MF_SW=[['end','Switch at the end','Each cycle ends by handing over, so cycles alternate lead sides'],['mid','Both sides each cycle','A hand switch in the middle covers both sides'],['none','No sides','Two-handed and even, nothing to switch']];
+function myFlowObjs(){return (S.myFlows||[]).map(m=>{const xs=m.steps.map(n=>X.find(x=>x.name===n&&x.eq===m.eq));
+  const cyc=m.steps.map((n,i)=>n+(m.doses&&m.doses[i]?' ('+m.doses[i]+')':'')).join(' → ');
+  return{name:m.name,eq:m.eq,lvl:Math.max(1,...xs.map(x=>x?x.lvl:1)),sw:m.sw||'end',steps:m.steps.slice(),note:'Each cycle: '+cyc+'.'+(m.note?' '+m.note:''),mine:true,id:m.id,mix:m.mix!==false}})}
+function allFlows(){return FLOWS.concat(myFlowObjs())}
+const mfMoves=eq=>X.filter(x=>x.eq===eq);
+function mfNameErr(name,id){const n=name.trim().toLowerCase();if(!n)return'Give your flow a name.';
+  if(FLOWS.some(f=>f.name.toLowerCase()===n))return'That name is taken by a flow in the library. Pick another.';
+  if((S.myFlows||[]).some(f=>f.id!==id&&f.name.toLowerCase()===n))return'You already have a flow with that name.';return''}
+function mfWarn(d){const out=[],xs=d.steps.map(st=>X.find(x=>x.name===st.n&&x.eq===d.eq)).filter(Boolean);
+  const lim=xs.filter(limitedX).map(x=>x.name);if(lim.length)out.push(`${lim.join(', ')} ${lim.length>1?'are':'is'} outside your movement limits, so this flow won't be mixed into workouts.`);
+  const gear=xs.filter(x=>!xOk(x)).map(x=>x.name);if(gear.length)out.push(`${gear.join(', ')} need${gear.length>1?'':'s'} gear your setup doesn't have.`);
+  const nod=d.steps.filter(st=>window.Demos&&Demos.has&&!Demos.has(st.n,d.eq)).map(st=>st.n);if(nod.length)out.push(`No animated demo yet for ${nod.join(', ')}; the preview skips ${nod.length>1?'them':'it'}.`);
+  return out}
+function mfEditorHTML(){const d=MF,lv=['','Beginner','Intermediate','Advanced'],eqs=Object.keys(EQ).filter(k=>S.eq[k]);
+  const opts=[1,2,3].map(l=>{const ms=mfMoves(d.eq).filter(x=>x.lvl===l);return ms.length?`<optgroup label="${lv[l]}">${ms.map(x=>`<option value="${esc(x.name)}">${esc(x.name)}${x.alt?' (switches hands)':''}${limitedX(x)?' · limited':''}</option>`).join('')}</optgroup>`:''}).join('');
+  const w=mfWarn(d);
+  return `<div class="mfed">
+    <label class="field"><span>Name</span><input type="text" id="mfName" maxlength="40" autocomplete="off" value="${esc(d.name)}" placeholder="e.g. Morning Mace Flow"></label>
+    <div class="field"><span>Implement</span><div class="seg" role="group">${eqs.map(k=>`<button type="button" data-mf="eq:${k}" aria-pressed="${k===d.eq}">${esc(EQ[k].name)}</button>`).join('')}</div></div>
+    <div class="field"><span>Moves, in order</span>
+      ${d.steps.length?`<ol class="mfsteps">${d.steps.map((st,i)=>`<li><span class="mfn">${esc(st.n)}</span><input type="text" class="mfdose" data-mfdose="${i}" maxlength="24" value="${esc(st.d||'')}" placeholder="1 rep" aria-label="Amount for ${esc(st.n)}">
+        <span class="mfbtns"><button type="button" class="btn ghost small" data-mf="up:${i}" aria-label="Move up"${i?'':' disabled'}>↑</button><button type="button" class="btn ghost small" data-mf="dn:${i}" aria-label="Move down"${i<d.steps.length-1?'':' disabled'}>↓</button><button type="button" class="btn ghost small" data-mf="rm:${i}" aria-label="Remove">✕</button></span></li>`).join('')}</ol>`:`<p class="hint">No moves yet. Add them in the order you flow through them.</p>`}
+      <div class="go"><select id="mfAdd" aria-label="Move to add">${opts}</select><button type="button" class="btn ghost small" data-mf="add">Add move</button></div>
+      <span class="hint">The amount is optional: “1 rep”, “2 each way”, “10 s”. It shows in the flow’s description.</span></div>
+    <div class="field"><span>Lead side</span><div class="seg" role="group">${MF_SW.map(([k,t])=>`<button type="button" data-mf="sw:${k}" aria-pressed="${d.sw===k}">${t}</button>`).join('')}</div><span class="hint">${MF_SW.find(x=>x[0]===d.sw)[2]}.</span></div>
+    <label class="field"><span>Notes (optional)</span><textarea id="mfNote" rows="2" maxlength="300" placeholder="Cues to remember, where to breathe…">${esc(d.note||'')}</textarea></label>
+    <label class="pairrow check"><input type="checkbox" id="mfMix"${d.mix!==false?' checked':''}> Mix it into workouts I build</label>
+    ${w.length?`<p class="hint mfwarn">${w.map(esc).join('<br>')}</p>`:''}
+    ${mfMsg?`<p class="msg">${esc(mfMsg)}</p>`:''}
+    <div class="go"><button type="button" class="btn" data-mf="save">Save flow</button><button type="button" class="btn ghost small" data-mf="prev"${d.steps.length?'':' disabled'}>▶ Preview</button><button type="button" class="link" data-mf="cancel">Cancel</button></div></div>`}
+function mfListHTML(){const fl=myFlowObjs();
+  let h=`<p class="note">Chain moves from the library into a flow of your own. Preview it as one animated flow, train it in a workout, and mix it into the workouts you build.</p>`;
+  h+=fl.map(f=>{const m=S.myFlows.find(x=>x.id===f.id);return `<article class="mfcard">${eqBanner(f.eq,'')}<h4>${esc(f.name)}</h4>
+    <p class="hint">${esc(f.note)}</p>
+    <div class="go"><button type="button" class="btn small" data-mf="use:${f.id}">Use in a workout</button><button type="button" class="btn ghost small" data-mf="demo:${f.id}">▶ Demo</button><button type="button" class="btn ghost small" data-mf="edit:${f.id}">Edit</button><button type="button" class="link" data-mf="del:${f.id}">${mfDel===f.id?'Tap again to delete':'Delete'}</button></div>
+    <label class="pairrow check"><input type="checkbox" data-mfmix="${f.id}"${m.mix!==false?' checked':''}> Mix into workouts I build</label></article>`}).join('');
+  return h+(mfMsg?`<p class="msg">${esc(mfMsg)}</p>`:'')+`<div class="go"><button type="button" class="btn" data-mf="new">+ New flow</button></div>`}
+function renderMyFlows(){const box=$('myFlowBox');if(!box)return;box.innerHTML=MF?mfEditorHTML():mfListHTML();if(typeof bsSync==='function')bsSync()}
+function mfRead(){if(!MF)return;const n=$('mfName'),t=$('mfNote'),x=$('mfMix');if(n)MF.name=n.value;if(t)MF.note=t.value;if(x)MF.mix=x.checked;
+  document.querySelectorAll('[data-mfdose]').forEach(i=>{const st=MF.steps[+i.dataset.mfdose];if(st)st.d=i.value.trim()})}
+function mfOpen(id){const m=id&&(S.myFlows||[]).find(x=>x.id===id),eq=activeEq()[0]||'mace';
+  MF=m?{id:m.id,name:m.name,eq:m.eq,sw:m.sw||'end',steps:m.steps.map((n,i)=>({n,d:(m.doses||[])[i]||''})),note:m.note||'',mix:m.mix!==false}
+     :{id:null,name:'',eq,sw:eq==='bw'||eq==='kb'?'none':'end',steps:[],note:'',mix:true};mfMsg='';renderMyFlows()}
+function mfSave(){mfRead();const d=MF,err=mfNameErr(d.name,d.id)||(d.steps.length<2?'Add at least two moves.':'');if(err){mfMsg=err;renderMyFlows();return}
+  const rec={id:d.id||'mf'+Date.now().toString(36),name:d.name.trim().replace(/\s+/g,' '),eq:d.eq,sw:d.sw,steps:d.steps.map(s=>s.n),doses:d.steps.map(s=>s.d||''),note:(d.note||'').trim(),mix:d.mix!==false,at:Date.now()};
+  S.myFlows=S.myFlows||[];const i=S.myFlows.findIndex(x=>x.id===rec.id),old=i>=0?S.myFlows[i]:null;
+  if(old&&old.name!==rec.name){const k=old.eq+'|'+old.name;RENAMED[k]=rec.name;(S.myRenamed=S.myRenamed||{})[k]=rec.name}
+  if(i>=0)S.myFlows[i]=rec;else S.myFlows.push(rec);tagMemo.clear();save();MF=null;mfMsg='Saved '+rec.name+'.';renderMyFlows();setTimeout(()=>{mfMsg=''},50)}
+function mfUse(f){if(!eqUsable(S.eq,f.eq)){mfMsg=`Turn on your ${EQ[f.eq].name.toLowerCase()} in your setup to train this flow.`;renderMyFlows();return}
+  const w=buildWorkout('flow',[f.eq],S.minutes,{flow:f.name});if(!w||!w.blocks.some(b=>b.flow&&b.flow.name===f.name)){mfMsg='This flow is outside your movement limits or needs gear you don’t have, so it can’t go in a workout.';renderMyFlows();return}
+  current={single:w};keepBuilt();render();showOut()}
+// the demo plays the steps that have animations, one after another
+function mfDemo(f){const ok=window.Demos&&Demos.has?f.steps.filter(n=>Demos.has(n,f.eq)):[];
+  if(!ok.length||!Demos.openFlow(Object.assign({},f,{steps:ok}))){mfMsg='None of these moves has an animated demo yet.';renderMyFlows()}}
+function mfWire(){const box=$('myFlowBox');if(!box||box.dataset.w)return;box.dataset.w='1';
+  box.addEventListener('click',e=>{const b=e.target.closest('[data-mf]');if(!b||b.disabled)return;const[a,v]=b.dataset.mf.split(':');mfRead();
+    if(a!=='del')mfDel=null;if(a!=='save')mfMsg='';
+    const f=v&&myFlowObjs().find(x=>x.id===v);
+    if(a==='new')mfOpen(null);else if(a==='edit')mfOpen(v);else if(a==='cancel'){MF=null;renderMyFlows()}
+    else if(a==='save')mfSave();
+    else if(a==='eq'){if(MF.eq!==v){MF.eq=v;MF.steps=MF.steps.filter(st=>X.some(x=>x.name===st.n&&x.eq===v));MF.sw=v==='bw'||v==='kb'?'none':'end'}renderMyFlows()}
+    else if(a==='sw'){MF.sw=v;renderMyFlows()}
+    else if(a==='add'){const sel=$('mfAdd');if(sel&&sel.value){MF.steps.push({n:sel.value,d:''});renderMyFlows();const ns=$('mfAdd');if(ns)ns.value=sel.value}}
+    else if(a==='up'||a==='dn'){const i=+v,j=a==='up'?i-1:i+1;if(MF.steps[j]){[MF.steps[i],MF.steps[j]]=[MF.steps[j],MF.steps[i]]}renderMyFlows()}
+    else if(a==='rm'){MF.steps.splice(+v,1);renderMyFlows()}
+    else if(a==='prev')mfDemo({name:MF.name.trim()||'Your flow',eq:MF.eq,steps:MF.steps.map(s=>s.n),sw:MF.sw});
+    else if(a==='demo'&&f)mfDemo(f);
+    else if(a==='use'&&f)mfUse(f);
+    else if(a==='del'){if(mfDel!==v){mfDel=v;renderMyFlows();return}mfDel=null;S.myFlows=S.myFlows.filter(x=>x.id!==v);save();renderMyFlows()}});
+  box.addEventListener('change',e=>{const c=e.target;if(c.dataset&&c.dataset.mfmix){const m=S.myFlows.find(x=>x.id===c.dataset.mfmix);if(m){m.mix=c.checked;save()}}})}
 function renderContinue(){
   const box=$('cont');if(!box)return;const st=Store.state,items=contItems();
   $('contDot').hidden=!items.some(x=>x!=='skills')&&!upcoming(1).some(u=>u.date===todayStr());
@@ -4690,8 +4937,8 @@ function renderContinue(){
   const gst=goalStats();
   if(!items.length)h=`<div class="empty"><p><b>Nothing in progress yet.</b> Workouts you build, weekly plans, programs and skill paths you start will show up here so you can pick up where you left off.</p>
       <div class="go"><button class="btn" data-c="tobuild">Build a workout</button><button class="btn ghost" data-c="progs">Browse programs</button></div></div>`;
-  box.innerHTML=(gst?goalCardHTML(gst,true).replace('<article class="goal','<article data-ck="goal" class="goal'):'')+tday+h;
-  contFold(box);
+  box.innerHTML=(gst?goalCardHTML(gst,true).replace('<article class="goal','<article data-ck="goal" class="goal'):'')+tday+h+calCardHTML();
+  contFold(box);calWire(box);
   box.querySelectorAll('[data-goal="see"]').forEach(b=>b.onclick=()=>go('progress'));
   box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const[k,a,c]=b.dataset.c.split(':');const r=readResume();
     if(k==='resume'&&r)startGuided(r.w,0,r);
@@ -4756,15 +5003,12 @@ try{renderSettings();renderPrograms()}catch(e){}
   else generate()}
 {const h=(location.hash||'').slice(1);go(VIEWS.includes(h)?h:(contItems().some(x=>x!=='skills')?'continue':'build'),true)}
 Store.init();
+mfWire();renderMyFlows();
 setTimeout(maybeOnboard,0);
 /* ---- backup ---- */
-$('bkSave').onclick=()=>{
-  const data={app:'arc-and-iron',version:1,exported:new Date().toISOString(),settings:S,logs:Store.logs,checks:Store.checks,state:Store.state};
-  const blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='arc-and-iron-backup-'+todayStr()+'.json';document.body.appendChild(a);a.click();
-  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
-  const m=$('bkMsg');m.textContent='Backup downloaded.';m.hidden=false;setTimeout(()=>m.hidden=true,4000);
-};
+// the backup file; IronBackup (top of the page) saves it off the phone and keeps daily copies on it
+function bkData(){return{app:'arc-and-iron',version:1,exported:new Date().toISOString(),settings:S,logs:Store.logs,checks:Store.checks,state:Store.state}}
+$('backupBox').addEventListener('toggle',()=>{if($('backupBox').open)IronBackup.render()});
 $('bkFile').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;const m=$('bkMsg');
   try{const d=JSON.parse(await f.text());if(d.app!=='arc-and-iron'||!Array.isArray(d.logs))throw new Error('x');
@@ -4772,7 +5016,7 @@ $('bkFile').onchange=async e=>{
     const cids=new Set(Store.checks.map(c=>c.id));(d.checks||[]).forEach(c=>{if(!cids.has(c.id))Store.checks.push(c)});
     if(d.state)Store.state=Object.assign({skills:{},program:null},d.state);
     if(d.settings){S=Object.assign(S,d.settings);linkSetups();save();applyLook();renderLook();renderProfile();ciUnits()}
-    Store.saveLocal();renderRack();renderSettings();renderTrack();m.textContent='Restored '+d.logs.length+' workouts.';
+    Store.saveLocal();renderRack();renderSettings();renderTrack();renderMyFlows();m.textContent='Restored '+d.logs.length+' workouts.';
   }catch(err){m.textContent='That file is not an Arc & Iron backup.'}
   m.hidden=false;e.target.value='';
 };
@@ -4806,7 +5050,7 @@ window.DemoMuscles={box:null,ctx:null,cur:null,ck:null,
 /* ---- animated demos ---- */
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-demo],[data-flowdemo]');if(!b||!window.Demos)return;
-  if(b.dataset.flowdemo){const f=FLOWS.find(x=>x.name===b.dataset.flowdemo);if(f)Demos.openFlow(f)}
+  if(b.dataset.flowdemo){const f=allFlows().find(x=>x.name===b.dataset.flowdemo);if(f)Demos.openFlow(f)}
   else Demos.open(b.dataset.demo,b.dataset.eq);
 });
 /* ---- offline + updates ---- */
