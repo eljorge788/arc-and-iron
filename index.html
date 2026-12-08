@@ -1049,6 +1049,11 @@ html.guiding,html.guiding body{overflow:hidden}
     </details></div>
   </details>
 
+  <details class="lib" id="feedbackBox" data-fb-box hidden>
+    <summary>Send feedback</summary>
+    <div class="libgrid"><div id="fbPanel"></div></div>
+  </details>
+
   <details class="lib" id="backupBox">
     <summary>Back up your data</summary>
     <div class="libgrid">
@@ -1205,6 +1210,84 @@ IronBackup.init({app:'arc-and-iron',label:'Arc & Iron',what:'workouts, check-ins
   file:()=>bkData(),fileName:()=>'arc-and-iron-backup-'+IronBackup._dayKey()+'.json',
   summary:d=>{let n=0,c=0;try{n=JSON.parse(d['ironflow-logs']||'[]').length;c=JSON.parse(d['ironflow-checks']||'[]').length}catch(e){}return n+' workout'+(n===1?'':'s')+(c?', '+c+' check-in'+(c===1?'':'s'):'')},
   hasData:()=>{try{return JSON.parse(localStorage.getItem('ironflow-logs')||'[]').length>0}catch(e){return false}}});
+</script>
+<script>
+/* ==== IronFeedback: send an idea or a problem to the developer (shared by Arc & Iron, Iron Canteen, Iron Soul; keep the three copies the same) ====
+   One Google Form collects notes from all three apps; its responses sheet has a column per question.
+   The note is posted in the background (no-cors, so the reply can't be read: a network error keeps it in the outbox
+   and it is sent again when the phone is back online). Nothing the user has logged in the app is ever sent.
+   Config: {app, label, mount (id of the panel's element), btn (button class)}. Sections marked [data-fb-box] stay hidden until FORM is set. */
+const IronFeedback=(()=>{
+  const FORM={url:'',app:'',type:'',msg:'',contact:'',info:''}; // formResponse URL and entry.<id> names, filled in once the form exists
+  const OUT='fb-outbox',MAX=2000,TYPES=[['idea','Idea'],['problem','Something’s wrong'],['other','Other']];
+  let C=null,type='idea',sending=false,lastSent=0,note='';
+  const ready=()=>!!(FORM.url&&FORM.msg);
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const box=()=>C&&document.getElementById(C.mount);
+  const outbox=()=>{try{const a=JSON.parse(localStorage.getItem(OUT)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+  const setOut=a=>{try{if(a.length)localStorage.setItem(OUT,JSON.stringify(a.slice(-20)));else localStorage.removeItem(OUT)}catch(e){}};
+  // the only details sent with a note: which app, its version, how it's opened, and the kind of device
+  function device(){const u=navigator.userAgent||'',p=navigator.platform||'';
+    if(/iPad/.test(u)||(p==='MacIntel'&&navigator.maxTouchPoints>1))return'iPad';if(/iPhone|iPod/.test(u))return'iPhone';
+    if(/Android/.test(u))return'Android';if(/Mac/.test(p))return'Mac';if(/Win/.test(p))return'Windows';if(/CrOS/.test(u))return'Chromebook';if(/Linux/.test(p))return'Linux';return'Other'}
+  const installed=()=>!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
+  function version(){const d=new Date(document.lastModified);return isNaN(d)?'':d.toISOString().slice(0,10)}
+  const info=()=>[C.label,version()&&'version '+version(),installed()?'home-screen app':'browser',device()].filter(Boolean).join(' · ');
+  function post(n){const b=new URLSearchParams();const put=(k,v)=>{if(FORM[k]&&v)b.append(FORM[k],v)};
+    put('app',n.app);put('type',n.type);put('msg',n.msg);put('contact',n.contact);put('info',n.info);
+    return fetch(FORM.url,{method:'POST',mode:'no-cors',body:b})}
+  // sends what's waiting; a note leaves the outbox only once the request went out
+  async function flush(){if(!ready()||sending||navigator.onLine===false)return;const q=outbox();if(!q.length)return;sending=true;
+    for(const n of q){try{await post(n);setOut(outbox().filter(x=>x.id!==n.id))}catch(e){break}}
+    sending=false;render()}
+  function send(){const el=box();if(!el)return;const t=el.querySelector('[data-fb=msg]'),c=el.querySelector('[data-fb=contact]');
+    const msg=(t.value||'').trim(),contact=(c.value||'').trim().slice(0,200);
+    if(msg.length<3){say('Write a few words first.');t.focus();return}
+    if(Date.now()-lastSent<20000){say('Sent a moment ago. Give it a few seconds before sending another.');return}
+    const n={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts:Date.now(),app:C.label,type:(TYPES.find(x=>x[0]===type)||TYPES[0])[1],msg:msg.slice(0,MAX),contact,info:info()};
+    setOut(outbox().concat(n));lastSent=Date.now();t.value='';c.value='';
+    const off=navigator.onLine===false;
+    say(off?'Saved. You’re offline, so it will send the next time you open the app online.':'Thank you. Your note is on its way to the developer.');
+    flush()}
+  function say(t){note=t;const m=box()&&box().querySelector('[data-fb=say]');if(m){m.textContent=t;m.hidden=!t}}
+  const B=()=>C.btn?` class="${C.btn}"`:'';
+  function panel(){const q=outbox().length;
+    return `<div class="fb-panel">
+      <p class="fb-note">Have an idea, or something not working right? Tell the developer. Every note is read.</p>
+      <div class="fb-types" role="radiogroup" aria-label="Kind of note">${TYPES.map(([k,t])=>`<button type="button" role="radio" aria-checked="${k===type}" data-fb="type" data-k="${k}"${B()}>${t}</button>`).join('')}</div>
+      <label class="fb-lab">Your note<textarea data-fb="msg" rows="5" maxlength="${MAX}" placeholder="${type==='problem'?'What happened, and what did you expect?':'What would make the app better for you?'}"></textarea></label>
+      <label class="fb-lab">How can I reach you? <span class="fb-opt">(optional)</span><input data-fb="contact" type="text" maxlength="200" autocomplete="email" placeholder="Email or phone, only if you’d like a reply"></label>
+      <p class="fb-small">Leave this blank to stay anonymous. If you fill it in, it’s shared only with the developer, and only to answer your note.</p>
+      <div class="fb-row"><button type="button" data-fb="send"${B()}>Send to the developer</button></div>
+      <p class="fb-say" data-fb="say" role="status"${note?'':' hidden'}>${esc(note)}</p>
+      ${q?`<p class="fb-small">${q===1?'1 note is':q+' notes are'} waiting to send. ${navigator.onLine===false?'It will go when you’re back online.':'Trying again now.'}</p>`:''}
+      <details class="fb-what"><summary>What gets sent</summary>
+        <p class="fb-small">Only what you write here, plus: the app’s name and version, whether you opened it from your home screen or a browser, and the kind of device (for example, iPhone). Nothing you’ve logged in the app is ever included.</p>
+        <p class="fb-small">Notes go to a private Google Sheet that only the developer can see. No information or data from these apps will ever be sold.</p>
+      </details></div>`}
+  function render(){if(!C)return;document.querySelectorAll('[data-fb-box]').forEach(el=>{el.hidden=!ready()});
+    const el=box();if(!el||!ready())return;
+    // keep a half-written note when redrawing
+    const t=el.querySelector('[data-fb=msg]'),c=el.querySelector('[data-fb=contact]'),keep=t?[t.value,c.value]:null;
+    el.innerHTML=panel();if(keep){el.querySelector('[data-fb=msg]').value=keep[0];el.querySelector('[data-fb=contact]').value=keep[1]}}
+  function click(e){const b=e.target.closest&&e.target.closest('[data-fb]');if(!b||!C||!box()||!box().contains(b))return;
+    if(b.dataset.fb==='type'){type=b.dataset.k;box().querySelectorAll('[data-fb=type]').forEach(x=>x.setAttribute('aria-checked',x===b));
+      const t=box().querySelector('[data-fb=msg]');t.placeholder=type==='problem'?'What happened, and what did you expect?':'What would make the app better for you?'}
+    else if(b.dataset.fb==='send'){e.preventDefault();send()}}
+  function init(cfg){C=Object.assign({btn:'',mount:'fbPanel'},cfg);document.addEventListener('click',click);
+    window.addEventListener('online',flush);render();flush()}
+  if(!document.getElementById('fb-style')){const st=document.createElement('style');st.id='fb-style';st.textContent=
+    `.fb-note,.fb-small{color:var(--muted,var(--mute,inherit));line-height:1.45}.fb-note{margin:0 0 10px;font-size:15px}.fb-small{margin:6px 0 0;font-size:13px}
+    .fb-types{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.fb-types [aria-checked=true]{outline:2px solid var(--aqua,var(--accent,var(--copper,currentColor)));outline-offset:1px;font-weight:700}
+    .fb-lab{display:grid;gap:4px;font-size:14px;font-weight:600;margin:0 0 4px}.fb-lab+.fb-lab{margin-top:10px}.fb-opt{font-weight:400;color:var(--muted,var(--mute,inherit))}
+    .fb-lab textarea,.fb-lab input{font:inherit;font-weight:400;width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--line,#8886);background:var(--bg,transparent);color:inherit}
+    .fb-lab textarea{resize:vertical;min-height:110px}.fb-row{display:flex;gap:8px;margin:12px 0 0}.fb-say{margin:10px 0 0;font-size:14px;font-weight:600}
+    .fb-what{margin:12px 0 0;border:0;padding:0;background:none}.fb-panel .fb-what>summary{all:revert;cursor:pointer;font-size:14px;color:inherit}
+    .fb-panel .fb-what>summary::before,.fb-panel .fb-what>summary::after{content:none!important;display:none!important}`;(document.head||document.documentElement).appendChild(st)}
+  return{init,render,flush,outbox,_FORM:FORM,_info:()=>info()};
+})();
+/* ==== end IronFeedback ==== */
+IronFeedback.init({app:'arc-and-iron',label:'Arc & Iron',mount:'fbPanel',btn:'btn ghost small'});
 </script>
 <script>
 const EQ={
