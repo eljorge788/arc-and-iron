@@ -1218,7 +1218,8 @@ IronBackup.init({app:'arc-and-iron',label:'Arc & Iron',what:'workouts, check-ins
    and it is sent again when the phone is back online). Nothing the user has logged in the app is ever sent.
    Config: {app, label, mount (id of the panel's element), btn (button class)}. Sections marked [data-fb-box] stay hidden until FORM is set. */
 const IronFeedback=(()=>{
-  const FORM={url:'',app:'',type:'',msg:'',contact:'',info:''}; // formResponse URL and entry.<id> names, filled in once the form exists
+  const FORM={url:'https://docs.google.com/forms/d/e/1FAIpQLScb3YG4oTq7amnognttuNH_4l7fqkFw8g-1y3IWkH1YoUJbBA/formResponse',
+    app:'entry.1151290073',type:'entry.636890900',msg:'entry.685700355',contact:'entry.2049050377',info:'entry.1878571056'}; // the "Iron apps feedback" Google Form (questions App, Type, Note, Contact, Details)
   const OUT='fb-outbox',MAX=2000,TYPES=[['idea','Idea'],['problem','Something’s wrong'],['other','Other']];
   let C=null,type='idea',sending=false,lastSent=0,note='';
   const ready=()=>!!(FORM.url&&FORM.msg);
