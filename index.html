@@ -757,6 +757,10 @@ html.guiding,html.guiding body{overflow:hidden}
 .vbtn[aria-pressed="false"]{color:var(--muted)}
 .g-name{font-size:clamp(2rem,9vw,3rem);line-height:1.02;text-transform:uppercase}
 .g-detail{color:var(--muted);font-size:1rem}
+.g-reps{justify-self:start;align-self:start;font-family:var(--mono);font-weight:800;font-size:clamp(1.9rem,9vw,2.8rem);line-height:1;letter-spacing:.01em;color:var(--accent-ink);background:var(--accent);border-radius:12px;padding:8px 16px;text-transform:uppercase}
+.g-reps[hidden]{display:none}
+.guide.lead .g-clock{color:var(--accent)}
+.guide.gogo .g-clock,.guide.gogo .g-clocklbl{color:var(--good)}
 .g-wtrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .g-wtrow .wt{font-size:1rem;margin:0;padding:3px 9px}
 .g-wtrow .last{display:inline}
@@ -1094,6 +1098,7 @@ html.guiding,html.guiding body{overflow:hidden}
     <div class="g-main">
       <div class="g-phase" id="gPhase"></div>
       <h2 class="g-name" id="gName"></h2>
+      <div class="g-reps" id="gReps" hidden></div>
       <div class="g-detail" id="gDetail"></div>
       <div class="g-wtrow"><span id="gWt"></span><span class="last" id="gLast"></span></div>
       <div class="g-clockbox"><div class="g-clock" id="gClock"></div><div class="g-clocklbl" id="gClockLbl"></div></div>
@@ -1344,6 +1349,7 @@ const IronNews=(()=>{
 // What's new: add an entry at the top whenever a change users will notice ships (plain words, one line per change)
 IronNews.init({app:'arc-and-iron',label:'Arc & Iron',mount:'newsPanel',btn:'btn ghost small',used:()=>{for(let i=0;i<localStorage.length;i++)if(/^ironflow/.test(localStorage.key(i)))return true;return false},
  list:[
+ {"id":"2026-12-16","items":["Guided mode: the voice coach no longer talks over itself. Each move is described first, then a clean 3-2-1 countdown, then Go with the reps to do.","Guided mode: the reps for each move now show in a big box right under the move name. Tap Start now to skip a countdown."]},
  {"id":"2026-12-08b","items":["A quick guided tour, plus How it works at the bottom of any tab: every feature explained, with Show me buttons."]},
  {
   "id": "2026-12-08",
@@ -1630,7 +1636,7 @@ IronTour.init({app:'arc-and-iron',label:"Arc & Iron",tabSel:".tabs button[data-v
 },
 {
 "t": "Guided mode and voice coach",
-"x": "Runs the workout step by step with timers. The voice coach says each step and counts down.",
+"x": "Runs the workout step by step with timers. The voice coach describes each move first (during the rest when there is one), then counts 3-2-1, says Go and the reps. The reps to do show in a big box under the move name.",
 "tab": "build",
 "sel": "#voiceRow",
 "open": true
@@ -3365,7 +3371,7 @@ function guidedSteps(w){
     if(b.kind==='Strength'){
       const pairs=[];for(let i=0;i<b.moves.length;i+=2)pairs.push(b.moves.slice(i,i+2));
       pairs.forEach((pr,pi)=>{for(let s=1;s<=b.sets;s++){
-        pr.forEach(m=>steps.push(Object.assign({},base,{name:m.name,tag:m.tag,detail:`Set ${s} of ${b.sets} · ${sided(m)?perSide(m,b.reps)+' on each lead side: switch halfway':b.reps+' reps'}`,wt:m.wt,eq:m.eq,cue:m.cue,secs:null,lastKey:[m.name,m.eq]})));
+        pr.forEach(m=>steps.push(Object.assign({},base,{name:m.name,tag:m.tag,detail:`Set ${s} of ${b.sets} · ${sided(m)?perSide(m,b.reps)+' on each lead side: switch halfway':b.reps+' reps'}`,reps:sided(m)?perSide(m,b.reps)+' per side':b.reps+' reps',wt:m.wt,eq:m.eq,cue:m.cue,secs:null,lastKey:[m.name,m.eq]})));
         if(!(pi===pairs.length-1&&s===b.sets))steps.push(Object.assign({},base,{name:'Rest',detail:s<b.sets?'Next: '+pr[0].name+', set '+(s+1):'Next pair: '+pairs[pi+1][0].name,rest:true,secs:75}));
       }});
       return;
@@ -3379,7 +3385,7 @@ function guidedSteps(w){
       // timed work on a sided move (intervals): a "switch lead side" call at the halfway mark.
       // EMOM reps are split per side in the dose; Tabata switches each round (in the label).
       const half=sided(m)&&b.kind!=='Tabata'&&b.kind!=='EMOM'&&ph.secs>=20,emom=sided(m)&&b.kind==='EMOM',one=!!m.u;
-      steps.push(Object.assign({},base,{name:ph.name,detail:`${ph.label}${m.dose&&!/ s$/.test(m.dose)?' · '+m.dose:''}${half?' · switch lead side halfway':emom?' · switch lead side halfway through the reps':''}`,wt:m.wt,eq:m.eq,cue:m.cue,secs:ph.secs,half,one,lastKey:m.eq?[m.name,m.eq]:null}));
+      steps.push(Object.assign({},base,{name:ph.name,detail:`${ph.label}${m.dose&&!/ s$/.test(m.dose)?' · '+m.dose:''}${half?' · switch lead side halfway':emom?' · switch lead side halfway through the reps':''}`,reps:m.dose&&!/ s$/.test(m.dose)?m.dose:'',wt:m.wt,eq:m.eq,cue:m.cue,secs:ph.secs,half,one,lastKey:m.eq?[m.name,m.eq]:null}));
     });
   });
   const st2=adjSteps(steps,w).slice();steps.length=0;steps.push(...st2);   // adjSteps can return steps itself: copy before clearing
@@ -3425,16 +3431,26 @@ function pickVoice(){
   return vVoice;
 }
 if(VOICE_OK){pickVoice();try{speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}}
-function say(text,{interrupt=false,rate=1.05}={}){
-  if(!voiceOn()||!text)return;
+/* One voice at a time. vUntil is when the last queued line should be finished (an estimate, cleared early by the
+   utterance's end event); onDone runs once when that line ends, or when the estimate runs out (some phones never fire end). */
+let vUntil=0,vSeq=0;
+const vEst=(t,rate=1.05)=>(String(t).split(/\s+/).length/2.6+.6)/rate;   // seconds to say it
+const vBusy=()=>voiceOn()&&Date.now()<vUntil;
+function say(text,{interrupt=false,rate=1.05,onDone=null}={}){
+  if(!voiceOn()||!text){if(onDone)onDone();return}
+  let fired=false;const done=()=>{if(fired)return;fired=true;if(id===vSeq)vUntil=0;if(onDone)onDone()};
+  const id=++vSeq,secs=vEst(text,rate),start=interrupt||!vBusy()?Date.now():vUntil;
+  vUntil=start+secs*1000+250;
   try{
     if(interrupt)speechSynthesis.cancel();
     const u=new SpeechSynthesisUtterance(text);
     if(vVoice)u.voice=vVoice;u.lang=(vVoice&&vVoice.lang)||'en-US';u.rate=rate;u.pitch=1;u.volume=vVol();
+    u.onend=done;u.onerror=done;
     speechSynthesis.speak(u);
   }catch(e){}
+  setTimeout(done,(start-Date.now())+secs*1600+1500);
 }
-function hush(){if(VOICE_OK)try{speechSynthesis.cancel()}catch(e){}}
+function hush(){vUntil=0;vSeq++;if(VOICE_OK)try{speechSynthesis.cancel()}catch(e){}}
 // turn on-screen text into something that sounds natural out loud
 function spoken(t){
   return String(t||'')
@@ -3449,37 +3465,75 @@ function spoken(t){
     .replace(/\s+/g,' ').trim();
 }
 function nextWorkStep(from){for(let j=from+1;j<G.steps.length;j++)if(!G.steps[j].rest)return G.steps[j];return null}
-// what to say when a step begins
-function announceStep(){
-  if(!G||!voiceOn())return;
-  if(G.done){say('Workout complete. Nice work. Log it so your progress stays up to date.',{interrupt:true});return}
-  const s=G.steps[G.i];let t='';
-  if(s.prep){const b=G.w.blocks[s.bi],gear=prepGear(b).map(g=>EQ[g.eq].name.toLowerCase()+(g.wt?' '+wTxt(g.wt,g.eq,{plain:1}):''));t=`Next section, ${b.title}. ${gear.length?'Grab your '+listJoin(gear)+'. ':''}${s.adjTxt?s.adjTxt+' ':''}${s.secs?'Starting in '+s.secs+' seconds.':'Tap done when you are ready.'}`}
-  else if(s.adjust){const nx=nextWorkStep(G.i);t=`${s.name}. ${s.adjTxt||''} ${s.secs?'You have '+s.secs+' seconds.':'Tap done when it is set.'}${nx?' Next up, '+nx.name+'.':''}`}
-  else if(s.rest){const nx=nextWorkStep(G.i);t=`Rest${s.secs?' '+s.secs+' seconds':''}.${s.adjTxt?' '+s.adjTxt:''}${nx?' Next up, '+nx.name+'.':''}`}
-  else if(s.list){t=`${s.name}. ${Math.round((s.secs||0)/60)} minutes. ${s.counter==='deck'?'Draw a card to start.':s.counter==='rounds'?'Tap plus one after each round.':s.counter==='rungs'?'Start at '+s.rungs[0]+' reps.':''} Go.`}
-  else{
-    const parts=[s.name];const hd=handsOf({name:s.name,eq:s.eq});if(hd&&!s.flow)parts.push(hd);
-    if(s.wt)parts.push(wTxt(s.wt,s.eq,{plain:1}));
-    if(s.detail&&!/^Learn it slowly/.test(s.detail))parts.push(s.detail.replace(/^(Warm-up|Cool-down)\s·\s/,''));
-    else if(s.detail)parts.push('Learn it slowly. Pause at each position');
-    if(!s.secs)parts.push('Tap done when finished');
-    t=parts.join('. ')+'.';
-  }
-  say(spoken(t),{interrupt:true});
+/* Each working step runs in a fixed order so voice lines never talk over each other:
+   1. the description (during the rest before it, or held at the start of the step with the clock stopped),
+   2. a 3-2-1 countdown, started only once the description has finished,
+   3. Go, with a high beep and the reps to do; the clock starts then.
+   G.pre = {i, told, counted}: the next working step's description was given ahead (told) and its countdown
+   played at the end of the step before (counted). G.lead = {phase:'talk'|'count', n, show} is a held start. */
+const isWork=s=>!!s&&!s.rest&&!s.prep&&!s.adjust;
+// the reps (or hold) for a step, short enough to show big: '8 reps', '4 per side'
+function stepReps(s){if(!s||!isWork(s))return '';let r=s.reps||'';
+  if(!r)return '';r=String(r).replace(/\/side\b/g,' per side').replace(/\s+/g,' ').trim();
+  if(/^\d+(\s*[–-]\s*\d+)?$/.test(r))r+=' reps';return r}
+function workDesc(s){
+  if(s.list)return `${s.name}. ${Math.round((s.secs||0)/60)} minutes. ${s.counter==='deck'?'Draw a card to start.':s.counter==='rounds'?'Tap plus one after each round.':s.counter==='rungs'?'Start at '+s.rungs[0]+' reps.':''}`;
+  const parts=[s.name];const hd=handsOf({name:s.name,eq:s.eq});if(hd&&!s.flow)parts.push(hd);
+  if(s.wt)parts.push(wTxt(s.wt,s.eq,{plain:1}));
+  if(s.detail&&!/^Learn it slowly/.test(s.detail))parts.push(s.detail.replace(/^(Warm-up|Cool-down)\s·\s/,''));
+  else if(s.detail)parts.push('Learn it slowly. Pause at each position');
+  return parts.join('. ')+'.';
 }
-// heads-up a few seconds before a timed step ends, then a short count
-function countdownCue(){
-  if(!G||!voiceOn())return;
-  const s=G.steps[G.i];if(!s.secs)return;
-  const lead=s.secs>=12?6:s.secs>=8?4:0;
-  if(lead&&G.left===lead){
-    const nxt=G.steps[G.i+1];
-    if(!nxt)say('Last few seconds.');
-    else if(nxt.rest)say('Rest coming up.');
-    else say(spoken('Next, '+nxt.name+(nxt.wt?', '+wTxt(nxt.wt,nxt.eq,{plain:1}):'')+'.'));
+function goText(s){const r=stepReps(s);
+  return 'Go! '+(r?spoken(r)+'.':s.secs&&!s.list?spoken(s.secs>=60&&s.secs%60===0?(s.secs/60)+' minute'+(s.secs>60?'s':''):s.secs+' seconds')+'.':'')}
+// what to say when a step begins
+function announceStep(intro){
+  if(!G)return;
+  if(G.done){say('Workout complete. Nice work. Log it so your progress stays up to date.',{interrupt:true});return}
+  const s=G.steps[G.i],nx=G.steps[G.i+1];G.frz=0;G.lead=null;G.flash=0;
+  intro=intro?intro+' ':'';
+  if(isWork(s)){
+    const P=G.pre&&G.pre.i===G.i?G.pre:null;G.pre=null;
+    if(P&&P.counted){goSignal(s,intro);return}
+    leadIn(s,P&&P.told?'':intro+workDesc(s));return;
   }
-  if(G.left>=1&&G.left<=3)say(String(G.left),{rate:1.1});
+  // a rest, get-ready or weight-change step: say it, and describe the next move now if there's time on the clock
+  const tell=isWork(nx)&&s.secs>=6;
+  G.pre=isWork(nx)&&s.secs?{i:G.i+1,told:tell&&voiceOn(),counted:false}:null;
+  if(!voiceOn())return;
+  const nd=tell?' Next, '+workDesc(nx):'';
+  let t='';
+  if(s.prep){const b=G.w.blocks[s.bi],gear=prepGear(b).map(g=>EQ[g.eq].name.toLowerCase()+(g.wt?' '+wTxt(g.wt,g.eq,{plain:1}):''));t=`Next section, ${b.title}. ${gear.length?'Grab your '+listJoin(gear)+'. ':''}${s.adjTxt?s.adjTxt+' ':''}${s.secs?'':'Tap done when you are ready.'}${tell?' First up, '+workDesc(nx):''}`}
+  else if(s.adjust){t=`${s.name}. ${s.adjTxt||''} ${s.secs?'':'Tap done when it is set.'}${nd||(nx&&!nx.rest?' Next up, '+nx.name+'.':'')}`}
+  else{t=`Rest${s.secs?' '+s.secs+' seconds':''}.${s.adjTxt?' '+s.adjTxt:''}${nd}`}
+  say(spoken(intro+t),{interrupt:true});
+}
+// hold the clock: description first, then the countdown, then Go
+function leadIn(s,text){
+  const L=G.lead={phase:'talk',n:3,show:''};gDraw();
+  const toCount=()=>{if(!G||G.lead!==L)return;L.phase='count';if(G.run){clearInterval(G.iv);G.iv=setInterval(gTick,1000);leadNum()}};
+  if(text&&voiceOn())say(spoken(text),{interrupt:true,onDone:()=>setTimeout(toCount,350)});
+  else{hush();setTimeout(toCount,text?0:400)}
+}
+function leadNum(){const L=G.lead;if(!L)return;
+  if(L.n>0){L.show=String(L.n);countBeat(L.n);L.n--;gClock();return}
+  G.lead=null;goSignal(G.steps[G.i]);gDraw()}
+function countBeat(n){if(voiceOn())say(String(n),{interrupt:true,rate:1.1});beep(660,.12)}
+function goSignal(s,intro){G.lead=null;G.flash=1;beep(1046,.45);
+  if(voiceOn())say(spoken((intro?intro+' ':'')+goText(s)),{interrupt:true});gClock()}
+// end of a timed step. stepHold: keep the clock at 4 s until the next move's description has finished, so the
+// countdown never talks over it. stepEnd: describe the next move ahead when there's room (EMOM minutes, warm-up
+// drills), then count 3-2-1 into it (voiced only when it was described, else short beeps and a held start).
+function stepHold(){const Q=G.pre&&G.pre.i===G.i+1?G.pre:null;
+  return !!(Q&&Q.told&&G.left===4&&vBusy()&&(G.frz=(G.frz||0)+1)<=12)}
+function stepEnd(s){
+  const nx=G.steps[G.i+1];
+  if(!(G.pre&&G.pre.i===G.i+1)&&isWork(nx)&&voiceOn()){const txt=spoken('Next, '+workDesc(nx)),need=Math.ceil(vEst(txt))+5;
+    const room=s.half?Math.ceil(s.secs/2)-2:s.secs-4;
+    if(G.left===need&&need<=room&&!vBusy()){G.pre={i:G.i+1,told:true,counted:false};say(txt)}}
+  const Q=G.pre&&G.pre.i===G.i+1?G.pre:null;
+  if(G.left>=1&&G.left<=3){if(Q&&(Q.told||!voiceOn()))countBeat(G.left);else beep(660,.08)}
+  if(G.left===1&&Q&&(Q.told||!voiceOn()))Q.counted=true;
 }
 
 /* ---------- resume an unfinished workout ---------- */
@@ -3501,23 +3555,30 @@ function startGuided(w,fromBlock,resume){
   snapGuided();
   $('guide').hidden=false;document.documentElement.classList.add('guiding');
   G.iv=setInterval(gTick,1000);gDraw();beep(880,.15);
-  if(voiceOn())say(spoken((resume?'Picking up '+(w.label||GOALS[w.type])+'.':'Starting '+(w.label||GOALS[w.type])+', '+w.minutes+' minutes.')),{interrupt:true});announceStep();
+  G.pre=null;announceStep(resume?'Picking up '+(w.label||GOALS[w.type])+'.':'Starting '+(w.label||GOALS[w.type])+', '+w.minutes+' minutes.');
   try{$('gDone').focus()}catch(e){}
 }
 function gTick(){
   if(!G||!G.run||G.done)return;G.elapsed++;
+  if(G.lead){if(G.lead.phase==='count')leadNum();else gClock();return}
+  if(G.flash)G.flash--;
   const s=G.steps[G.i];if(!s.secs){gClock();return}
+  if(stepHold()){gClock();return}
   G.left--;if(G.elapsed%10===0)snapGuided();
   if(s.half&&G.left===Math.ceil(s.secs/2)){const t=s.one?'Switch hands now':'Switch lead side now: change your top hand';beep(990,.12);setTimeout(()=>beep(990,.12),180);$('gDetail').textContent=t;if(voiceOn())say(s.one?'Switch hands.':'Switch lead side. Change your top hand.',{interrupt:true})}
-  if(voiceOn())countdownCue();else if(G.left<=3&&G.left>0)beep(660,.08);
+  stepEnd(s);
   if(G.left<=0)gGo(1);else gClock();
 }
 function gGo(d){
   if(!G||G.done)return;const ni=G.i+d;if(ni<0)return;
   if(ni>=G.steps.length){G.done=true;clearResume();beep(990,.5);gDraw();announceStep();return}
-  G.i=ni;G.left=G.steps[ni].secs||0;G.armed=false;beep(G.steps[ni].rest?440:880,.2);gDraw();announceStep();snapGuided();
+  if(d<0)G.pre=null;
+  G.i=ni;G.left=G.steps[ni].secs||0;G.armed=false;if(!isWork(G.steps[ni]))beep(440,.2);gDraw();announceStep();snapGuided();
 }
-function gClock(){const s=G.steps[G.i];$('gClock').textContent=s.secs?mmss(Math.max(0,G.left)):mmss(G.elapsed);$('gClockLbl').textContent=s.secs?(s.prep?'Starts in':s.rest?'Rest left':'Time left'):'Workout time'}
+function gClock(){const s=G.steps[G.i],L=G.lead;$('guide').classList.toggle('lead',!!L);$('guide').classList.toggle('gogo',!L&&!!G.flash);
+  if(L){$('gClock').textContent=L.phase==='count'&&L.show?L.show:'···';$('gClockLbl').textContent=L.phase==='count'?'Get ready':'Get set';return}
+  if(G.flash&&!s.secs){$('gClock').textContent='GO';$('gClockLbl').textContent='';return}
+  $('gClock').textContent=s.secs?mmss(Math.max(0,G.left)):mmss(G.elapsed);$('gClockLbl').textContent=s.secs?(G.flash?'Go!':s.prep?'Starts in':s.rest?'Rest left':'Time left'):'Workout time'}
 function gNotes(){
   const n=[];G.steps.forEach(s=>{});
   Object.keys(G.counts).forEach(bi=>{const b=G.w.blocks[bi];n.push(`${b.title}: ${G.counts[bi]} round${G.counts[bi]===1?'':'s'}`)});
@@ -3547,10 +3608,10 @@ function gDraw(){
     $('gDone').textContent='Log this workout';$('gBack').hidden=true;$('gPause').hidden=true;$('gEnd').textContent='Close';return;
   }
   const s=G.steps[G.i];
-  $('gBack').hidden=false;$('gPause').hidden=!s.secs;$('gPause').textContent=G.run?'Pause':'Resume';$('gEnd').textContent=G.armed?'Tap to end':'End';
+  $('gBack').hidden=false;$('gPause').hidden=!s.secs&&!G.lead;$('gPause').textContent=G.run?'Pause':'Resume';$('gEnd').textContent=G.armed?'Tap to end':'End';
   $('gBlock').textContent=s.block;$('gCount').textContent=`Step ${G.i+1} of ${n}`;$('gSets').innerHTML=gSetsHTML();
   $('gPhase').textContent=s.adjust&&!s.prep?'Change weight':s.prep?'Next section':s.rest?'Rest':(s.tag?s.tag+' · ':'')+s.kind;
-  $('gName').textContent=s.name;const hd=!s.rest&&!s.flow&&!s.list?handsOf({name:s.name,eq:s.eq}):'';$('gDetail').textContent=(hd?hd+' · ':'')+(s.detail||'');
+  $('gName').textContent=s.name;const hd=!s.rest&&!s.flow&&!s.list?handsOf({name:s.name,eq:s.eq}):'';$('gDetail').textContent=(hd?hd+' · ':'')+String(s.detail||'').split(' · ').filter(x=>!s.reps||x!==s.reps).join(' · ');
   const gmi=(!s.rest&&s.eq&&!s.list)?gStepMi(s):null;
   $('gWt').innerHTML=(!s.rest&&s.eq&&!s.list)?eqBanner(s.eq,s.wt,{big:true,flow:!!s.flow,light:!s.wt})+(gmi!=null?gMoveCtl(s.bi,gmi):''):'';
   if(s.adjust&&!s.prep&&s.adjTo)$('gWt').innerHTML=s.adjTo.map(g=>eqBanner(g.eq,g.wt,{big:true})).join('');
@@ -3594,12 +3655,15 @@ function gDraw(){
   let nx='';for(let j=G.i+1;j<n;j++){if(!G.steps[j].rest){nx=G.steps[j].name;break}}
   $('gNext').textContent=nx?'Up next: '+nx:'Last step';
   $('gLater').hidden=!G.armed;
-  $('gDone').textContent=s.prep?'I’m ready':s.secs?'Skip':'Done';
+  $('gDone').textContent=G.lead?'Start now':s.prep?'I’m ready':s.secs?'Skip':'Done';
+  const rp=stepReps(s);$('gReps').textContent=rp;$('gReps').hidden=!rp;
 }
 function gClose(){if(!G)return;$('gVoicePanel').hidden=true;$('gVoice').setAttribute('aria-expanded','false');clearInterval(G.iv);G=null;hush();$('guide').hidden=true;document.documentElement.classList.remove('guiding');if(window.Awake)Awake.off();awakeChip('off')}
 function gCounts(){const out=[],add=(bi,n)=>{const b=G.w.blocks[bi];if(b&&n>0)out.push(Object.assign({kind:b.kind,title:b.title,min:b.min,n},b.rungs?{top:b.rungs[b.rungs.length-1]}:{}))};
   Object.keys(G.counts).forEach(bi=>add(bi,G.counts[bi]));Object.keys(G.rung).forEach(bi=>add(bi,G.rung[bi]));Object.keys(G.deck).forEach(bi=>add(bi,52-G.deck[bi].length));return out}
-$('gDone').onclick=()=>{if(!G)return;if(G.done){const w=G.w,mins=Math.max(1,Math.round(G.elapsed/60)),notes=gNotes(),counts=gCounts();gClose();prefillLog(w,{minutes:mins,notes,counts,guided:true});go('log');return}gGo(1)};
+$('gDone').onclick=()=>{if(!G)return;if(G.done){const w=G.w,mins=Math.max(1,Math.round(G.elapsed/60)),notes=gNotes(),counts=gCounts();gClose();prefillLog(w,{minutes:mins,notes,counts,guided:true});go('log');return}
+  if(G.lead){G.lead=null;goSignal(G.steps[G.i]);gDraw();return}   // Start now: skip the countdown
+  gGo(1)};
 $('gBack').onclick=()=>gGo(-1);
 function voiceBtn(){const b=$('gVoice');if(!VOICE_OK){b.hidden=true;return}const on=S.voice!==false;b.textContent=on?'🔊 '+volPct():'🔇 Off'}
 function syncVoiceUI(){voiceBtn();const on=S.voice!==false,v=Math.round(vVol()*100);
@@ -3611,10 +3675,12 @@ function bindVol(id,out){const e=$(id);
   e.oninput=()=>{S.voiceVol=+e.value/100;$(out).textContent=e.value+'%';syncVoiceUI();clearTimeout(volTimer);volTimer=setTimeout(()=>{save();testVoice()},350)}}
 function testVoice(){if(!voiceOn())return;say('Voice at '+Math.round(vVol()*100)+' percent.',{interrupt:true})}
 $('gVoice').onclick=()=>{const p=$('gVoicePanel');p.hidden=!p.hidden;$('gVoice').setAttribute('aria-expanded',String(!p.hidden))};
-$('gVoiceOn').onchange=e=>{S.voice=e.target.checked;save();syncVoiceUI();if(S.voice)announceStep();else hush()};
+$('gVoiceOn').onchange=e=>{S.voice=e.target.checked;save();syncVoiceUI();if(!S.voice)hush()};
 bindVol('gVol','gVolOut');$('gVoiceTest').onclick=testVoice;
 syncVoiceUI();
-$('gPause').onclick=()=>{if(!G)return;G.run=!G.run;gDraw();if(!G.run)hush();else say('Go.',{interrupt:true})};
+$('gPause').onclick=()=>{if(!G)return;G.run=!G.run;
+  if(!G.run){hush();if(G.lead){G.lead.phase='count';G.lead.n=3;G.lead.show=''}gDraw();return}
+  gDraw();if(G.lead){clearInterval(G.iv);G.iv=setInterval(gTick,1000);leadNum()}else{G.frz=0;say('Go.',{interrupt:true})}};
 $('gEnd').onclick=()=>{if(!G)return;if(G.done){gClose();return}
   if(!G.armed){G.armed=true;gDraw();setTimeout(()=>{if(G&&G.armed){G.armed=false;gDraw()}},3000);return}
   clearResume();if(G.elapsed>=120){G.done=true;gDraw()}else gClose()};
@@ -3897,7 +3963,7 @@ function startPractice(eq){if(!activeEq().includes(eq)){goPaths(eq);return}const
 function practiceGuided(b,base,steps){
   b.moves.forEach((m,mi)=>{const fl=m.fl?allFlows().find(f=>f.name===m.fl&&f.eq===m.eq):null;
     for(let r=1;r<=2;r++){
-      steps.push(Object.assign({},base,{name:m.name,detail:`Practice · round ${r} of 2 · ${m.dose}`,wt:m.wt,eq:m.eq,cue:m.cue,secs:fl?120:null,flow:fl,demoName:m.demo||null,one:!!m.u,lastKey:m.basic?null:[m.fl||m.name,m.eq]}));
+      steps.push(Object.assign({},base,{name:m.name,detail:`Practice · round ${r} of 2 · ${m.dose}`,reps:fl?'':m.dose,wt:m.wt,eq:m.eq,cue:m.cue,secs:fl?120:null,flow:fl,demoName:m.demo||null,one:!!m.u,lastKey:m.basic?null:[m.fl||m.name,m.eq]}));
       if(!(mi===b.moves.length-1&&r===2))steps.push(Object.assign({},base,{name:'Rest',detail:r<2?'Next: '+m.name+', round 2':'Next: '+b.moves[mi+1].name,rest:true,secs:45}))}})}
 // from the log form: {stepId: true (solid) | false (not yet)}; returns the step titles that became mastered
 function applyPractice(pr,map,date){const P=Store.state.practice||(Store.state.practice={}),out=[];
