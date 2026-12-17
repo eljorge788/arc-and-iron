@@ -1026,9 +1026,10 @@ html.guiding,html.guiding body{overflow:hidden}
       <ol>
         <li>Open the <b>Shortcuts</b> app and tap <b>+</b>. Name it <b>Arc &amp; Iron weigh-in</b>.</li>
         <li>Add <b>Find Health Samples</b>: type <b>Weight</b>, sort by <b>End Date</b>, <b>Latest First</b>, limit <b>1</b>.</li>
+        <li>Right under it, add <b>Get Details of Health Samples</b> and set it to <b>Value</b>. Tap the blue <b>Value</b>, tap <b>Rename</b> and call it <b>weight</b>. (Inserting the sample itself into the text can come out blank.)</li>
         <li>Add a second <b>Find Health Samples</b>: type <b>Body Fat Percentage</b>, same sort, limit <b>1</b>.</li>
-        <li>Add <b>Get Details of Health Samples</b> right after the body fat step and set it to <b>Value</b> (inserting the body fat sample by itself can come out blank).</li>
-        <li>Add <b>Text</b> and type <code>weight=</code>, then insert the first result; on a new line type <code>bodyfat=</code>, then insert the <b>Value</b> from the step before.</li>
+        <li>Right under it, add another <b>Get Details of Health Samples</b> set to <b>Value</b>, and rename it <b>bodyfat</b>.</li>
+        <li>Add <b>Text</b>. Type <code>weight=</code>, insert the <b>weight</b> variable, then type a space and <code>lb</code> (or <code>kg</code>, whichever the Health app shows your weight in). On a new line type <code>bodyfat=</code> and insert the <b>bodyfat</b> variable.</li>
         <li>Add <b>Copy to Clipboard</b> (it copies the Text).</li>
       </ol>
       <p class="note">After you weigh in: run the shortcut (from the Shortcuts app, a home-screen icon or "Hey Siri, Arc and Iron weigh-in"), open the Recovery check-in, open From my scale and tap <b>Paste from Health</b>. The first time, your iPhone asks to allow pasting. Muscle, visceral fat, body water and BMR stay in Fitdays, so type those from its report if you want them.</p>
@@ -1349,6 +1350,7 @@ const IronNews=(()=>{
 // What's new: add an entry at the top whenever a change users will notice ships (plain words, one line per change)
 IronNews.init({app:'arc-and-iron',label:'Arc & Iron',mount:'newsPanel',btn:'btn ghost small',used:()=>{for(let i=0;i<localStorage.length;i++)if(/^ironflow/.test(localStorage.key(i)))return true;return false},
  list:[
+ {"id":"2026-12-17","items":["Guided mode: the voice coach is voice only now, no beeps (beeps come back if you turn the voice off). It says Go to start and Rest when a rest begins, and leaves a short pause after Go so the next prompt never starts clipped.","Apple Health weigh-ins: the shortcut steps in Your profile are updated so the weight comes through, and Paste from Health now shows what it found if it can't read a weight."]},
  {"id":"2026-12-16","items":["Guided mode: the voice coach no longer talks over itself. Each move is described first, then a clean 3-2-1 countdown, then Go with the reps to do.","Guided mode: the reps for each move now show in a big box right under the move name. Tap Start now to skip a countdown."]},
  {"id":"2026-12-08b","items":["A quick guided tour, plus How it works at the bottom of any tab: every feature explained, with Show me buttons."]},
  {
@@ -1636,7 +1638,7 @@ IronTour.init({app:'arc-and-iron',label:"Arc & Iron",tabSel:".tabs button[data-v
 },
 {
 "t": "Guided mode and voice coach",
-"x": "Runs the workout step by step with timers. The voice coach describes each move first (during the rest when there is one), then counts 3-2-1, says Go and the reps. The reps to do show in a big box under the move name.",
+"x": "Runs the workout step by step with timers. The voice coach describes each move first (during the rest when there is one), then counts 3-2-1, says Go and the reps, and says Rest when a rest starts. With the voice coach on it is voice only; with it off you get beeps. The reps to do show in a big box under the move name.",
 "tab": "build",
 "sel": "#voiceRow",
 "open": true
@@ -3326,7 +3328,7 @@ $('copy').onclick=async()=>{
 
 /* ---------- guided workout mode ---------- */
 let actx=null,wake=null,G=null;
-function beep(f,d){try{if(!actx)return;const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(Math.max(.02,.25*vVol()),actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);o.start();o.stop(actx.currentTime+d)}catch(e){}}
+function beep(f,d){if(voiceOn())return;try{if(!actx)return;const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(Math.max(.02,.25*vVol()),actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);o.start();o.stop(actx.currentTime+d)}catch(e){}}
 function phasesFor(b){
   const ph=[];const tm=b.timer;
   if(tm.phases)return tm.phases.slice();
@@ -3431,26 +3433,29 @@ function pickVoice(){
   return vVoice;
 }
 if(VOICE_OK){pickVoice();try{speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}}
-/* One voice at a time. vUntil is when the last queued line should be finished (an estimate, cleared early by the
-   utterance's end event); onDone runs once when that line ends, or when the estimate runs out (some phones never fire end). */
-let vUntil=0,vSeq=0;
+/* One voice at a time, with a short gap between lines. Lines wait in vQ and are spoken one after another.
+   interrupt drops the waiting lines and stops the one playing, except a protected line (Go), which always
+   finishes, followed by a longer pause, so the next prompt never starts on top of it. Phones (iPhone most of
+   all) clip the start of a line spoken right after cancel(), so a new line always waits a moment after a stop.
+   onDone runs when the line ends (or when an estimate runs out, since some phones never fire end). */
+let vCur=null,vQ=[],vGap=0;
 const vEst=(t,rate=1.05)=>(String(t).split(/\s+/).length/2.6+.6)/rate;   // seconds to say it
-const vBusy=()=>voiceOn()&&Date.now()<vUntil;
-function say(text,{interrupt=false,rate=1.05,onDone=null}={}){
+const vBusy=()=>voiceOn()&&(!!vCur||vQ.length>0);
+function say(text,{interrupt=false,rate=1.05,onDone=null,protect=false}={}){
   if(!voiceOn()||!text){if(onDone)onDone();return}
-  let fired=false;const done=()=>{if(fired)return;fired=true;if(id===vSeq)vUntil=0;if(onDone)onDone()};
-  const id=++vSeq,secs=vEst(text,rate),start=interrupt||!vBusy()?Date.now():vUntil;
-  vUntil=start+secs*1000+250;
-  try{
-    if(interrupt)speechSynthesis.cancel();
-    const u=new SpeechSynthesisUtterance(text);
-    if(vVoice)u.voice=vVoice;u.lang=(vVoice&&vVoice.lang)||'en-US';u.rate=rate;u.pitch=1;u.volume=vVol();
-    u.onend=done;u.onerror=done;
-    speechSynthesis.speak(u);
-  }catch(e){}
-  setTimeout(done,(start-Date.now())+secs*1600+1500);
+  if(interrupt){vQ.forEach(x=>x.onDone&&setTimeout(x.onDone,0));vQ=[];
+    if(vCur&&!vCur.protect){const c=vCur;vEnd(c,true);try{speechSynthesis.cancel()}catch(e){}}}
+  vQ.push({text,rate,onDone,protect});vPump();
 }
-function hush(){vUntil=0;vSeq++;if(VOICE_OK)try{speechSynthesis.cancel()}catch(e){}}
+function vPump(){if(vCur||!vQ.length)return;const it=vQ[0];if(it.wait)return;it.wait=true;
+  setTimeout(()=>{if(vCur||vQ[0]!==it)return;vQ.shift();vCur=it;
+    try{const u=new SpeechSynthesisUtterance(it.text);
+      if(vVoice)u.voice=vVoice;u.lang=(vVoice&&vVoice.lang)||'en-US';u.rate=it.rate;u.pitch=1;u.volume=vVol();
+      u.onend=()=>vEnd(it);u.onerror=()=>vEnd(it);speechSynthesis.speak(u)}catch(e){}
+    setTimeout(()=>vEnd(it),vEst(it.text,it.rate)*1600+1500)},Math.max(0,vGap-Date.now()))}
+function vEnd(it,cut){if(it.ended)return;it.ended=true;if(vCur===it)vCur=null;
+  vGap=Date.now()+(cut?350:it.protect?900:200);if(it.onDone)it.onDone();vPump()}
+function hush(){vQ=[];const c=vCur;vCur=null;if(c)c.ended=true;vGap=Date.now()+350;if(VOICE_OK)try{speechSynthesis.cancel()}catch(e){}}
 // turn on-screen text into something that sounds natural out loud
 function spoken(t){
   return String(t||'')
@@ -3505,7 +3510,7 @@ function announceStep(intro){
   let t='';
   if(s.prep){const b=G.w.blocks[s.bi],gear=prepGear(b).map(g=>EQ[g.eq].name.toLowerCase()+(g.wt?' '+wTxt(g.wt,g.eq,{plain:1}):''));t=`Next section, ${b.title}. ${gear.length?'Grab your '+listJoin(gear)+'. ':''}${s.adjTxt?s.adjTxt+' ':''}${s.secs?'':'Tap done when you are ready.'}${tell?' First up, '+workDesc(nx):''}`}
   else if(s.adjust){t=`${s.name}. ${s.adjTxt||''} ${s.secs?'':'Tap done when it is set.'}${nd||(nx&&!nx.rest?' Next up, '+nx.name+'.':'')}`}
-  else{t=`Rest${s.secs?' '+s.secs+' seconds':''}.${s.adjTxt?' '+s.adjTxt:''}${nd}`}
+  else{t=`Rest.${s.secs?' '+s.secs+' seconds.':''}${s.adjTxt?' '+s.adjTxt:''}${nd}`}
   say(spoken(intro+t),{interrupt:true});
 }
 // hold the clock: description first, then the countdown, then Go
@@ -3518,9 +3523,9 @@ function leadIn(s,text){
 function leadNum(){const L=G.lead;if(!L)return;
   if(L.n>0){L.show=String(L.n);countBeat(L.n);L.n--;gClock();return}
   G.lead=null;goSignal(G.steps[G.i]);gDraw()}
-function countBeat(n){if(voiceOn())say(String(n),{interrupt:true,rate:1.1});beep(660,.12)}
+function countBeat(n){if(voiceOn())say(String(n),{interrupt:true,rate:1.1});else beep(660,.12)}
 function goSignal(s,intro){G.lead=null;G.flash=1;beep(1046,.45);
-  if(voiceOn())say(spoken((intro?intro+' ':'')+goText(s)),{interrupt:true});gClock()}
+  if(voiceOn())say(spoken((intro?intro+' ':'')+goText(s)),{interrupt:true,protect:true});gClock()}
 // end of a timed step. stepHold: keep the clock at 4 s until the next move's description has finished, so the
 // countdown never talks over it. stepEnd: describe the next move ahead when there's room (EMOM minutes, warm-up
 // drills), then count 3-2-1 into it (voiced only when it was described, else short beeps and a held start).
@@ -3532,7 +3537,7 @@ function stepEnd(s){
     const room=s.half?Math.ceil(s.secs/2)-2:s.secs-4;
     if(G.left===need&&need<=room&&!vBusy()){G.pre={i:G.i+1,told:true,counted:false};say(txt)}}
   const Q=G.pre&&G.pre.i===G.i+1?G.pre:null;
-  if(G.left>=1&&G.left<=3){if(Q&&(Q.told||!voiceOn()))countBeat(G.left);else beep(660,.08)}
+  if(G.left>=1&&G.left<=3){if((Q&&(Q.told||!voiceOn()))||(isWork(s)&&nx&&!isWork(nx)))countBeat(G.left);else beep(660,.08)}
   if(G.left===1&&Q&&(Q.told||!voiceOn()))Q.counted=true;
 }
 
@@ -4713,7 +4718,7 @@ const SCALE_F=[['ciBf','bf'],['ciMm','muscle'],['ciSk','skm'],['ciVf','visc'],['
 function scaleVals(){const o={};SCALE_F.forEach(([id,k])=>{const v=parseFloat(($(id)||{}).value);if(!isNaN(v)&&v>0)o[k]=v});return Object.keys(o).length?o:null}
 function scaleReads(){return(Store.checks||[]).filter(c=>typeof c.bf==='number'&&c.bf>0).sort((a,b)=>a.ts-b.ts)}
 // reads text from the Apple Health shortcut (or anything like "weight=217.6 lb bodyfat=28.1%")
-function parseHealth(t){t=String(t||'').replace(/,/g,'.');const o={};
+function parseHealth(t){t=String(t||'').replace(/,/g,'.');const o={_raw:t};
   const num=(re)=>{const m=t.match(re);return m?{v:parseFloat(m[1]),u:(m[2]||'').toLowerCase()}:null};
   const w=num(/weight\s*[:=]?\s*([\d.]+)\s*(kg|lbs?|pounds?)?/i);if(w&&w.v>0)o.weight={v:w.v,u:/kg/.test(w.u)?'kg':w.u?'lb':''};
   const f=num(/(?:body\s*)?fat[^\d]{0,20}?([\d.]+)\s*(%)?/i);if(f&&f.v>0)o.bf=f.v<1?r1(f.v*100):f.v;
@@ -4722,7 +4727,9 @@ function parseHealth(t){t=String(t||'').replace(/,/g,'.');const o={};
 function fillFromHealth(o){const P=prof(),hint=$('ciPasteHint');const got=[];
   if(o.weight){let v=o.weight.v;if(o.weight.u&&o.weight.u!==P.wUnit)v=r1(o.weight.u==='kg'?v/0.45359237:v*0.45359237);$('ciBw').value=v;got.push('weight')}
   SCALE_F.forEach(([id,k])=>{if(o[k]!=null&&!isNaN(o[k])){$(id).value=o[k];got.push(k==='bf'?'body fat':k==='skm'?'skeletal muscle':k==='visc'?'visceral fat':k==='water'?'body water':k==='bmr'?'BMR':'muscle mass')}});
-  hint.textContent=got.length?`Filled in ${got.join(', ')}. Check the numbers, then Save check-in.`:"Couldn't find a weight or body fat in what was copied. Run the shortcut first, or type the numbers in.";}
+  const seen=String(o._raw||'').replace(/\s+/g,' ').trim().slice(0,80);
+  hint.textContent=got.length?`Filled in ${got.join(', ')}.${o.weight?'':` No weight found${seen?` in "${seen}"`:''}: check the weight step of the shortcut (Your profile › Bring weigh-ins in from Apple Health).`} Check the numbers, then Save check-in.`
+    :`Couldn't find a weight or body fat in what was copied${seen?`: "${seen}"`:' (the clipboard was empty)'}. Run the shortcut first, or type the numbers in.`;}
 $('ciPaste').onclick=async()=>{const hint=$('ciPasteHint');
   try{if(!navigator.clipboard||!navigator.clipboard.readText)throw 0;fillFromHealth(parseHealth(await navigator.clipboard.readText()))}
   catch(e){const t=prompt('Paste what the shortcut copied:');if(t)fillFromHealth(parseHealth(t));else hint.textContent='Nothing pasted.'}};
