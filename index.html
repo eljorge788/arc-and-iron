@@ -842,6 +842,7 @@ html.guiding,html.guiding body{overflow:hidden}
         <div class="range vol"><span class="unit">Volume</span><input type="range" id="voiceVol" min="10" max="100" step="10" aria-label="Voice volume"><output id="voiceVolOut"></output><button class="btn ghost small" id="voiceTest" type="button">Test</button></div></div>
       <div class="prepset"><label class="pairrow check"><input type="checkbox" id="warmSet"> Include a warm-up</label><label class="pairrow check"><input type="checkbox" id="coolSet"> Include a cool-down</label><span class="hint">When one is off, its minutes go to the main workout. You can also skip either on any single workout.</span></div>
       <label class="pairrow check"><input type="checkbox" id="recov"> Work around muscles that need rest (from your Recovery tab)</label>
+      <label class="pairrow check"><input type="checkbox" id="freshSet"> Keep workouts fresh</label><span class="hint">New workouts lean toward moves, flows and workout styles you haven't done lately, mix up the warm-up and vary interval timing. Weekly plans and programs still repeat their moves on purpose so you can add weight.</span>
       <div class="field"><span>Movement limits</span><div id="limBox"></div></div>
       <div class="field"><span>Pause between sections (guided)</span><div class="seg" id="prepSeg"></div><span class="hint">Time to read the next section and set up your equipment. Sections themselves are never split.</span></div>
       <label class="pairrow check"><input type="checkbox" id="progSet"> Progress automatically: raise weights, reps and level from what you log. Every change is shown, and you can undo it.</label>
@@ -1350,6 +1351,7 @@ const IronNews=(()=>{
 // What's new: add an entry at the top whenever a change users will notice ships (plain words, one line per change)
 IronNews.init({app:'arc-and-iron',label:'Arc & Iron',mount:'newsPanel',btn:'btn ghost small',used:()=>{for(let i=0;i<localStorage.length;i++)if(/^ironflow/.test(localStorage.key(i)))return true;return false},
  list:[
+ {"id":"2026-12-18","items":["Fresher workouts: new workouts now lean toward moves, flows and workout styles you haven't done in the last few weeks, the warm-up changes each time, and interval timing varies. Reroll gives something new too. Turn it off with Keep workouts fresh in Session settings on Build."]},
  {"id":"2026-12-17","items":["Guided mode: the voice coach is voice only now, no beeps (beeps come back if you turn the voice off). It says Go to start and Rest when a rest begins, and leaves a short pause after Go so the next prompt never starts clipped.","Apple Health weigh-ins: the shortcut steps in Your profile are updated so the weight comes through, and Paste from Health now shows what it found if it can't read a weight."]},
  {"id":"2026-12-16","items":["Guided mode: the voice coach no longer talks over itself. Each move is described first, then a clean 3-2-1 countdown, then Go with the reps to do.","Guided mode: the reps for each move now show in a big box right under the move name. Tap Start now to skip a countdown."]},
  {"id":"2026-12-08b","items":["A quick guided tour, plus How it works at the bottom of any tab: every feature explained, with Show me buttons."]},
@@ -1608,6 +1610,13 @@ IronTour.init({app:'arc-and-iron',label:"Arc & Iron",tabSel:".tabs button[data-v
 "x": "Turn either off for new workouts; their minutes go to the main work.",
 "tab": "build",
 "sel": "#warmSet",
+"open": true
+},
+{
+"t": "Keep workouts fresh",
+"x": "On by default: new workouts lean toward moves, flows and styles you haven't done lately, mix up the warm-up and vary interval timing.",
+"tab": "build",
+"sel": "#freshSet",
 "open": true
 },
 {
@@ -2478,6 +2487,7 @@ function renderSettings(){
   $('warmSet').checked=S.warm!==false;$('warmSet').onchange=e=>{S.warm=e.target.checked;save()};
   $('coolSet').checked=S.cool!==false;$('coolSet').onchange=e=>{S.cool=e.target.checked;save()};
   $('recov').checked=S.recov!==false;$('recov').onchange=e=>{S.recov=e.target.checked;save()};
+  $('freshSet').checked=S.fresh!==false;$('freshSet').onchange=e=>{S.fresh=e.target.checked;save()};
   if(S.prep==null)S.prep=30;
   seg('prepSeg',[[0,'Off'],[15,'15 s'],[30,'30 s'],[45,'45 s'],[60,'60 s']],'prep');
   $('progSet').checked=progOn();$('progSet').onchange=e=>{S.prog=e.target.checked;save();renderCoach();renderRec(true)};
@@ -2741,6 +2751,31 @@ function undoProg(w){
 }
 
 let BUILD_CTX=null;
+/* Keep it fresh (S.fresh, default on): picks lean away from what you've done lately. freshScores() weighs the last
+   21 days of logs (yesterday counts most, fading over about a week) plus the last few workouts built on this phone
+   but not logged yet (FRESH_BUILT, so Reroll gives something new). Scores per move and flow (name|eq), per
+   movement pattern and per workout style (block kind). A higher score means picked less often, never ruled out. */
+const freshOn=()=>S.fresh!==false;
+let FRESH_BUILT=[];
+const FMT_KIND={intervals:'Intervals',emom:'EMOM',tabata:'Tabata',amrap:'AMRAP',ladder:'Ladder',deck:'Deck of cards'};
+function freshScores(){
+  const now=Date.now(),f={mv:{},pat:{},kind:{}},add=(o,k,w)=>{if(k)o[k]=(o[k]||0)+w};
+  const note=(name,eq,w)=>{add(f.mv,name+'|'+eq,w);const x=X.find(y=>y.name===name&&y.eq===eq);if(x)add(f.pat,x.pat,w*.5)};
+  (Store.logs||[]).forEach(l=>{const d=(now-l.ts)/DAY;if(d<0||d>21)return;const w=Math.exp(-d/6);
+    (l.moves||[]).forEach(m=>note(RENAMED[m.name]||m.name,m.eq,w));(l.kinds||[]).forEach(k=>add(f.kind,k,w))});
+  FRESH_BUILT.forEach(b=>{b.mv.forEach(([n,e])=>note(n,e,.7));b.kinds.forEach(k=>add(f.kind,k,.7))});
+  return f}
+function freshNote(w){try{const mv=[],kinds=[];(w.blocks||[]).forEach(b=>{if(b.kind!=='Warm-up'&&b.kind!=='Cool-down')kinds.push(b.kind);
+    if(b.flow)mv.push([b.flow.name,b.flow.eq]);else(b.moves||[]).forEach(m=>m.eq&&mv.push([m.name,m.eq]))});
+  FRESH_BUILT.unshift({mv,kinds});FRESH_BUILT=FRESH_BUILT.slice(0,4)}catch(e){}}
+const fScore=(o,k)=>{const F=BUILD_CTX&&BUILD_CTX.fresh;return F&&F[o]?F[o][k]||0:0};
+// weighted random pick: weight 0 is never chosen unless everything is 0
+function wPick(a,wf){const ws=a.map(wf),t=ws.reduce((x,y)=>x+y,0);if(!(t>0))return rnd(a);let r=Math.random()*t;for(let i=0;i<a.length;i++){r-=ws[i];if(r<=0)return a[i]}return a[a.length-1]}
+// pattern order: earlier patterns still come first most of the time, but ones you've hammered lately drift back
+function freshOrder(order){const L=order.length,left=order.map((p,i)=>({p,w:(L-i)/(1+fScore('pat',p))})),out=[];
+  while(left.length){const it=wPick(left,x=>x.w);out.push(it.p);left.splice(left.indexOf(it),1)}return out}
+function pickFmt(exclude,only){const opts=(only||['intervals','emom','tabata','amrap','ladder','deck']).filter(x=>!(exclude||[]).includes(x));
+  return freshOn()?wPick(opts,f=>1/(1+2*fScore('kind',FMT_KIND[f]))):rnd(opts)}
 function pool(eqs,maxLvl,noGate){
   const base=x=>eqs.includes(x.eq)&&(x.lvl<=maxLvl||masteredMove(x.name,x.eq))&&(!x.d||hasPair(x.eq))&&xOk(x);
   let p;
@@ -2756,12 +2791,15 @@ function pool(eqs,maxLvl,noGate){
 function pickBalanced(p,n,order){
   const used=new Set(),out=[];let guard=0;
   order=order||['hinge','squat','press','pull','swing','lunge','rotate','core'];
+  const fresh=freshOn()&&BUILD_CTX&&BUILD_CTX.fresh;if(fresh)order=freshOrder(order);
   while(out.length<n&&guard<60){
     const pat=order[out.length%order.length];
     let c=p.filter(x=>x.pat===pat&&!used.has(x.name));
     if(!c.length)c=p.filter(x=>!used.has(x.name));
     if(!c.length)break;
-    const top=c.filter(x=>x.lvl===S.level);const ch=(top.length&&Math.random()<.5)?rnd(top):rnd(c);
+    let ch;
+    if(fresh)ch=wPick(c,x=>(x.lvl===S.level?1.5:1)/(1+2.5*fScore('mv',x.name+'|'+x.eq)));
+    else{const top=c.filter(x=>x.lvl===S.level);ch=(top.length&&Math.random()<.5)?rnd(top):rnd(c)}
     used.add(ch.name);out.push(ch);guard++;
   }
   return out;
@@ -2806,9 +2844,10 @@ const stepLink=(s,eq)=>PLAIN_STEP.test(s)?esc(s):hasAnim(s,eq)?`<button type="bu
 
 function warmBlock(eqs,min){
   // up to three equipment drills, taken from each piece of equipment in turn
-  const pools=eqs.map(k=>(WARM[k]||[]).filter(n=>!limitedName(n,k)).map(n=>[n,k])),own=[];
+  const mix=a=>freshOn()?shuffle(a):a;
+  const pools=mix(eqs).map(k=>mix((WARM[k]||[]).filter(n=>!limitedName(n,k))).map(n=>[n,k])),own=[];
   for(let i=0;own.length<3&&pools.some(p=>p.length>i);i++)pools.forEach(p=>{if(p[i]&&own.length<3)own.push(p[i])});
-  const items=[...WARM.gen.slice(0,3).map(n=>[n,'']),...own];
+  const items=[...mix(WARM.gen).slice(0,3).map(n=>[n,'']),...own];
   return{kind:'Warm-up',title:'Warm-up',min,fmt:'Easy pace. 30–45 s each, move straight to the next.'+(own.some(([n,k])=>k==='club'||k==='mace')?' Club and mace drills: switch lead side halfway.':''),moves:items.map(([n,k])=>({name:n,dose:WDOSE[n]||'30–45 s',eq:k}))};
 }
 function coolBlock(min){return{kind:'Cool-down',title:'Cool-down',min,fmt:'Hold each stretch, breathing slowly through the nose.',moves:shuffle(COOL).slice(0,Math.max(3,Math.min(5,Math.round(min/1.2)))).map(n=>({name:n,dose:'45–60 s'}))}}
@@ -2825,7 +2864,8 @@ function flowBlock(eqs,min,used,pref){
     if(!opts.length)opts=FL.filter(x=>fe.includes(x.eq)&&x.lvl<=S.level);
     {const mine=myFlowObjs().filter(x=>x.mix&&fe.includes(x.eq)&&!used.has(x.name)&&!limitedFlow(x)&&flowOk(x));if(mine.length&&opts.length&&Math.random()<.35)opts=mine;else if(!opts.length)opts=mine}
     if(!opts.length)return null;
-    const top=opts.filter(x=>x.lvl===S.level);f=(top.length&&Math.random()<.6)?rnd(top):rnd(opts);
+    if(freshOn()&&BUILD_CTX&&BUILD_CTX.fresh)f=wPick(opts,x=>(x.lvl===S.level?1.6:1)/(1+2.5*fScore('mv',x.name+'|'+x.eq)));
+    else{const top=opts.filter(x=>x.lvl===S.level);f=(top.length&&Math.random()<.6)?rnd(top):rnd(opts)}
   }
   used.add(f.name);
   const rl=rackList(f.eq);let wt=rl.length?wLab(midItem(rl)):'',up;
@@ -2841,7 +2881,8 @@ function forced(p,names){
 const repBase=()=>S.level===1?6:S.level===2?8:10;
 const sideDose=(x,r)=>sided(x)?`${Math.ceil(r/2)}/side`:altHands(x)?`${r} reps, alternating hands`:`${r} reps`;
 function circuitBlock(p,min,o){
-  const [w,r]=S.level===1?[30,30]:S.level===2?[40,20]:[45,15];
+  const IV={1:[[30,30],[35,25],[25,35]],2:[[40,20],[30,30],[45,15],[35,25]],3:[[45,15],[40,20],[50,10],[30,15]]}[S.level]||[[40,20]];
+  const [w,r]=freshOn()?rnd(IV):IV[0];
   let n=min<=8?4:min<=14?5:6;const ex=forced(p,o&&o.force)||pickBalanced(p,n);n=ex.length;if(!n)return null;
   const rounds=Math.max(1,Math.floor((min*60+60)/(n*(w+r)+60)));
   return{kind:'Intervals',title:'Interval circuit',min,fmt:`${w} s work, ${r} s rest, ${rounds} round${rounds>1?'s':''}. Rest 60 s between rounds.${sideNote(ex,'switch lead side halfway through each interval.')}`,
@@ -2901,7 +2942,7 @@ function strengthBlock(p,min){
 const FORMATS={auto:'Mix it up',intervals:'Intervals',emom:'EMOM',tabata:'Tabata',amrap:'AMRAP',ladder:'Ladder',deck:'Deck of cards'};
 function condBlock(p,min,fmt,o,exclude){
   let f=fmt&&fmt!=='auto'?fmt:null;
-  if(!f){const opts=['intervals','emom','tabata','amrap','ladder','deck'].filter(x=>!(exclude||[]).includes(x));f=rnd(opts)}
+  if(!f)f=pickFmt((exclude||[]).concat(min>16?['tabata']:[]));
   const fn={intervals:circuitBlock,emom:emomBlock,tabata:tabataBlock,amrap:amrapBlock,ladder:ladderBlock,deck:deckBlock}[f]||circuitBlock;
   return coachBlock(fn(p,min,o)||circuitBlock(p,min,o));
 }
@@ -2911,7 +2952,7 @@ function split(total,fr){const raw=fr.map(f=>Math.max(4,Math.round(total*f)));le
 function buildWorkout(type,eqs,minutes,opts){
   opts=opts||{};
   const rRest=S.recov!==false?restingGroups():[],rest=rRest.concat(opts.around?opts.around.groups:[]).filter((g,i,a)=>a.indexOf(g)===i);
-  BUILD_CTX={rest,avoided:false,noProg:!!opts.noProg,light:!!(opts.light||(opts.around&&opts.around.light))};
+  BUILD_CTX={rest,avoided:false,noProg:!!opts.noProg,light:!!(opts.light||(opts.around&&opts.around.light)),fresh:freshOn()?freshScores():null};
   const p=pool(eqs,S.level);
   const useWarm=S.warm!==false,useCool=S.cool!==false;
   const warm=useWarm?Math.max(3,Math.min(8,Math.round(minutes*.15))):0,cool=useCool?Math.max(2,Math.min(6,Math.round(minutes*.1))):0;
@@ -2925,10 +2966,10 @@ function buildWorkout(type,eqs,minutes,opts){
     else{const[a,b]=split(main,[.55,.45]);add(flowBlock(fe,a,used,opts.flow));add(flowBlock(eqs,b,used)||condBlock(p,b,fmt,opts))}
   }else if(type==='conditioning'){
     if(main<=16)add(condBlock(p,main,fmt,opts));
-    else{const[a,b]=split(main,[.65,.35]);add(condBlock(p,a,fmt==='auto'?'intervals':fmt,opts));add(condBlock(p,b,fmt==='auto'?null:fmt,opts,['intervals']))}
+    else{const[a,b]=split(main,[.65,.35]);const f1=fmt==='auto'?(freshOn()?pickFmt(['tabata']):'intervals'):fmt;add(condBlock(p,a,f1,opts));add(condBlock(p,b,fmt==='auto'?null:fmt,opts,[f1]))}
   }else if(type==='strength'){
     if(main<=12)add(strengthBlock(p,main));
-    else{const[a,b]=split(main,[.72,.28]);add(strengthBlock(p,a));add(flowBlock(flowEqs,b,used)||condBlock(p,b,fmt==='auto'?'ladder':fmt,opts))}
+    else{const[a,b]=split(main,[.72,.28]);add(strengthBlock(p,a));add(flowBlock(flowEqs,b,used)||condBlock(p,b,fmt==='auto'?(freshOn()?pickFmt([],['ladder','emom','amrap','deck']):'ladder'):fmt,opts))}
   }else{
     if(main<15){const[a,b]=split(main,[.5,.5]);add(flowBlock(flowEqs,a,used));add(condBlock(p,b,fmt,opts))}
     else{const[a,b,c]=split(main,[.35,.35,.3]);add(flowBlock(flowEqs,a,used));add(strengthBlock(p,b));add(condBlock(p,c,fmt,opts))}
@@ -2938,7 +2979,7 @@ function buildWorkout(type,eqs,minutes,opts){
   return{id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),type,eqs,minutes,blocks,opts,avoided:ctx.avoided?rRest:[],built:Date.now(),deload:!opts.noProg&&(opts.light||(opts.around&&opts.around.light)?progOn():deloadActive())};
 }
 
-{const _bw=buildWorkout;buildWorkout=function(){const w=_bw.apply(this,arguments);try{fitAdjust(w)}catch(e){}try{noteGear(w)}catch(e){}return w}}
+{const _bw=buildWorkout;buildWorkout=function(){const w=_bw.apply(this,arguments);try{fitAdjust(w)}catch(e){}try{noteGear(w)}catch(e){}freshNote(w);return w}}
 {const _rw=refreshWorkout;refreshWorkout=function(){const w=_rw.apply(this,arguments);try{fitAdjust(w)}catch(e){}return w}}
 let current=null,selDay=0,selWk=0;
 function generate(jump){
