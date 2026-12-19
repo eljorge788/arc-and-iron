@@ -842,7 +842,7 @@ html.guiding,html.guiding body{overflow:hidden}
         <div class="range vol"><span class="unit">Volume</span><input type="range" id="voiceVol" min="10" max="100" step="10" aria-label="Voice volume"><output id="voiceVolOut"></output><button class="btn ghost small" id="voiceTest" type="button">Test</button></div></div>
       <div class="prepset"><label class="pairrow check"><input type="checkbox" id="warmSet"> Include a warm-up</label><label class="pairrow check"><input type="checkbox" id="coolSet"> Include a cool-down</label><span class="hint">When one is off, its minutes go to the main workout. You can also skip either on any single workout.</span></div>
       <label class="pairrow check"><input type="checkbox" id="recov"> Work around muscles that need rest (from your Recovery tab)</label>
-      <label class="pairrow check"><input type="checkbox" id="freshSet"> Keep workouts fresh</label><span class="hint">New workouts lean toward moves, flows and workout styles you haven't done lately, mix up the warm-up and vary interval timing. Weekly plans and programs still repeat their moves on purpose so you can add weight.</span>
+      <label class="pairrow check"><input type="checkbox" id="freshSet"> Keep workouts fresh</label><span class="hint">New workouts lean toward moves, flows and workout styles you haven't done lately, mix up the warm-up and vary interval timing. Weekly plans keep each day's main lifts from week to week (so you can add weight) and swap the rest; programs keep their set moves.</span>
       <div class="field"><span>Movement limits</span><div id="limBox"></div></div>
       <div class="field"><span>Pause between sections (guided)</span><div class="seg" id="prepSeg"></div><span class="hint">Time to read the next section and set up your equipment. Sections themselves are never split.</span></div>
       <label class="pairrow check"><input type="checkbox" id="progSet"> Progress automatically: raise weights, reps and level from what you log. Every change is shown, and you can undo it.</label>
@@ -1351,7 +1351,7 @@ const IronNews=(()=>{
 // What's new: add an entry at the top whenever a change users will notice ships (plain words, one line per change)
 IronNews.init({app:'arc-and-iron',label:'Arc & Iron',mount:'newsPanel',btn:'btn ghost small',used:()=>{for(let i=0;i<localStorage.length;i++)if(/^ironflow/.test(localStorage.key(i)))return true;return false},
  list:[
- {"id":"2026-12-18","items":["Fresher workouts: new workouts now lean toward moves, flows and workout styles you haven't done in the last few weeks, the warm-up changes each time, and interval timing varies. Reroll gives something new too. Turn it off with Keep workouts fresh in Session settings on Build."]},
+ {"id":"2026-12-18","items":["Fresher workouts: new workouts now lean toward moves, flows and workout styles you haven't done in the last few weeks, the warm-up changes each time, and interval timing varies. Reroll gives something new too. Turn it off with Keep workouts fresh in Session settings on Build.","Skill-path workouts now draw on the next 6 moves you're learning instead of 3, so there's more to rotate.","Weekly plans: later weeks keep each day's main lifts so the weight can keep going up, and swap the warm-up, finishers and cool-down for fresh ones."]},
  {"id":"2026-12-17","items":["Guided mode: the voice coach is voice only now, no beeps (beeps come back if you turn the voice off). It says Go to start and Rest when a rest begins, and leaves a short pause after Go so the next prompt never starts clipped.","Apple Health weigh-ins: the shortcut steps in Your profile are updated so the weight comes through, and Paste from Health now shows what it found if it can't read a weight."]},
  {"id":"2026-12-16","items":["Guided mode: the voice coach no longer talks over itself. Each move is described first, then a clean 3-2-1 countdown, then Go with the reps to do.","Guided mode: the reps for each move now show in a big box right under the move name. Tap Start now to skip a countdown."]},
  {"id":"2026-12-08b","items":["A quick guided tour, plus How it works at the bottom of any tab: every feature explained, with Show me buttons."]},
@@ -1614,7 +1614,7 @@ IronTour.init({app:'arc-and-iron',label:"Arc & Iron",tabSel:".tabs button[data-v
 },
 {
 "t": "Keep workouts fresh",
-"x": "On by default: new workouts lean toward moves, flows and styles you haven't done lately, mix up the warm-up and vary interval timing.",
+"x": "On by default: new workouts lean toward moves, flows and styles you haven't done lately, mix up the warm-up and vary interval timing. Later weeks of a weekly plan keep each day's main lifts and swap the rest.",
 "tab": "build",
 "sel": "#freshSet",
 "open": true
@@ -2781,7 +2781,7 @@ function pool(eqs,maxLvl,noGate){
   let p;
   if(!noGate&&followPaths()){const ok=x=>eqs.includes(x.eq)&&(!x.d||hasPair(x.eq))&&xOk(x)&&!limitedX(x);
     // mastered moves plus the next few you are learning; open a few more steps if that is too few to build from
-    for(const n of [PATH_WIN,6,10,16]){p=X.filter(x=>ok(x)&&!skillLocked(x,n));if(p.length>=3)break}}
+    for(const n of [WORK_WIN,10,16]){p=X.filter(x=>ok(x)&&!skillLocked(x,n));if(p.length>=3)break}}
   if(!p||p.length<3)p=X.filter(x=>base(x)&&!limitedX(x));
   if(p.length<3&&!myLimits().length)p=X.filter(base);
   const ctx=BUILD_CTX;
@@ -2858,7 +2858,7 @@ function flowBlock(eqs,min,used,pref){
     let fe=eqs;const ctx=BUILD_CTX,FL=FLOWS.filter(x=>!limitedFlow(x)&&flowOk(x));
     if(ctx&&ctx.rest.length){const safe=eqs.filter(k=>!ctx.rest.some(g=>(FLOW_MUSCLES[k]||{})[g]===2));if(safe.length){if(safe.length<eqs.length)ctx.avoided=true;fe=safe}}
     let opts=[];
-    if(followPaths()){for(const n of [PATH_WIN,6,10,40]){opts=FL.filter(x=>fe.includes(x.eq)&&!skillLocked(x,n)&&!used.has(x.name));if(opts.length)break}
+    if(followPaths()){for(const n of [WORK_WIN,10,40]){opts=FL.filter(x=>fe.includes(x.eq)&&!skillLocked(x,n)&&!used.has(x.name));if(opts.length)break}
       if(!opts.length)opts=FL.filter(x=>fe.includes(x.eq)&&!skillLocked(x,40))}
     if(!opts.length)opts=FL.filter(x=>fe.includes(x.eq)&&x.lvl<=S.level&&!used.has(x.name));
     if(!opts.length)opts=FL.filter(x=>fe.includes(x.eq)&&x.lvl<=S.level);
@@ -2969,7 +2969,7 @@ function buildWorkout(type,eqs,minutes,opts){
     else{const[a,b]=split(main,[.65,.35]);const f1=fmt==='auto'?(freshOn()?pickFmt(['tabata']):'intervals'):fmt;add(condBlock(p,a,f1,opts));add(condBlock(p,b,fmt==='auto'?null:fmt,opts,[f1]))}
   }else if(type==='strength'){
     if(main<=12)add(strengthBlock(p,main));
-    else{const[a,b]=split(main,[.72,.28]);add(strengthBlock(p,a));add(flowBlock(flowEqs,b,used)||condBlock(p,b,fmt==='auto'?(freshOn()?pickFmt([],['ladder','emom','amrap','deck']):'ladder'):fmt,opts))}
+    else{const[a,b]=split(main,[.72,.28]);add(strengthBlock(p,a));add((freshOn()&&Math.random()<.4?null:flowBlock(flowEqs,b,used))||condBlock(p,b,fmt==='auto'?(freshOn()?pickFmt([],['ladder','emom','amrap','deck']):'ladder'):fmt,opts))}
   }else{
     if(main<15){const[a,b]=split(main,[.5,.5]);add(flowBlock(flowEqs,a,used));add(condBlock(p,b,fmt,opts))}
     else{const[a,b,c]=split(main,[.35,.35,.3]);add(flowBlock(flowEqs,a,used));add(strengthBlock(p,b));add(condBlock(p,c,fmt,opts))}
@@ -3787,7 +3787,8 @@ function bindLimits(box,after){box.querySelectorAll('[data-lim]').forEach(b=>b.o
    added or reordered later without moving anyone's progress. Progress is Store.state.path {stepId: time}. The old
    numbered paths (Store.state.skills) are left untouched; the new paths start fresh. */
 const PATH_LVLS=['Basics','Beginner','Intermediate','Advanced'];
-const PATH_WIN=3;   // how many unlearned steps are open to practice (and used in workouts) at a time
+const PATH_WIN=3;   // how many unlearned steps are open to practice at a time
+const WORK_WIN=6;   // how many unlearned moves/flows workouts may use (wider than practice, for variety)
 const PATH_DEF={
   kb:{name:'Kettlebell',basics:[
     {k:'pickup',t:'Pick up and set down',demo:'Two-hand deadlift',goal:'Feet outside the bell, bell in line with your insteps. Hips back, back long, both hands on the handle, then stand up by driving through your heels. Set it down the same way: hips back, never round over to reach it. 5 clean pickups.'},
@@ -5430,8 +5431,20 @@ function ensureBuilt(k,i){const p=planNorm();if(!p||!p.plan[k])return null;const
   if(d.light)w=buildWorkout(d.type,d.eqs,d.minutes,{light:true,fullMin:d.fullMin});
   else{const und=x=>x&&x.tweak&&x.tweak.base?x.tweak.base:x,prev=und(k>0&&p.plan[k-1].days[i]),src=prev&&!prev.stub&&!(prev.opts&&prev.opts.light)?prev:und(p.plan[0].days[i]);
     try{w=src&&!src.stub?refreshWorkout(src):null}catch(e){w=null}
+    if(w)try{w=planRotate(w,d)}catch(e){}
     if(!w)w=buildWorkout(d.type,d.eqs,d.minutes)}
   p.plan[k].days[i]=Object.assign(w,{day:d.day,weekRef:d.weekRef});Store.saveState();return p.plan[k].days[i]}
+/* Later plan weeks keep the day's main block (the Strength block on strength and mixed days, the first Flow on flow
+   days, the first conditioning block on conditioning days) so its weights keep progressing, and take every other block
+   (warm-up, finishers, cool-down) from a fresh build, when Keep workouts fresh is on. */
+function planMain(w,type){const want={strength:'Strength',mixed:'Strength',flow:'Flow'}[type];
+  return w.blocks.findIndex(b=>want?b.kind===want:!['Warm-up','Cool-down','Strength','Flow'].includes(b.kind))}
+function planRotate(w,d){if(!freshOn())return w;
+  const mi=planMain(w,d.type);if(mi<0)return w;
+  const o=Object.assign({},w.opts);delete o.noProg;delete o.light;
+  const nw=buildWorkout(d.type,d.eqs,d.minutes,o),ni=planMain(nw,d.type);if(ni<0)return w;
+  nw.blocks[ni]=w.blocks[mi];try{fitAdjust(nw)}catch(e){}
+  return Object.assign(nw,{opts:w.opts,deload:w.deload})}
 /* ---- schedule: what is planned on which date ----
    The weekly plan's days carry weekday names; each program has the weekdays you chose (st.days). upcoming(n) walks the
    next n days from today and places each unfinished session, in order, on the next date with its weekday. The log
