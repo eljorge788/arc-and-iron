@@ -1,0 +1,8 @@
+# Test log
+
+Every full run of `python3 tests/run.py` adds a row by itself, newest at the bottom, passes and failures alike. Times are US Central. "+ changes" means the run included work not yet committed.
+
+| When | Version | Commit | Result | By group | Failures |
+|---|---|---|---|---|---|
+| 2026-12-23 11:26 | 1.1.0 | 3beccc1 + changes | PASS 35/35 | builder 6/6, data 10/10, library 4/4, screens 6/6, training 9/9 | - |
+| 2026-12-23 11:28 | 1.1.0 | 3beccc1 + changes | PASS 35/35 | builder 6/6, data 10/10, library 4/4, screens 6/6, training 9/9 | - |

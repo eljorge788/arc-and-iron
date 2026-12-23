@@ -346,6 +346,7 @@ button.steplink{font:inherit;font-weight:700;background:none;border:0;padding:0;
 .progactive .art{border-radius:9px 9px 0 0}
 .ccard .art{height:110px}
 @media (max-width:480px){.art{height:110px}.vart{height:118px}}
+@media (max-width:360px){.vart{right:-12px}}
 .setupseg,.seg{background:var(--surface)}
 /* theme picker */
 .skins{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
@@ -1091,6 +1092,7 @@ html.guiding,html.guiding body{overflow:hidden}
 
   <p class="note">Train in clear space with room overhead and behind you. Swinging moves like the 360 punish sloppy shoulders, so learn them with your lightest mace or club and stop a set when form fades.</p>
   <p class="note"><b>Not medical advice.</b> Arc &amp; Iron is a training aid. Check with a doctor before starting a new exercise program, especially with an injury or health condition, and stop any movement that causes pain.</p>
+  <p class="note" id="appVer"></p>
   </footer>
 </div>
 
@@ -1356,6 +1358,7 @@ const IronNews=(()=>{
 // What's new: add an entry at the top whenever a change users will notice ships (plain words, one line per change)
 IronNews.init({app:'arc-and-iron',label:'Arc & Iron',mount:'newsPanel',btn:'btn ghost small',used:()=>{for(let i=0;i<localStorage.length;i++)if(/^ironflow/.test(localStorage.key(i)))return true;return false},
  list:[
+ {"id":"2026-12-23b","items":["If your phone is too full to save a workout or check-in, the app now says it was not saved and keeps what you typed. Before, it said Saved.","If one piece of saved data is ever damaged, the rest is no longer affected, and Continue shows how to roll back to an automatic copy.","The version number now shows at the very bottom of every tab."]},
  {"id":"2026-12-23","items":["Cardio before or after any workout (open a workout on Build): jog, bike, row machine or jump rope, with speed or weighted ropes, plus sprints after. Guided mode runs it with timed parts and voice cues. It is off until you add it.","Log tab: Cardio before or after records the type, minutes, pace, distance or rope weight, even if you did it without the app. It counts in your minutes, your recovery map and the calories sent to Apple Health."]},
  {"id":"2026-12-20","items":["Logging: a workout you finish but haven't logged yet now survives the app being closed or reloaded, so it still counts toward its plan day or program session.","Log tab: when you log a workout by hand, Was this a scheduled session? lets you pick the plan day or program session it was, so it's marked done."]},
  {"id":"2026-12-18","items":["Fresher workouts: new workouts now lean toward moves, flows and workout styles you haven't done in the last few weeks, the warm-up changes each time, and interval timing varies. Reroll gives something new too. Turn it off with Keep workouts fresh in Session settings on Build.","Skill-path workouts now draw on the next 6 moves you're learning instead of 3, so there's more to rotate.","Weekly plans: later weeks keep each day's main lifts so the weight can keep going up, and swap the warm-up, finishers and cool-down for fresh ones."]},
@@ -2279,10 +2282,16 @@ const DAYNAMES={2:['Mon','Thu'],3:['Mon','Wed','Fri'],4:['Mon','Tue','Thu','Fri'
 const WEEK=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const DAYTYPES={flow:['flow','strength','flow','conditioning','flow','mixed'],conditioning:['conditioning','strength','conditioning','flow','conditioning','mixed'],strength:['strength','flow','strength','conditioning','strength','mixed'],mixed:['strength','flow','conditioning','mixed','flow','strength']};
 
+// the app's version: raise it with every push and add the same number to the top of CHANGELOG.md (a test checks they match)
+const APP_VERSION='1.1.0';
+// saved data that couldn't be read is set aside, never thrown away (ironflow…-damaged); Continue then says how to roll back
+function keepDamaged(k,raw){try{if(raw)localStorage.setItem(k+'-damaged',raw)}catch(e){}}
+const damagedKeys=()=>{const o=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^ironflow.*-damaged$/.test(k))o.push(k)}}catch(e){}return o};
+
 const DEFAULT={eq:{kb:{on:true,w:[16],pair:false,unit:'kg'},mace:{on:true,w:[10,15],pair:false,unit:'lb'},club:{on:true,w:[10,15],pair:false,unit:'lb'},bw:{on:false,w:[],pair:false,unit:'lb',ext:['home']}},level:1,goal:'mixed',minutes:30,mode:'single',planWeeks:4,
   week:{Mon:30,Tue:0,Wed:30,Thu:0,Fri:45,Sat:0,Sun:0}};
 let S=JSON.parse(JSON.stringify(DEFAULT)), fromStore=false;
-try{const raw=localStorage.getItem('ironflow');if(raw){const p=JSON.parse(raw);delete p.days;S=Object.assign(S,p);if(!S.week)S.week=JSON.parse(JSON.stringify(DEFAULT.week));fromStore=true}}catch(e){}
+try{const raw=localStorage.getItem('ironflow');if(raw){const p=JSON.parse(raw);delete p.days;S=Object.assign(S,p);if(!S.week)S.week=JSON.parse(JSON.stringify(DEFAULT.week));fromStore=true}}catch(e){try{keepDamaged('ironflow',localStorage.getItem('ironflow'))}catch(x){}}
 const FIRST_RUN=!fromStore;   // nothing saved on this device when the app opened
 const DAYOPTS=[0,10,15,20,30,45,60];
 function renderDays(){
@@ -4522,8 +4531,12 @@ function musclesFor(moves,type){
 const Store={mode:'local',logs:[],checks:[],logRef:null,chkRef:null,stateRef:null,state:{skills:{},program:null},_sq:Promise.resolve(),
   // loaded: nothing may write saved state until it has been read (an early write once wiped everyone's progress)
   loaded:false,
-  loadLocal(){this.loaded=true;try{this.logs=JSON.parse(localStorage.getItem('ironflow-logs')||'[]');this.checks=JSON.parse(localStorage.getItem('ironflow-checks')||'[]');const st=JSON.parse(localStorage.getItem('ironflow-state')||'null');if(st)this.state=Object.assign({skills:{},program:null},st)}catch(e){this.logs=[];this.checks=[]}},
-  saveLocal(){if(!this.loaded)return;try{localStorage.setItem('ironflow-logs',JSON.stringify(this.logs));localStorage.setItem('ironflow-checks',JSON.stringify(this.checks));localStorage.setItem('ironflow-state',JSON.stringify(this.state))}catch(e){}},
+  // each key is read on its own, so one damaged entry can't empty the others; the damaged text is kept as <key>-damaged
+  loadLocal(){this.loaded=true;const rd=(k,ok)=>{let raw=null;try{raw=localStorage.getItem(k);if(raw==null)return null;const v=JSON.parse(raw);if(ok(v))return v}catch(e){}if(raw!=null&&raw!=='null')keepDamaged(k,raw);return null};
+    this.logs=rd('ironflow-logs',Array.isArray)||[];this.checks=rd('ironflow-checks',Array.isArray)||[];
+    const st=rd('ironflow-state',v=>v&&typeof v==='object'&&!Array.isArray(v));if(st)this.state=Object.assign({skills:{},program:null},st)},
+  // true only if the phone really saved it
+  saveLocal(){if(!this.loaded)return false;try{localStorage.setItem('ironflow-logs',JSON.stringify(this.logs));localStorage.setItem('ironflow-checks',JSON.stringify(this.checks));localStorage.setItem('ironflow-state',JSON.stringify(this.state));return true}catch(e){return false}},
   saveState(){if(!this.loaded)return;try{localStorage.setItem('ironflow-state',JSON.stringify(this.state))}catch(e){}
     if(this.mode==='cloud'&&this.stateRef){const data=JSON.parse(JSON.stringify(this.state));this._sq=this._sq.then(()=>this.stateRef.set(data)).catch(e=>{if(e&&['invalid_argument','not_granted','revoked'].includes(e.code))this.toLocal()})}},
   async init(){
@@ -4546,7 +4559,9 @@ const Store={mode:'local',logs:[],checks:[],logRef:null,chkRef:null,stateRef:nul
   async add(kind,obj){
     const ref=kind==='log'?this.logRef:this.chkRef;
     if(this.mode==='cloud'&&ref){try{await ref.add(obj);return}catch(e){if(!e||!['invalid_argument','not_granted','revoked','capability_disabled'].includes(e.code))throw e;this.toLocal()}}
-    const arr=kind==='log'?this.logs:this.checks;arr.push(Object.assign({id:'l'+Date.now().toString(36)},obj));this.saveLocal();renderTrack();
+    const arr=kind==='log'?this.logs:this.checks;arr.push(Object.assign({id:'l'+Date.now().toString(36)},obj));
+    if(!this.saveLocal()){arr.pop();this.saveLocal();throw Object.assign(new Error('not saved'),{code:'phone_refused'})}   // full or blocked storage: say so, never pretend
+    renderTrack();
   },
   async remove(kind,id){
     const ref=kind==='log'?this.logRef:this.chkRef;
@@ -4761,7 +4776,7 @@ async function saveLog(hk){
   const recs=recordsIn(rec),recMsg=(recs.list.length?` <b>New best:</b> ${esc(recs.list.join(', '))}.${recs.list.some(x=>/ (kg|lb)$/.test(x))?' Keep every rep clean as the weight climbs.':''}`:'')+(recs.longest?` Your longest session yet.`:'');
   try{await Store.add('log',rec);calSel=date;calMonth=date.slice(0,7);const pFin=prg?markProgDay(prg.id,prg.key,true):false,pNm=pFin&&(PROGRAMS.find(x=>x.id===prg.id)||{}).name;finishedWorkout(wid,wref);const pMast=prac?applyPractice(prac,pmap,date):[];lgFeel={};lgPrac={};if(prac){renderPrograms();renderContinue()}
     msg.innerHTML=(pMast.length?`<b>Mastered: ${esc(listJoin(pMast))}.</b> `:'')+(pFin?`<b>Program complete: ${esc(pNm)}.</b> Its days are free on your schedule for a new program or plan. `:'')+(gHit?`<b>Weekly goal met.</b> ${gAfter.streak>1?gAfter.streak+'-week streak. ':''}`:'Saved. Nice work. ')+(recMsg?recMsg+' ':'')+(hk?'Sending it to Apple Health: tap ◀ Arc &amp; Iron at the top left to come back. ':'')+'<button class="link" type="button" onclick="go(\'progress\')">See your progress</button>';pendingLog=null;lgCard={};$('lgCardio').open=false;keepPending();$('lgFor').value='';$('lgNotes').value='';$('lgMin').value='';renderLogForm();if(hk)sendHK(rec)}
-  catch(e){msg.textContent=e&&e.code==='quota_exceeded'?'Your log is full. Delete a few old entries, then save again.':'That did not save. Check your connection and try again.'}
+  catch(e){msg.textContent=e&&e.code==='phone_refused'?'NOT saved: this phone refused to store it, most likely because storage is full. Your entries are still here. Free up some space, then save again.':e&&e.code==='quota_exceeded'?'Your log is full. Delete a few old entries, then save again.':'That did not save. Check your connection and try again.'}
   $('lgSave').disabled=false;$('lgSaveHk').disabled=false;msg.hidden=false;setTimeout(()=>msg.hidden=true,hk?15000:8000);
 }
 $('lgSave').onclick=()=>saveLog(false);
@@ -5027,7 +5042,7 @@ $('ciSave').onclick=async()=>{
   const sc=scaleVals();if(sc){Object.assign(rec,sc);if(sc.muscle)rec.muscle=toLb(sc.muscle,P.wUnit)}
   const msg=$('ciMsg');$('ciSave').disabled=true;
   try{await Store.add('check',rec);msg.textContent='Check-in saved.'+(rec.bodyweight?' Weight added to Body stats on Progress.':'')+(rec.meas?' Measurements added to Muscle growth.':'');for(const k in soreVals)delete soreVals[k];$('ciBw').value='';$('ciWa').value='';SCALE_F.concat(MEAS).forEach(([id])=>$(id).value='');if(rec.meas)$('ciMeas').open=false;renderSoreForm()}
-  catch(e){msg.textContent='That did not save. Try again in a moment.'}
+  catch(e){msg.textContent='NOT saved: this phone refused to store it, most likely because storage is full. Free up some space, then save again.'}
   $('ciSave').disabled=false;msg.hidden=false;setTimeout(()=>msg.hidden=true,3000);
 };
 
@@ -5888,6 +5903,8 @@ function renderContinue(){
       <div class="go"><button class="btn" data-c="tobuild">Build a workout</button><button class="btn ghost" data-c="progs">Browse programs</button></div></div>`;
   box.innerHTML=(gst?goalCardHTML(gst,true).replace('<article class="goal','<article data-ck="goal" class="goal'):'')+tday+h+calCardHTML();
   contFold(box);calWire(box);
+  if(damagedKeys().length&&S.damagedOk!==damagedKeys().join()){box.insertAdjacentHTML('afterbegin','<div class="tip" id="damNote"><p><b>Some saved data could not be read.</b> The rest is fine, and the damaged part was set aside. To get it back, open Back up your data at the bottom and restore the most recent automatic copy.</p><div class="go"><button class="btn small" type="button" id="damFix">Show me the copies</button><button class="link" type="button" id="damOk">Dismiss</button></div></div>');
+    $('damFix').onclick=()=>{$('backupBox').open=true;$('backupBox').scrollIntoView()};$('damOk').onclick=()=>{S.damagedOk=damagedKeys().join();save();renderContinue()}}
   box.querySelectorAll('[data-goal="see"]').forEach(b=>b.onclick=()=>go('progress'));
   box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const[k,a,c]=b.dataset.c.split(':');const r=readResume();
     if(k==='resume'&&r)startGuided(r.w,0,r);
@@ -5942,6 +5959,7 @@ $('suDel').onclick=()=>{const b=$('suDel');if(S.setups.length<2)return;
 $('todayReset').onclick=()=>{S.today=null;save();renderSetupBar();renderPick()};
 {let setup=false;try{setup=localStorage.getItem('ironflow-setup')==='1'}catch(e){}$('gearBox').open=!setup&&!fromStore}
 applyLook();renderRack();renderSettings();renderLib();renderSoreForm();renderLook();paintViewArt();renderProfile();ciUnits();progFoldInit();
+$('appVer').textContent='Version '+APP_VERSION;
 Store.loadLocal();restorePending();renderLib();$('lib').addEventListener('toggle',()=>{if($('lib').open)renderLib()});
 try{recoverFromLogs()}catch(e){}
 try{renderSettings();renderPrograms()}catch(e){}

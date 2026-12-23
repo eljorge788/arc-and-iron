@@ -1,0 +1,45 @@
+"""Every tab draws without errors, fits the phone and works on any day."""
+from harness import test, history, NOW
+from datetime import datetime, timedelta
+TABS = ('continue', 'build', 'programs', 'log', 'progress', 'recovery')
+
+@test('All tabs draw and nothing runs off the side (small and large phones)')
+def _(app):
+    for w in (320, 390, 430):
+        app.open(history(), width=w); app.js("()=>{generate(true);document.querySelectorAll('details').forEach(d=>{d.open=true})}"); app.settle(400)
+        for t in TABS:
+            app.js('t=>go(t)', t); app.settle(100); assert app.page.is_visible('#v-' + t)
+            sw = app.js('document.documentElement.scrollWidth'); assert sw <= w, f'{t} is {sw} wide on a {w} phone'
+
+@test('Every theme, light and dark')
+def _(app):
+    app.open(history())
+    r = app.js("""()=>{const bad=[],lum=c=>{const v=c.match(/[\\d.]+/g).slice(0,3).map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]};
+      for(const s of ['forge','akhara','chalk','patina'])for(const a of ['light','dark']){S.skin=s;S.appearance=a;applyLook();const p=document.createElement('p');p.style.cssText='color:var(--ink);background:var(--bg);transition:none';document.body.appendChild(p);const c=getComputedStyle(p),x=lum(c.color),y=lum(c.backgroundColor);p.remove();
+        const r=(Math.max(x,y)+.05)/(Math.min(x,y)+.05);if(r<4.5)bad.push(s+' '+a+' contrast '+r.toFixed(1))}return bad}""")
+    assert not r, r
+
+@test('Opens on every weekday, month end, new year, leap day and clock change')
+def _(app):
+    days = [NOW + timedelta(days=i) for i in range(7)] + [datetime(*d, tzinfo=NOW.tzinfo) for d in ((2026, 12, 31, 23, 58), (2027, 1, 1, 0, 1), (2028, 2, 29, 8), (2027, 3, 14, 1, 59), (2027, 11, 7, 1, 30))]
+    for d in days:
+        app.open(history(), now=d, tab='continue'); assert app.js('todayStr()') == d.strftime('%Y-%m-%d')
+        assert app.js("()=>upcoming(14).every(u=>u.date>=todayStr())&&!!document.querySelector('[data-ck=today]')"), d
+
+@test('A brand-new user gets the walkthrough and can finish it')
+def _(app):
+    app.open({}, onboard=True, tab=''); app.settle(500); assert app.page.is_visible('#onb')
+    app.js('closeOnboard()'); app.reload(); assert not app.page.is_visible('#onb')
+
+@test('Works offline after the first visit')
+def _(app):
+    app.open(history(), workers='allow'); app.js("async()=>{await navigator.serviceWorker.ready}"); app.page.wait_for_timeout(700); app.reload(); app.page.wait_for_timeout(400)
+    app.ctx.set_offline(True); app.reload(); assert app.js('Store.logs.length') == 12 and app.js('!!window.Demos')
+
+@test('Version number shows at the bottom and matches the change log')
+def _(app):
+    import os, re
+    from harness import ROOT
+    v = app.open().js('APP_VERSION'); assert v in app.page.inner_text('#appFoot')
+    top = re.search(r'^## (\d+\.\d+\.\d+)', open(os.path.join(ROOT, 'CHANGELOG.md'), encoding='utf-8').read(), re.M).group(1)
+    assert v == top, f'app says {v}, CHANGELOG.md says {top}'
