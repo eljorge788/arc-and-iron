@@ -1084,7 +1084,7 @@ html.guiding,html.guiding body{overflow:hidden}
       <p class="note">Your log, check-ins, skills and program progress are saved on this device only.</p>
       <div id="ibPanel"></div>
       <p class="ib-h">Restore from a backup file</p>
-      <p class="note">On a new phone or after clearing your browser, open a backup file you saved. It adds its workouts and check-ins to what’s here.</p>
+      <p class="note">On a new phone or after clearing your browser, open a backup file you saved. It adds its workouts, check-ins and progress to what’s here. On a phone you’re already using, your current settings and progress win.</p>
       <div class="go"><label class="btn ghost small" for="bkFile">Restore from backup file</label><input type="file" id="bkFile" accept="application/json,.json" hidden></div>
       <p class="msg" id="bkMsg" hidden></p>
     </div>
@@ -1231,6 +1231,34 @@ const IronBackup=(()=>{
 })();
 /* ==== end IronBackup ==== */
 
+/* ==== IronSafe: never pretend a save worked (shared by Arc & Iron, Iron Canteen, Iron Soul; keep the three copies the same) ====
+   fail(): the phone refused a save: a red bar stays up until a save works (ok()); Try again calls the app's retry().
+   setAside(key, raw): saved data that can't be read is copied to <key>-damaged before anything can overwrite it; damaged(key)
+   then shows a bar that leads to the automatic copies until it is dismissed (localStorage `safe-<key>`). */
+const IronSafe=(()=>{
+  let bar=null,failing=false,C={retry(){},open(){}},dam=null;
+  const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+  function draw(){if(!document.body){document.addEventListener('DOMContentLoaded',draw,{once:true});return}
+    if(!failing&&!dam){if(bar)bar.hidden=true;return}
+    if(!bar){bar=document.createElement('div');bar.className='sf-bar';bar.setAttribute('role','alert');document.body.appendChild(bar);
+      bar.addEventListener('click',e=>{const a=e.target.dataset&&e.target.dataset.safe;if(a==='retry')C.retry();if(a==='open')C.open();
+        if(a==='ok'){try{localStorage.setItem('safe-'+dam,String((get(dam+'-damaged')||'').length))}catch(x){}dam=null;draw()}})}
+    bar.hidden=false;
+    bar.innerHTML=failing?'<p><b>NOT saved.</b> This phone refused to store your latest changes, most likely because storage is full. Keep the app open, free up some space, then try again.</p><div><button type="button" data-safe="retry">Try again</button></div>'
+      :'<p><b>Your saved data could not be read.</b> The damaged copy was set aside. Restore an automatic copy from before today to get your history back.</p><div><button type="button" data-safe="open">Show the copies</button><button type="button" data-safe="ok">Dismiss</button></div>'}
+  function fail(){failing=true;draw()}
+  function ok(){if(failing){failing=false;draw()}}
+  function setAside(k,raw){try{if(raw)localStorage.setItem(k+'-damaged',raw)}catch(e){}}
+  function damaged(k){const d=get(k+'-damaged');if(d&&get('safe-'+k)!==String(d.length)){dam=k;draw()}}
+  if(!document.getElementById('sf-style')){const s=document.createElement('style');s.id='sf-style';s.textContent=
+    `.sf-bar{position:fixed;top:0;left:0;right:0;z-index:10001;background:#9B2C2C;color:#fff;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;font:15px/1.4 system-ui,-apple-system,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+    .sf-bar[hidden]{display:none}.sf-bar p{margin:0 auto 8px;max-width:640px}.sf-bar div{max-width:640px;margin:0 auto;display:flex;gap:8px}
+    .sf-bar button{font:inherit;font-weight:600;min-height:40px;padding:6px 14px;border-radius:10px;border:1px solid #fff;background:#fff;color:#7A1F1F;cursor:pointer}.sf-bar button+button{background:transparent;color:#fff}`;
+    (document.head||document.documentElement).appendChild(s)}
+  return{init:c=>{C=Object.assign(C,c)},fail,ok,setAside,damaged,failing:()=>failing};
+})();
+/* ==== end IronSafe ==== */
+
 IronBackup.init({app:'arc-and-iron',label:'Arc & Iron',what:'workouts, check-ins and progress',btn:'btn ghost small',mount:'ibPanel',
   own:k=>k.startsWith('ironflow')&&k!=='ironflow-today',
   file:()=>bkData(),fileName:()=>'arc-and-iron-backup-'+IronBackup._dayKey()+'.json',
@@ -1358,6 +1386,7 @@ const IronNews=(()=>{
 // What's new: add an entry at the top whenever a change users will notice ships (plain words, one line per change)
 IronNews.init({app:'arc-and-iron',label:'Arc & Iron',mount:'newsPanel',btn:'btn ghost small',used:()=>{for(let i=0;i<localStorage.length;i++)if(/^ironflow/.test(localStorage.key(i)))return true;return false},
  list:[
+ {"id":"2026-12-23c","items":["Restoring an old backup file (Back up your data, bottom of any tab) no longer replaces newer settings, skill steps or program progress. It only adds what's missing.","If your phone refuses to save anything at all, a red bar now stays up until it works, with a Try again button."]},
  {"id":"2026-12-23b","items":["If your phone is too full to save a workout or check-in, the app now says it was not saved and keeps what you typed. Before, it said Saved.","If one piece of saved data is ever damaged, the rest is no longer affected, and Continue shows how to roll back to an automatic copy.","The version number now shows at the very bottom of every tab."]},
  {"id":"2026-12-23","items":["Cardio before or after any workout (open a workout on Build): jog, bike, row machine or jump rope, with speed or weighted ropes, plus sprints after. Guided mode runs it with timed parts and voice cues. It is off until you add it.","Log tab: Cardio before or after records the type, minutes, pace, distance or rope weight, even if you did it without the app. It counts in your minutes, your recovery map and the calories sent to Apple Health."]},
  {"id":"2026-12-20","items":["Logging: a workout you finish but haven't logged yet now survives the app being closed or reloaded, so it still counts toward its plan day or program session.","Log tab: when you log a workout by hand, Was this a scheduled session? lets you pick the plan day or program session it was, so it's marked done."]},
@@ -2283,7 +2312,7 @@ const WEEK=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const DAYTYPES={flow:['flow','strength','flow','conditioning','flow','mixed'],conditioning:['conditioning','strength','conditioning','flow','conditioning','mixed'],strength:['strength','flow','strength','conditioning','strength','mixed'],mixed:['strength','flow','conditioning','mixed','flow','strength']};
 
 // the app's version: raise it with every push and add the same number to the top of CHANGELOG.md (a test checks they match)
-const APP_VERSION='1.1.0';
+const APP_VERSION='1.1.1';
 // saved data that couldn't be read is set aside, never thrown away (ironflow…-damaged); Continue then says how to roll back
 function keepDamaged(k,raw){try{if(raw)localStorage.setItem(k+'-damaged',raw)}catch(e){}}
 const damagedKeys=()=>{const o=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^ironflow.*-damaged$/.test(k))o.push(k)}}catch(e){}return o};
@@ -2303,7 +2332,7 @@ function renderDays(){
   const on=WEEK.filter(d=>S.week[d]>0);const tot=on.reduce((a,d)=>a+S.week[d],0);
   $('daySum').textContent=on.length?`${on.length} training day${on.length>1?'s':''}, ${tot} minutes total.`:'Pick at least one day.';
 }
-function save(){try{localStorage.setItem('ironflow',JSON.stringify(S))}catch(e){}}
+function save(){try{localStorage.setItem('ironflow',JSON.stringify(S));IronSafe.ok();return true}catch(e){IronSafe.fail();return false}}
 /* ---------- plate-loaded adjustable gear ----------
    An adjustable item (S.eq[k].adj) has type 'sel' (built-in settings: dial, pin or lever; its w is picked by hand) or
    'plate'. Every item may have a name. A plate item keeps base (empty weight key, e.g. "10lb"), pset (the id of a plate
@@ -4536,8 +4565,8 @@ const Store={mode:'local',logs:[],checks:[],logRef:null,chkRef:null,stateRef:nul
     this.logs=rd('ironflow-logs',Array.isArray)||[];this.checks=rd('ironflow-checks',Array.isArray)||[];
     const st=rd('ironflow-state',v=>v&&typeof v==='object'&&!Array.isArray(v));if(st)this.state=Object.assign({skills:{},program:null},st)},
   // true only if the phone really saved it
-  saveLocal(){if(!this.loaded)return false;try{localStorage.setItem('ironflow-logs',JSON.stringify(this.logs));localStorage.setItem('ironflow-checks',JSON.stringify(this.checks));localStorage.setItem('ironflow-state',JSON.stringify(this.state));return true}catch(e){return false}},
-  saveState(){if(!this.loaded)return;try{localStorage.setItem('ironflow-state',JSON.stringify(this.state))}catch(e){}
+  saveLocal(){if(!this.loaded)return false;try{localStorage.setItem('ironflow-logs',JSON.stringify(this.logs));localStorage.setItem('ironflow-checks',JSON.stringify(this.checks));localStorage.setItem('ironflow-state',JSON.stringify(this.state));IronSafe.ok();return true}catch(e){IronSafe.fail();return false}},
+  saveState(){if(!this.loaded)return;try{localStorage.setItem('ironflow-state',JSON.stringify(this.state));IronSafe.ok()}catch(e){IronSafe.fail()}
     if(this.mode==='cloud'&&this.stateRef){const data=JSON.parse(JSON.stringify(this.state));this._sq=this._sq.then(()=>this.stateRef.set(data)).catch(e=>{if(e&&['invalid_argument','not_granted','revoked'].includes(e.code))this.toLocal()})}},
   async init(){
     this.loadLocal();renderTrack();
@@ -4560,7 +4589,7 @@ const Store={mode:'local',logs:[],checks:[],logRef:null,chkRef:null,stateRef:nul
     const ref=kind==='log'?this.logRef:this.chkRef;
     if(this.mode==='cloud'&&ref){try{await ref.add(obj);return}catch(e){if(!e||!['invalid_argument','not_granted','revoked','capability_disabled'].includes(e.code))throw e;this.toLocal()}}
     const arr=kind==='log'?this.logs:this.checks;arr.push(Object.assign({id:'l'+Date.now().toString(36)},obj));
-    if(!this.saveLocal()){arr.pop();this.saveLocal();throw Object.assign(new Error('not saved'),{code:'phone_refused'})}   // full or blocked storage: say so, never pretend
+    if(!this.saveLocal()){arr.pop();if(this.saveLocal())IronSafe.ok();throw Object.assign(new Error('not saved'),{code:'phone_refused'})}   // full or blocked storage: say so, never pretend
     renderTrack();
   },
   async remove(kind,id){
@@ -5960,7 +5989,7 @@ $('todayReset').onclick=()=>{S.today=null;save();renderSetupBar();renderPick()};
 {let setup=false;try{setup=localStorage.getItem('ironflow-setup')==='1'}catch(e){}$('gearBox').open=!setup&&!fromStore}
 applyLook();renderRack();renderSettings();renderLib();renderSoreForm();renderLook();paintViewArt();renderProfile();ciUnits();progFoldInit();
 $('appVer').textContent='Version '+APP_VERSION;
-Store.loadLocal();restorePending();renderLib();$('lib').addEventListener('toggle',()=>{if($('lib').open)renderLib()});
+Store.loadLocal();IronSafe.init({retry:()=>{if(save())Store.saveLocal()}});restorePending();renderLib();$('lib').addEventListener('toggle',()=>{if($('lib').open)renderLib()});
 try{recoverFromLogs()}catch(e){}
 try{renderSettings();renderPrograms()}catch(e){}
 {const p=planNorm();
@@ -5975,15 +6004,37 @@ setTimeout(maybeOnboard,0);
 /* ---- backup ---- */
 // the backup file; IronBackup (top of the page) saves it off the phone and keeps daily copies on it
 function bkData(){return{app:'arc-and-iron',version:1,exported:new Date().toISOString(),settings:S,logs:Store.logs,checks:Store.checks,state:Store.state}}
+/* combine two saved states: a wins, b only adds. Nothing earned or done on either side is lost. Something undone since the
+   file was made (a step unmarked, a program stopped) can come back, which is the safer way round. */
+function mergeState(a,b){a=Object.assign({},a);b=Object.assign({},b);const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},arr=x=>Array.isArray(x)?x.filter(Boolean):[];
+  [a,b].forEach(s=>{s.programs=arr(s.programs).map(x=>Object.assign({},x));if(s.program&&!s.programs.some(x=>x.id===s.program.id))s.programs.unshift(s.program);s.program=null});
+  const out=Object.assign({},b);for(const k in a)if(a[k]!=null)out[k]=a[k];
+  ['skills','path','contHide'].forEach(k=>{out[k]=Object.assign({},obj(b[k]),obj(a[k]))});
+  if(a.ach||b.ach){out.ach=Object.assign({},obj(b.ach));for(const k in obj(a.ach))out.ach[k]=Math.min(a.ach[k],out.ach[k]||Infinity)}
+  if(a.practice||b.practice){out.practice={};[b,a].forEach(s=>{for(const k in obj(s.practice))out.practice[k]=[...new Set(arr(out.practice[k]).concat(arr(s.practice[k])))].sort()})}
+  const same=(x,y)=>x.id===y.id&&x.start===y.start,merged=(k,eq)=>arr(a[k]).concat(arr(b[k]).filter(y=>!arr(a[k]).some(x=>eq(x,y))));
+  out.progDone=merged('progDone',same).sort((x,y)=>(y.end||0)-(x.end||0));
+  out.programs=a.programs.map(x=>{const y=b.programs.find(z=>same(x,z));return y?Object.assign({},x,{done:Object.assign({},y.done,x.done)}):x});
+  b.programs.forEach(y=>{if(!out.programs.some(x=>x.id===y.id)&&!out.progDone.some(x=>x.id===y.id&&(same(x,y)||(x.end||0)>=(y.start||0))))out.programs.push(y)});
+  out.plansDone=[...new Set(arr(b.plansDone).concat(arr(a.plansDone)))];out.plansEnded=merged('plansEnded',(x,y)=>x.id===y.id);
+  if(a.week&&b.week&&a.week.id===b.week.id&&b.week.done){const nk=o=>Object.fromEntries(Object.entries(obj(o)).map(([k,v])=>[k.includes(':')?k:'1:'+k,v]));out.week=Object.assign({},a.week,{done:Object.assign(nk(b.week.done),nk(a.week.done))})}
+  else if(!a.week&&b.week&&(out.plansDone.includes(b.week.id)||out.plansEnded.some(x=>x.id===b.week.id)))out.week=null;
+  return out}
 $('backupBox').addEventListener('toggle',()=>{if($('backupBox').open)IronBackup.render()});
 $('bkFile').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;const m=$('bkMsg');
   try{const d=JSON.parse(await f.text());if(d.app!=='arc-and-iron'||!Array.isArray(d.logs))throw new Error('x');
-    const ids=new Set(Store.logs.map(l=>l.id));d.logs.forEach(l=>{if(!ids.has(l.id))Store.logs.push(l)});
-    const cids=new Set(Store.checks.map(c=>c.id));(d.checks||[]).forEach(c=>{if(!cids.has(c.id))Store.checks.push(c)});
-    if(d.state)Store.state=Object.assign({skills:{},program:null},d.state);
-    if(d.settings){S=Object.assign(S,d.settings);linkSetups();save();applyLook();renderLook();renderProfile();ciUnits()}
-    Store.saveLocal();renderRack();renderSettings();renderTrack();renderMyFlows();m.textContent='Restored '+d.logs.length+' workouts.';
+    // a phone that shares workouts with the file made that file and has gone on since: its own settings and progress win and the
+    // file only fills gaps. So does a phone with more logged than the file. A new phone takes the file's.
+    const ids=new Set(Store.logs.map(l=>l.id)),mine=d.logs.some(l=>l&&ids.has(l.id))||Store.logs.length>d.logs.length;
+    let n=0;d.logs.forEach(l=>{if(l&&typeof l==='object'&&!ids.has(l.id)){ids.add(l.id);Store.logs.push(l);n++}});
+    const cids=new Set(Store.checks.map(c=>c.id));(d.checks||[]).forEach(c=>{if(c&&!cids.has(c.id)){cids.add(c.id);Store.checks.push(c)}});
+    if(d.state)Store.state=mine?mergeState(Store.state,d.state):mergeState(d.state,Store.state);
+    if(d.settings){const old=S,fl=(mine?old:d.settings).myFlows||[],more=((mine?d.settings:old).myFlows||[]).filter(x=>x&&!fl.some(y=>y.id===x.id||(y.eq===x.eq&&String(y.name).toLowerCase()===String(x.name).toLowerCase())));
+      S=mine?Object.assign({},d.settings,old):Object.assign(S,d.settings);S.myFlows=fl.concat(more);S.myRenamed=Object.assign({},(mine?d.settings:old).myRenamed,(mine?old:d.settings).myRenamed);
+      linkSetups();applyLook();renderLook();renderProfile();ciUnits()}
+    const kept=save()&&Store.saveLocal();renderRack();renderSettings();renderTrack();renderMyFlows();
+    m.textContent=!kept?'NOT saved. See the message at the top.':mine?(n?`Added ${n} workout${n===1?'':'s'} from the file.`:'Every workout in the file was already here.')+' Your current settings and progress were kept.':'Restored '+d.logs.length+' workouts.';
   }catch(err){m.textContent='That file is not an Arc & Iron backup.'}
   m.hidden=false;e.target.value='';
 };

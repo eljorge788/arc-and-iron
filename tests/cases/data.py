@@ -1,4 +1,5 @@
 """Your data: nothing an update does may lose or rewrite saved history."""
+import json
 from harness import test, history, first_version
 
 @test('Long-time data survives opening and reopening')
@@ -86,3 +87,41 @@ def _(app):
     s = history(); s['ironflow'] = '{"eq":'; app.open(s, tab='continue')
     assert app.saved('ironflow-logs') == s['ironflow-logs'] and app.js("localStorage.getItem('ironflow-damaged')") == '{"eq":'
     assert app.page.is_visible('#damNote'); app.click('#damOk'); app.reload(); assert not app.page.is_visible('#damNote')
+
+def _load(app, d):
+    app.page.set_input_files('#bkFile', {'name': 'b.json', 'mimeType': 'application/json', 'buffer': json.dumps(d).encode()}); app.settle(400)
+
+@test('An old backup file never overwrites newer progress or settings')
+def _(app):
+    app.open(history()); old = json.loads(app.js('JSON.stringify(bkData())')); app.close()
+    now = history(); st = now['ironflow-state']
+    st['path']['kb:goblet-squat'] = 5; del st['path']['kb:basic:rack']               # one step learned since, one missing here
+    st['programs'][0]['done']['w1d3'] = 7; st['goal'] = {'n': 4, 'unit': 'days', 'hist': [{'from': '2026-12-21', 'n': 4, 'unit': 'days'}]}
+    now['ironflow'].update(minutes=45, myFlows=[{'id': 'mf2', 'name': 'New one', 'eq': 'kb', 'sw': 'none', 'steps': ['Two-hand swing', 'Goblet squat'], 'doses': []}])
+    old['settings'].update(minutes=20, myFlows=[{'id': 'mf1', 'name': 'Old one', 'eq': 'kb', 'sw': 'none', 'steps': ['Two-hand swing', 'Halo'], 'doses': []}])
+    old['logs'].append(dict(old['logs'][0], id='only-in-file')); old['state']['ach']['pr-1'] = 9
+    app.open(now); _load(app, old); s, S = app.saved('ironflow-state'), app.saved('ironflow')
+    assert 'kb:goblet-squat' in s['path'] and 'kb:basic:rack' in s['path'], s['path']
+    assert set(s['programs'][0]['done']) == {'w1d1', 'w1d2', 'w1d3'} and len(s['programs']) == 1, s['programs']
+    assert s['goal']['n'] == 4 and s['ach']['pr-1'] == 9 and S['minutes'] == 45, (s['goal'], S['minutes'])
+    assert sorted(f['name'] for f in S['myFlows']) == ['New one', 'Old one'] and len(app.saved('ironflow-logs')) == 13
+    assert 'were kept' in app.page.text_content('#bkMsg')
+
+@test('An old backup file does not restart a program finished since')
+def _(app):
+    app.open(history()); old = json.loads(app.js('JSON.stringify(bkData())')); app.close()
+    now = history(); p = now['ironflow-state']['programs'].pop(); now['ironflow-state']['progDone'] = [dict(p, end=p['start'] + 9)]
+    app.open(now); _load(app, old); s = app.saved('ironflow-state'); assert s['programs'] == [] and len(s['progDone']) == 1, s['programs']
+
+@test('A new phone takes settings and progress from the file')
+def _(app):
+    h = history(); h['ironflow']['minutes'] = 55; app.open(h); d = json.loads(app.js('JSON.stringify(bkData())'))
+    app.open({}); _load(app, d); assert app.saved('ironflow')['minutes'] == 55 and app.saved('ironflow-state')['goal']['n'] == 2
+    app.reload(); assert app.saved('ironflow')['minutes'] == 55 and len(app.saved('ironflow-state')['programs']) == 1
+
+@test('Any refused save shows a red bar until it works')
+def _(app):
+    app.open(history()); app.js("()=>{window.__s=Storage.prototype.setItem;Storage.prototype.setItem=function(k){throw new DOMException('full','QuotaExceededError')}}")
+    app.js("setStep('kb:goblet-squat',true)"); assert app.page.is_visible('.sf-bar') and 'NOT saved' in app.page.inner_text('.sf-bar')
+    app.js('()=>{Storage.prototype.setItem=window.__s}'); app.click('[data-safe=retry]')
+    assert not app.page.is_visible('.sf-bar') and 'kb:goblet-squat' in app.saved('ironflow-state')['path']

@@ -5,6 +5,24 @@ Results of every full test run are in [tests/TEST-LOG.md](tests/TEST-LOG.md).
 
 **Version numbers:** the last number goes up for fixes, the middle one for new features, the first for a change so big that old habits or data work differently. The number shows at the bottom of every tab in the app.
 
+## 1.1.1 · 2026-12-23
+
+**Added**
+- GitHub runs every test on each push (`.github/workflows/test-and-publish.yml`). It publishes only if they pass once Settings › Pages › Source is set to GitHub Actions; until then GitHub publishes regardless.
+- A red "NOT saved" bar for any refused save (settings, skill steps, plans), with Try again. It stays until a save works.
+- Four more tests, 39 in all.
+
+**Fixed**
+- Restoring an old backup file no longer replaces newer settings, skill steps, badges, goals, programs or your own flows. The phone's win and the file only adds what's missing. A new phone still takes everything from the file. (Known issue from 1.1.0.)
+
+**Sister apps, same day:** Iron Canteen and Iron Soul never handled a refused save honestly (Canteen said nothing; Soul's journal said "Saved on this phone"), and both could overwrite damaged data on the next save. Both now have the same bar and set damaged data aside. Iron Canteen's backup restore also keeps newer settings now.
+
+**Known issues**
+- After restoring an old file, a skill step you unmarked or a program you stopped since the file was made can come back.
+- Iron Soul backups don't bring settings (translation, session length, theme) to a new phone.
+
+**Tests:** full set, 39 of 39. Sister apps: 30 one-off checks (12 of 24 passed before the fixes, 30 of 30 after). Not tested on a real iPhone.
+
 ## 1.1.0 · 2026-12-23
 
 **Added**

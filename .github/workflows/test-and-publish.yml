@@ -1,0 +1,42 @@
+# Runs every test on each push to main, and publishes the site only if they all pass.
+# Needs Settings > Pages > Build and deployment > Source set to "GitHub Actions". Until then GitHub publishes main by
+# itself, tests or not, and the publish job here only says so.
+name: Test and publish
+on:
+  push: {branches: [main]}
+  pull_request:
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency: {group: "publish-${{ github.ref }}", cancel-in-progress: false}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with: {python-version: '3.12'}
+      - run: pip install playwright==1.63.0
+      - run: python tests/run.py --no-log
+  publish:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions: {contents: read, pages: write, id-token: write}
+    environment: {name: github-pages}
+    steps:
+      - id: source
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          t=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type) || t=unknown
+          echo "type=$t" >> "$GITHUB_OUTPUT"
+          if [ "$t" != workflow ]; then echo "::warning::Tests passed, but they do not control publishing yet. Set Settings > Pages > Source to GitHub Actions."; fi
+      - if: steps.source.outputs.type == 'workflow'
+        uses: actions/checkout@v6
+      - if: steps.source.outputs.type == 'workflow'
+        run: mkdir _site && git archive HEAD | tar -x -C _site && rm -rf _site/tests _site/.github
+      - if: steps.source.outputs.type == 'workflow'
+        uses: actions/upload-pages-artifact@v4
+        with: {path: _site}
+      - if: steps.source.outputs.type == 'workflow'
+        uses: actions/deploy-pages@v4
