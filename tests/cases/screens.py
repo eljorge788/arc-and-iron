@@ -56,3 +56,20 @@ def _(app):
     for k in ('own', 'tweak'):
         app.js("()=>{document.getElementById('bs-rec').open=true;document.getElementById('bs-set').open=false}"); app.click(f'[data-r={k}]'); app.settle(200)
         y = app.js("[document.getElementById('bs-set').open,document.getElementById('bs-set').getBoundingClientRect().top]"); assert y[0] and -10 < y[1] < 400, (k, y)
+
+@test('Build shows focus, time and gear; the rest waits under More options')
+def _(app):
+    app.open(history(), tab='build'); app.js("document.getElementById('bs-set').open=true"); app.settle(200)
+    t = app.page.inner_text('#bs-set'); assert all(x in t for x in ('Focus', 'Time', 'Gear', 'More options')) and not any(x in t for x in ('Movement limits', 'Voice', 'Conditioning style')), t
+    assert len(t.split()) < 60 and app.js("[...document.querySelectorAll('#bs-set input[type=checkbox]')].filter(e=>e.checkVisibility()).length") == 0, len(t.split())
+    app.page.click('#bsMore > summary'); assert app.page.is_visible('#limBox') and app.page.is_visible('#progSet') and app.page.is_visible('#copy')
+
+@test('The workout screen is short, and a tap on a move opens the rest')
+def _(app):
+    app.open(history(), tab='build'); app.js("()=>{for(const k of ['kb','mace']){S.eq[k].on=true;S.eq[k].w=['10lb','20lb','30lb']}S.useSkills=false;S.goal='strength';S.minutes=30;generate(true)}"); app.settle(200)
+    n = app.js("[...document.querySelectorAll('#out button')].filter(e=>e.checkVisibility()).length"); assert n <= 8, n
+    assert not app.page.is_visible('#out [data-wa]') and app.page.is_visible('#out .mvd .eqb-w') and app.page.is_visible('#out [data-start]')
+    app.page.click('#out .block[data-kind=Strength] .mvd > summary'); row = '#out .block[data-kind=Strength] .mvd >> nth=0'
+    was = app.js("current.single.blocks.find(b=>b.kind==='Strength').moves[0].wt"); assert app.page.is_visible('#out .block[data-kind=Strength] [data-sw]') and app.page.is_visible('#out .block[data-kind=Strength] .demo')
+    b = app.page.locator('#out .block[data-kind=Strength] [data-wa]:visible'); (b.nth(1) if '10 lb' in was else b.nth(0)).click(); app.settle(200)
+    assert app.js("current.single.blocks.find(b=>b.kind==='Strength').moves[0].wt") != was and app.page.locator(row).get_attribute('open') is not None, 'the move folded up after a weight change'

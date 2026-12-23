@@ -13,3 +13,4 @@ Every full run of `python3 tests/run.py` adds a row by itself, newest at the bot
 | 2026-12-23 13:35 | 1.3.0 | d7e2080 + changes | PASS 50/50 | builder 16/16, data 14/14, library 4/4, screens 6/6, training 10/10 | - |
 | 2026-12-23 13:53 | 1.4.0 | 2eb384c + changes | FAIL 54/55 | builder 17/17, data 15/15, library 4/4, screens 8/8, training 10/11 | Cardio logged before it was removed still shows and still counts: 0 |
 | 2026-12-23 13:56 | 1.4.0 | 2eb384c + changes | PASS 55/55 | builder 17/17, data 15/15, library 4/4, screens 8/8, training 11/11 | - |
+| 2026-12-23 14:26 | 1.5.0 | 494e616 + changes | PASS 63/63 | builder 18/18, data 17/17, library 5/5, screens 10/10, training 13/13 | - |

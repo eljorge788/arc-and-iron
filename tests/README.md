@@ -7,7 +7,7 @@
 Needs Python with `playwright` and Chrome or Chromium (`pip install playwright && playwright install chromium`). Nothing here is loaded by the app.
 
 - `cases/data.py`: saved history survives updates, damage, full storage, backup and restore
-- `cases/builder.py`: workouts, plans, progression, movement limits, cardio
+- `cases/builder.py`: workouts, plans, progression, movement limits, balance, pairings
 - `cases/training.py`: guided workouts, logging, check-ins, goals, Apple Health text
 - `cases/library.py`: moves, flows, skill paths, programs, help guide
 - `cases/screens.py`: tabs, phone sizes, themes, dates, first run, offline, version

@@ -5,6 +5,35 @@ Results of every full test run are in [tests/TEST-LOG.md](tests/TEST-LOG.md).
 
 **Version numbers:** the last number goes up for fixes, the middle one for new features, the first for a change so big that old habits or data work differently. The number shows at the bottom of every tab in the app.
 
+## 1.5.0 · 2026-12-23
+
+The "too much" cut. Chris picked all six.
+
+**Changed**
+- **Building a workout:** focus, single or weekly, time, gear, Build. Movement limits, conditioning style, voice, section pauses, automatic progress and Copy as text moved under More options. Experience shows there only when your skill paths aren't setting it.
+- **Always on, no switches:** balance the week, pair moves, keep workouts fresh, rest sore muscles. A phone that had one switched off now gets it.
+- **Workout screen:** each move is one row with its gear, weight and sets. A tap opens the cue, demo, weight, hands and swap. Coach changes, week balance, recovery and pairing reasons are under Why this workout.
+- **Achievements:** 63 to 16. One badge per tool that moves up with each level, one for programs finished, and 11 single ones, including Listened to your body. Dropped ones you had are under Earned earlier.
+- **Log:** asks only about pairings being tried after 360s and 10-to-2s. A rating of Not for me from before still counts.
+
+**Removed**
+- BMI, body fat, scale readings, waist and tape measurements, daily energy and the muscle growth verdict. Bodyweight, goal weight and weight progression stay.
+- Six two-tool programs are no longer offered: Bell & Club, Bell & Mace, Bell & Body, Mace & Club, Mace & Ground, Club & Body. One already running can be finished.
+- Collapse all and Expand all on the workout.
+
+**Kept safe**
+- Old body readings, measurements and profile answers stay saved and go into backups, though nothing shows them. Every badge date is kept.
+- The Apple Health shortcuts still work as they are. Paste from Health now takes only the weight.
+
+**Measured** (four 30 minute workouts): buttons in view on the workout from about 40 to 7, words from about 520 to 250. Words in the build settings from 411 to 45.
+
+**Known issues**
+- Demos are one tap further away on the workout screen.
+- Leaving a retired program is final; it can't be started again.
+- A pairing you rated Great or Fine that isn't a 360 or 10-to-2 can't be re-rated.
+
+**Tests:** full set, 63 of 63, eight of them new. Known bugs put back on purpose: seven of seven caught. Not tested on a real iPhone.
+
 ## 1.4.0 · 2026-12-23
 
 **Removed** (Chris's call: it was too much)

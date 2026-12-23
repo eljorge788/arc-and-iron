@@ -32,3 +32,14 @@ def _(app):
     later = {'Add to Calendar'}
     r = app.open(history()).js("()=>IronTour._guide().flatMap(g=>g.items).concat(IronTour._steps()).filter(i=>i.sel&&!document.querySelector(i.sel)).map(i=>i.t)")
     assert not set(r) - later, r
+
+@test('Six programs are offered, and a retired one can still be finished')
+def _(app):
+    from harness import ms, day
+    h = history(); done = {f'w{w}d{d}': ms(day(20)) for w in range(1, 5) for d in range(1, 4)}; del done['w4d3']
+    h['ironflow-state']['programs'] = [{'id': 'bell-club', 'start': ms(day(28)), 'done': done, 'days': ['Mon', 'Wed', 'Fri']}]; h['ironflow-state']['progDone'] = [{'id': 'bell-mace', 'start': 1, 'end': ms(day(60)), 'done': {}, 'days': []}]
+    app.open(h, tab='programs'); app.js("()=>document.querySelectorAll('details').forEach(d=>d.open=true)")
+    offered = app.js("[...document.querySelectorAll('#progs [data-pf^=\"p-\"]')].map(e=>e.dataset.pf)"); assert offered == ['p-mace-found', 'p-club-found', 'p-swing', 'p-bw-found', 'p-arsenal', 'p-hybrid'], offered
+    assert 'no longer offered' in app.page.inner_text('#progCur') and not app.js("!!document.querySelector('[data-ps=bell-mace]')") and 'Bell & Mace' in app.page.inner_text('#progs')
+    app.js("()=>{S.eq.club.on=true;S.eq.club.w=['10lb'];openProgramDay(PROGRAMS.find(p=>p.id==='bell-club'),4,3);prefillLog(current.single);go('log')}"); app.click('#lgSave')
+    s = app.saved('ironflow-state'); assert s['programs'] == [] and s['progDone'][0]['id'] == 'bell-club' and s['ach']['prog-bell-club'], s['progDone']

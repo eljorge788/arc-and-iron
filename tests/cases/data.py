@@ -147,3 +147,29 @@ def _(app):
     app.js("Store.saveState()"); app.reload(); assert app.js(look) == r, 'a second open took more minutes off'
     app.js("go('continue')"); app.click('[data-c=resume]'); assert app.js("G.i===0&&G.w.blocks.length") == len(new['blocks'])
     assert app.js("ensureBuilt(1,0).minutes") == 22
+
+OLD_BODY = {'waist': 38, 'bf': 28.1, 'muscle': 150, 'skm': 40, 'visc': 11, 'water': 50, 'bmr': 1900, 'meas': {'arm': 15, 'chest': 44}}
+
+@test('Body readings and profile from before 1.5.0 stay saved, even though nothing shows them')
+def _(app):
+    h = history(); prof = {'sex': 'm', 'age': 45, 'ageAt': 1, 'hIn': 71, 'hUnit': 'imp', 'wUnit': 'lb', 'goalLb': 180, 'act': 'mod', 'goalBf': 20}
+    h['ironflow']['profile'] = prof; h['ironflow-checks'][0].update(OLD_BODY)
+    app.open(h, tab='progress'); app.js("()=>document.querySelectorAll('details').forEach(d=>d.open=true)")
+    t = app.page.inner_text('#ps-body'); assert '190 lb' in t and '180 lb' in t and not any(x in t for x in ('BMI', '28.1', 'NaN', 'undefined')), t
+    app.js("()=>{const g=document.getElementById('pfGoal');g.value='175';g.onchange()}"); app.js("go('recovery')"); app.page.fill('#ciBw', '189'); app.click('#ciSave')
+    p = app.saved('ironflow')['profile']; assert p == {**prof, 'goalLb': 175}, p
+    c = app.saved('ironflow-checks'); assert len(c) == 2 and all(c[0][k] == v for k, v in OLD_BODY.items()), c
+    assert app.js("JSON.stringify(bkData()).includes('\"bf\":28.1')"), 'missing from the backup file'
+    app.js("()=>{go('progress');document.querySelectorAll('details').forEach(d=>d.open=true)}"); app.click('[data-bwdel=c1]'); app.click('[data-bwdel=c1]'); app.settle(200)
+    c = app.saved('ironflow-checks'); a = next(x for x in c if x['id'] == 'c1'); assert 'bodyweight' not in a and a['bf'] == 28.1 and a['meas']['arm'] == 15, a
+
+@test('Badges earned before the cut to 16 are kept')
+def _(app):
+    h = history(); st = h['ironflow-state']; old = {'w-1': 1764000000000, 'h-10': 1764100000000, 'path-kb': 1764200000000, 'plan-1': 1764300000000, 'pl-kb-0': 1764400000000, 'pl-kb-1': 1764500000000, 'prog-bell-club': 1764600000000, 'prog-mace-found': 1764700000000, 'rest-flow': 1764800000000}
+    st['ach'] = dict(old); app.open(h, tab='progress'); app.js("()=>document.querySelectorAll('details').forEach(d=>d.open=true)")
+    now = app.saved('ironflow-state')['ach']; assert all(now[k] == v for k, v in old.items()), now
+    assert app.js("document.querySelectorAll('#ach [data-ach]').length") == 16
+    t = lambda k: app.page.inner_text(f'[data-ach="{k}"]')
+    assert 'Kettlebell: Beginner' in t('tool-kb') and 'Intermediate: ' in t('tool-kb') and 'Programs finished: 2' in t('progs') and 'Bell & Club' in t('progs') and 'Earned' in t('rest-flow')
+    e = app.page.inner_text('#achOld'); assert 'Earned earlier (4)' in e and all(x in e for x in ('First session', '10 hours', 'Full week', 'original')), e
+    lab = app.page.inner_text('#psS-ach'); assert lab == app.page.inner_text('#achSum').replace('.', '').strip(), lab

@@ -176,7 +176,11 @@ details.block[open] .chev{transform:rotate(45deg)}
 details.block[open] .bh-peek{display:none}
 .block-body{display:grid;gap:8px;margin-top:8px}
 .pairs{list-style:none;margin:0;padding:8px 12px;border-left:3px solid var(--good);font-size:.86rem;color:var(--muted);display:grid;gap:4px}.pairs b{color:var(--ink)}#pairOff:empty{display:none}#pairOff{display:grid}
-.foldbar{display:flex;gap:14px;justify-content:flex-end}
+.moreopt{border-top:1px solid var(--line);padding-top:4px}.moreopt>summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:24px}.moreopt[open]>summary{margin-bottom:8px}
+.mvd{grid-column:1/-1}.mvd>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto auto;gap:2px 10px;align-items:center;min-height:44px}.mvd>summary::-webkit-details-marker{display:none}
+.mvd>summary::after{content:'▾';color:var(--muted);font-size:.9rem}.mvd[open]>summary::after{content:'▴'}.mvd .eqb{grid-column:1/-1;justify-self:start;margin:0}.mvd .upt{grid-column:1/-1;justify-self:start}
+.mvb{display:grid;gap:10px;padding:8px 0 4px}.mvb p{margin:0;font-size:.9rem;color:var(--muted)}.mvb .wline{margin:0}.mvb .wline:empty{display:none}
+.whyw{border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--surface)}.whyw>summary{cursor:pointer;font-weight:700;padding:11px 0}.whyw>summary small{font-weight:400;color:var(--muted)}.whyw>:not(summary){margin-bottom:12px}
 .prepnote{border-left:3px solid var(--accent);padding:8px 12px;margin:0;font-size:.9rem;color:var(--muted)}.prepnote b{color:var(--ink)}
 .block-head h3 small{font-family:var(--mono);font-size:.75rem;color:var(--muted);font-weight:500;margin-left:8px}
 .fmt{margin:0;color:var(--muted);font-size:.93rem;max-width:62ch}
@@ -837,30 +841,28 @@ html.guiding,html.guiding body{overflow:hidden}
   </details>
   <details class="bsec" id="bs-set"><summary class="bs-h"><span class="bs-t">Build a workout</span><span class="bs-s" id="bsS-set"></span></summary><section aria-label="Build a workout">
     <div class="settings">
-      <div class="field"><span>Experience</span><div class="seg" id="level"></div></div>
       <div class="field"><span>Focus</span><div class="seg" id="goal"></div></div>
-      <div class="field"><span>Conditioning style</span><div class="seg" id="format"></div><span class="hint" id="fmtHint"></span></div>
-      <div class="voicerow" id="voiceRow"><label class="pairrow check"><input type="checkbox" id="voiceSet"> Voice coach in guided workouts (says each step and counts down the last seconds)</label>
-        <div class="range vol"><span class="unit">Volume</span><input type="range" id="voiceVol" min="10" max="100" step="10" aria-label="Voice volume"><output id="voiceVolOut"></output><button class="btn ghost small" id="voiceTest" type="button">Test</button></div></div>
-      <label class="pairrow check"><input type="checkbox" id="recov"> Work around muscles that need rest (from your Recovery tab)</label>
-      <label class="pairrow check"><input type="checkbox" id="balSet"> Balance my week</label><span class="hint">New workouts look at the last 7 days of your log and bring in whatever is behind: pushing, pulling, hinging, squats and lunges, or rotation and swings. Programs keep their set moves.</span>
-      <label class="pairrow check"><input type="checkbox" id="pairSet"> Pair moves that offset each other</label><span class="hint">Puts moves back to back that rest each other, such as a press and a row, mixes gear, and keeps clashing moves apart. Rate a pairing when you log it: Not for me stops it coming back.</span><div id="pairOff"></div>
-      <label class="pairrow check"><input type="checkbox" id="freshSet"> Keep workouts fresh</label><span class="hint">New workouts lean toward moves, flows and workout styles you haven't done lately and vary interval timing. Weekly plans keep each day's main lifts from week to week (so you can add weight) and swap the rest; programs keep their set moves.</span>
-      <div class="field"><span>Movement limits</span><div id="limBox"></div></div>
-      <div class="field"><span>Pause between sections (guided)</span><div class="seg" id="prepSeg"></div><span class="hint">Time to read the next section and set up your equipment. Sections themselves are never split.</span></div>
-      <label class="pairrow check"><input type="checkbox" id="progSet"> Progress automatically: raise weights, reps and level from what you log. Every change is shown, and you can undo it.</label>
-      <div class="field" id="minField"><span>Time for this workout</span>
-        <div class="range"><input type="range" id="minutes" min="10" max="60" step="5" aria-label="Minutes per workout"><output id="minOut"></output></div><span class="hint">All of it is training. Allow about 5 minutes more on each side to warm up and cool down.</span></div>
       <div class="field"><span>Build</span><div class="seg" id="mode"></div></div>
-      <div class="field" id="pickField"><span>Equipment for this workout</span><div class="pickeq" id="pickEq" role="group" aria-label="Equipment for this workout"></div><span class="hint" id="pickHint">Just for single workouts today. Your setup stays the same.</span></div>
-      <div class="field" id="daysField"><span>Time you have each day</span><span class="hint">Pick minutes for each day you can train. Leave the rest as Rest.</span><div class="daylist" id="days"></div><span class="hint" id="daySum"></span></div>
-      <div class="field" id="lenField"><span>Plan length</span><div class="seg" id="planLen"></div><span class="hint">Longer plans repeat your week so the moves get familiar, step up as you log, and end with a lighter week.</span></div>
+      <div class="field" id="minField"><span>Time</span>
+        <div class="range"><input type="range" id="minutes" min="10" max="60" step="5" aria-label="Minutes per workout"><output id="minOut"></output></div></div>
+      <div class="field" id="pickField"><span>Gear</span><div class="pickeq" id="pickEq" role="group" aria-label="Gear for this workout"></div><span class="hint" id="pickHint">Just for today. Your setup stays the same.</span></div>
+      <div class="field" id="daysField"><span>Time you have each day</span><div class="daylist" id="days"></div><span class="hint" id="daySum"></span></div>
+      <div class="field" id="lenField"><span>Plan length</span><div class="seg" id="planLen"></div></div>
       <div class="go">
         <button class="btn" id="gen">Build workout</button><p class="tip" id="planMsg" hidden></p>
-        <button class="btn ghost" id="copy">Copy as text</button>
       </div>
       <p class="msg" id="msg" hidden></p>
-      <p class="hint"><button class="link" type="button" id="onbAgain">Run the setup walkthrough again</button></p>
+      <details class="moreopt" id="bsMore"><summary>More options</summary><div class="settings">
+        <div class="field"><span>Movement limits</span><div id="limBox"></div></div>
+        <div class="field" id="lvlField"><span>Experience</span><div class="seg" id="level"></div></div>
+        <div class="field"><span>Conditioning style</span><div class="seg" id="format"></div><span class="hint" id="fmtHint"></span></div>
+        <div class="voicerow" id="voiceRow"><label class="pairrow check"><input type="checkbox" id="voiceSet"> Voice coach</label>
+          <div class="range vol"><span class="unit">Volume</span><input type="range" id="voiceVol" min="10" max="100" step="10" aria-label="Voice volume"><output id="voiceVolOut"></output><button class="btn ghost small" id="voiceTest" type="button">Test</button></div></div>
+        <div class="field"><span>Pause between sections</span><div class="seg" id="prepSeg"></div></div>
+        <label class="pairrow check"><input type="checkbox" id="progSet"> Raise weights and reps automatically</label>
+        <div id="pairOff"></div>
+        <div class="go"><button class="btn ghost small" id="copy" type="button">Copy workout as text</button><button class="link" type="button" id="onbAgain">Run the setup walkthrough again</button></div>
+      </div></details>
     </div>
   </section>
 
@@ -927,14 +929,10 @@ html.guiding,html.guiding body{overflow:hidden}
       <div id="goalBox"></div>
       <div class="stats" id="stats"></div>
     </section></details>
-    <details class="bsec psec" id="ps-body" data-was="bwSec"><summary class="bs-h"><span class="bs-t" id="bw-h">Body stats</span><span class="bs-s" id="psS-body"></span></summary><section aria-label="Body stats">
+    <details class="bsec psec" id="ps-body" data-was="bwSec"><summary class="bs-h"><span class="bs-t" id="bw-h">Bodyweight</span><span class="bs-s" id="psS-body"></span></summary><section aria-label="Bodyweight">
       <div id="bodyBox"></div>
       <div class="chartbox" id="bwChart"></div>
-      <div class="chartbox" id="bcChart"></div>
       <div id="bwList"></div>
-    </section></details>
-    <details class="bsec psec" id="ps-musc"><summary class="bs-h"><span class="bs-t">Muscle growth</span><span class="bs-s" id="psS-musc"></span></summary><section aria-label="Muscle growth">
-      <div id="muscGrow"></div>
     </section></details>
     <details class="bsec psec" id="ps-lifts"><summary class="bs-h"><span class="bs-t" id="st-h">Weight progression by move</span><span class="bs-s" id="psS-lifts"></span></summary><section aria-label="Weight progression by move">
       <div class="tbl" id="liftTable"></div>
@@ -944,7 +942,6 @@ html.guiding,html.guiding body{overflow:hidden}
     </section></details>
     <details class="bsec psec" id="ps-ach"><summary class="bs-h"><span class="bs-t" id="ach-h">Achievements</span><span class="bs-s" id="psS-ach"></span></summary><section aria-label="Achievements">
       <p class="note" id="achSum"></p>
-      <div id="achRecent"></div>
       <div id="ach" class="ach"></div>
     </section></details>
     <details class="bsec psec" id="ps-rec"><summary class="bs-h"><span class="bs-t" id="rec-h">Personal records</span><span class="bs-s" id="psS-rec"></span></summary><section aria-label="Personal records">
@@ -963,30 +960,8 @@ html.guiding,html.guiding body{overflow:hidden}
       <h3 id="ci-h">Soreness check-in</h3>
       <p class="note">Rate each area: 0 none, 1 mild, 2 moderate, 3 very sore.</p>
       <div id="soreForm"></div>
-      <div class="row2"><label class="field"><span id="ciBwL">Bodyweight (optional, lb)</span><input type="number" id="ciBw" min="20" max="600" step="0.1" inputmode="decimal"></label><label class="field"><span id="ciWaL">Waist (optional, in)</span><input type="number" id="ciWa" min="10" max="200" step="0.1" inputmode="decimal"></label></div>
-      <details class="scalebox" id="ciScale"><summary>From my scale (optional)</summary>
-        <div class="row2 scalegrid">
-          <label class="field"><span>Body fat %</span><input type="number" id="ciBf" min="2" max="70" step="0.1" inputmode="decimal"></label>
-          <label class="field"><span id="ciMmL">Muscle mass (lb)</span><input type="number" id="ciMm" min="10" max="400" step="0.1" inputmode="decimal"></label>
-          <label class="field"><span>Skeletal muscle %</span><input type="number" id="ciSk" min="10" max="70" step="0.1" inputmode="decimal"></label>
-          <label class="field"><span>Visceral fat</span><input type="number" id="ciVf" min="1" max="60" step="0.5" inputmode="decimal"></label>
-          <label class="field"><span>Body water %</span><input type="number" id="ciWat" min="20" max="80" step="0.1" inputmode="decimal"></label>
-          <label class="field"><span>BMR (calories)</span><input type="number" id="ciBmr" min="500" max="5000" step="1" inputmode="numeric"></label>
-        </div>
-        <div class="go"><button class="btn ghost small" type="button" id="ciPaste">Paste from Health</button></div>
-        <p class="hint" id="ciPasteHint">Type the numbers from your scale's report, or run your Apple Health shortcut and tap Paste from Health (setup is in Your profile at the bottom of the page). Leave any you don't have blank.</p>
-      </details>
-      <details class="scalebox" id="ciMeas"><summary>Measurements (once a month) <span class="hint" id="ciMeasDue"></span></summary>
-        <p class="hint">Measure before training, same time of day, tape snug but not pressing in. Arm: around the biggest part, flexed. Chest: under the armpits at nipple line. Shoulders: around the widest point, arms relaxed. Thigh: midway between hip and knee. Calf: widest point. Use the same side every time (waist goes in the field above).</p>
-        <div class="row2 scalegrid">
-          <label class="field"><span class="mUnit" data-l="Arm, flexed">Arm, flexed (in)</span><input type="number" id="mArm" min="5" max="40" step="0.1" inputmode="decimal"></label>
-          <label class="field"><span class="mUnit" data-l="Chest">Chest (in)</span><input type="number" id="mChest" min="20" max="80" step="0.1" inputmode="decimal"></label>
-          <label class="field"><span class="mUnit" data-l="Shoulders">Shoulders (in)</span><input type="number" id="mShoul" min="20" max="90" step="0.1" inputmode="decimal"></label>
-          <label class="field"><span class="mUnit" data-l="Thigh">Thigh (in)</span><input type="number" id="mThigh" min="10" max="50" step="0.1" inputmode="decimal"></label>
-          <label class="field"><span class="mUnit" data-l="Calf">Calf (in)</span><input type="number" id="mCalf" min="8" max="35" step="0.1" inputmode="decimal"></label>
-        </div>
-      </details>
-      <p class="hint" id="ciBwHint">Weigh in at the same time of day (first thing in the morning is steadiest). Each weigh-in adds to Body stats on the Progress tab.</p>
+      <label class="field"><span id="ciBwL">Bodyweight (optional, lb)</span><input type="number" id="ciBw" min="20" max="600" step="0.1" inputmode="decimal"></label>
+      <p class="hint" id="ciPasteHint">Weigh in at the same time of day. <button class="link" type="button" id="ciPaste">Paste from Health</button></p>
       <div class="go"><button class="btn" id="ciSave">Save check-in</button></div>
       <p class="msg" id="ciMsg" hidden></p>
     </section>
@@ -1024,21 +999,19 @@ html.guiding,html.guiding body{overflow:hidden}
   </details>
 
   <details class="lib" id="profBox">
-    <summary>Your profile</summary>
-    <div class="libgrid"><p class="note">Set these once. They drive BMI and the other body stats on the Progress tab, and the units for weigh-ins in the Recovery check-in. Saved on this device only.</p><div id="profForm" class="profform"></div>
+    <summary>Bodyweight and Apple Health</summary>
+    <div class="libgrid"><p class="note">Your units and goal weight. Saved on this device only.</p><div id="profForm" class="profform"></div>
     <details class="cfold" id="hkHelp"><summary>Bring weigh-ins in from Apple Health (iPhone)</summary>
       <div class="hkhelp">
-      <p class="note">Your scale app (Fitdays) sends weight and body fat to Apple Health. A web app can't read Health directly, so a Shortcut copies your latest numbers and the app pastes them in. Set it up once:</p>
+      <p class="note">Your scale app (Fitdays) sends your weight to Apple Health. A web app can't read Health directly, so a Shortcut copies your latest weight and the app pastes it in. Set it up once:</p>
       <ol>
         <li>Open the <b>Shortcuts</b> app and tap <b>+</b>. Name it <b>Arc &amp; Iron weigh-in</b>.</li>
         <li>Add <b>Find Health Samples</b>: type <b>Weight</b>, sort by <b>End Date</b>, <b>Latest First</b>, limit <b>1</b>.</li>
         <li>Right under it, add <b>Get Details of Health Samples</b> and set it to <b>Value</b>. Tap the blue <b>Value</b>, tap <b>Rename</b> and call it <b>weight</b>. (Inserting the sample itself into the text can come out blank.)</li>
-        <li>Add a second <b>Find Health Samples</b>: type <b>Body Fat Percentage</b>, same sort, limit <b>1</b>.</li>
-        <li>Right under it, add another <b>Get Details of Health Samples</b> set to <b>Value</b>, and rename it <b>bodyfat</b>.</li>
-        <li>Add <b>Text</b>. Type <code>weight=</code>, insert the <b>weight</b> variable, then type a space and <code>lb</code> (or <code>kg</code>, whichever the Health app shows your weight in). On a new line type <code>bodyfat=</code> and insert the <b>bodyfat</b> variable.</li>
+        <li>Add <b>Text</b>. Type <code>weight=</code>, insert the <b>weight</b> variable, then type a space and <code>lb</code> (or <code>kg</code>, whichever the Health app shows your weight in).</li>
         <li>Add <b>Copy to Clipboard</b> (it copies the Text).</li>
       </ol>
-      <p class="note">After you weigh in: run the shortcut (from the Shortcuts app, a home-screen icon or "Hey Siri, Arc and Iron weigh-in"), open the Recovery check-in, open From my scale and tap <b>Paste from Health</b>. The first time, your iPhone asks to allow pasting. Muscle, visceral fat, body water and BMR stay in Fitdays, so type those from its report if you want them.</p>
+      <p class="note">After you weigh in: run the shortcut (from the Shortcuts app, a home-screen icon or "Hey Siri, Arc and Iron weigh-in"), open the Recovery check-in and tap <b>Paste from Health</b>. The first time, your iPhone asks to allow pasting. If your shortcut also copies body fat, it still works; the app just takes the weight.</p>
       </div>
     </details>
     <details class="cfold" id="hkWo"><summary>Send workouts to Apple Health (iPhone)</summary>
@@ -1385,6 +1358,7 @@ const IronNews=(()=>{
 // What's new: add an entry at the top whenever a change users will notice ships (plain words, one line per change)
 IronNews.init({app:'arc-and-iron',label:'Arc & Iron',mount:'newsPanel',btn:'btn ghost small',used:()=>{for(let i=0;i<localStorage.length;i++)if(/^ironflow/.test(localStorage.key(i)))return true;return false},
  list:[
+ {"id":"2026-12-23g","items":["Building a workout is simpler: pick your focus, time and gear. Movement limits, voice and the rest are under More options. Balancing your week, pairing moves, keeping workouts fresh and resting sore muscles are now always on.","The workout screen is shorter: tap any move for its cue, demo, weight, hands and swap. Why this workout holds the coach's notes.","Progress now tracks bodyweight and strength. BMI, body fat, tape measurements, daily energy and the muscle growth verdict are gone from the screen; what you entered stays saved.","Achievements went from 63 to 16. Each tool has one badge that moves up as you do. Badges that were dropped are under Earned earlier.","Programs: the six two-tool programs are no longer offered. If you're in one, you can finish it.","The log only asks about pairings we're trying after 360s and 10-to-2s."]},
  {"id":"2026-12-23f","items":["Simpler workouts: the built-in warm-up, cool-down and cardio are gone. Each workout now opens with a short reminder of what to do before and after, and the timer starts with your first move.","The time you pick on Build is now all training. Programs and a plan you are already on keep the same moves and the same amount of work, so their sessions show fewer minutes.","Cardio you already logged stays in your history and still counts.","Fixed: gear icons under You'll need are back to a normal size, and Build my own and Tweak it on the recommended workout take you to the settings."]},
  {"id":"2026-12-23e","items":["Pairings: workouts now put moves back to back that rest each other, such as a press and a row, mix gear while they do it, and keep clashing moves apart. Each workout says why (Session settings on Build to turn it off).","Being tried out: a short hang, a row, a squat or a halo right after mace 360s and 10-to-2s. Rate any pairing on the Log tab: Great brings it back, Not for me stops it.","New weekly plans: strength days use two tools instead of one."]},
  {"id":"2026-12-23d","items":["Balance my week (Session settings on Build, on by default): new workouts check your last 7 days and bring in whatever is behind, such as pulling when you've mostly pressed. The workout tells you when it does.","Skill paths: the first kettlebell, mace and club presses now come earlier, and workouts for newer lifters now include a press and a row. Nothing you've mastered changes."]},
@@ -1539,7 +1513,7 @@ IronTour.init({app:'arc-and-iron',label:"Arc & Iron",tabSel:".tabs button[data-v
 "tab": "progress",
 "sel": "#ps-goal",
 "t": "Progress",
-"x": "Your weekly goal and totals, with body stats, records and achievements below."
+"x": "Your weekly goal and totals, with bodyweight, records and achievements below."
 },
 {
 "tab": "recovery",
@@ -1586,13 +1560,6 @@ IronTour.init({app:'arc-and-iron',label:"Arc & Iron",tabSel:".tabs button[data-v
 "open": true
 },
 {
-"t": "Experience level",
-"x": "Sets how hard workouts start. Skill paths can set it for you.",
-"tab": "build",
-"sel": "#level",
-"open": true
-},
-{
 "t": "Movement limits",
 "x": "Leave out overhead work, knee-heavy moves, floor work and more. Workouts, programs and paths respect it.",
 "tab": "build",
@@ -1600,8 +1567,8 @@ IronTour.init({app:'arc-and-iron',label:"Arc & Iron",tabSel:".tabs button[data-v
 "open": true
 },
 {
-"t": "Your profile",
-"x": "Age, height and units for body stats and weigh-ins.",
+"t": "Bodyweight and Apple Health",
+"x": "Units and goal weight, and the Apple Health shortcuts.",
 "tab": null,
 "sel": "#profBox",
 "open": true
@@ -1620,7 +1587,7 @@ IronTour.init({app:'arc-and-iron',label:"Arc & Iron",tabSel:".tabs button[data-v
 },
 {
 "t": "Focus and style",
-"x": "Choose what the workout is for and how conditioning is done (intervals, EMOM, AMRAP, ladders, deck of cards).",
+"x": "Choose what the workout is for. How conditioning is done (intervals, EMOM, AMRAP and so on) is under More options.",
 "tab": "build",
 "sel": "#goal",
 "open": true
@@ -1640,7 +1607,7 @@ IronTour.init({app:'arc-and-iron',label:"Arc & Iron",tabSel:".tabs button[data-v
 "open": true
 },
 {
-"t": "Equipment for this workout",
+"t": "Gear for this workout",
 "x": "Leave out an implement just for today without changing your setup.",
 "tab": "build",
 "sel": "#pickEq",
@@ -1654,27 +1621,6 @@ IronTour.init({app:'arc-and-iron',label:"Arc & Iron",tabSel:".tabs button[data-v
 "open": true
 },
 {
-"t": "Balance my week",
-"x": "New workouts look at the last 7 days of your log and bring in whatever is behind: pushing, pulling, hinging, squats and lunges, or rotation and swings. The workout says when it does.",
-"tab": "build",
-"sel": "#balSet",
-"open": true
-},
-{
-"t": "Pair moves that offset each other",
-"x": "Moves that rest each other go back to back, such as a press and a row, often on different gear. Rate a pairing when you log it: Great brings it back, Not for me stops it. Turned-down ones are listed here.",
-"tab": "build",
-"sel": "#pairSet",
-"open": true
-},
-{
-"t": "Keep workouts fresh",
-"x": "On by default: new workouts lean toward moves, flows and styles you haven't done lately and vary interval timing. Later weeks of a weekly plan keep each day's main lifts and swap the rest.",
-"tab": "build",
-"sel": "#freshSet",
-"open": true
-},
-{
 "t": "Your flows",
 "x": "Build your own flow from library moves, watch it as a demo and use it in a workout.",
 "tab": "build",
@@ -1683,7 +1629,7 @@ IronTour.init({app:'arc-and-iron',label:"Arc & Iron",tabSel:".tabs button[data-v
 },
 {
 "t": "Copy as text",
-"x": "Copies the workout so you can paste it anywhere.",
+"x": "Copies the workout so you can paste it anywhere. Under More options.",
 "tab": "build",
 "sel": "#copy",
 "open": true
@@ -1695,7 +1641,7 @@ IronTour.init({app:'arc-and-iron',label:"Arc & Iron",tabSel:".tabs button[data-v
 "items": [
 {
 "t": "The workout sheet",
-"x": "Starts with You'll need, then each section. Step any weight up or down from your rack, or switch hands (one, two, or two implements).",
+"x": "You'll need, then each move with its weight and sets. Tap a move for its cue, demo, weight changes, one or two hands, and swap. Why this workout shows what the app decided and why: rest, balance, pairings and coach changes.",
 "tab": "build",
 "sel": "#bs-out",
 "open": true
@@ -1821,17 +1767,10 @@ IronTour.init({app:'arc-and-iron',label:"Arc & Iron",tabSel:".tabs button[data-v
 "open": true
 },
 {
-"t": "Body stats",
-"x": "Weight trend, BMI, body fat estimate, healthy range and daily energy from your weigh-ins.",
+"t": "Bodyweight",
+"x": "Your weight trend and goal.",
 "tab": "progress",
 "sel": "#ps-body",
-"open": true
-},
-{
-"t": "Muscle growth",
-"x": "Reads lean mass, tape measurements and strength to tell whether you're building muscle.",
-"tab": "progress",
-"sel": "#ps-musc",
 "open": true
 },
 {
@@ -1850,14 +1789,14 @@ IronTour.init({app:'arc-and-iron',label:"Arc & Iron",tabSel:".tabs button[data-v
 },
 {
 "t": "Achievements and records",
-"x": "Badges you've earned and your personal bests.",
+"x": "Sixteen badges and your personal bests. Badges from before are under Earned earlier.",
 "tab": "progress",
 "sel": "#ps-ach",
 "open": true
 },
 {
 "t": "Weigh-ins from Apple Health",
-"x": "A Shortcut copies your scale's numbers; tap Paste from Health in the check-in.",
+"x": "A Shortcut copies your latest weight; tap Paste from Health in the check-in.",
 "tab": null,
 "sel": "#hkHelp",
 "open": true
@@ -1876,23 +1815,9 @@ IronTour.init({app:'arc-and-iron',label:"Arc & Iron",tabSel:".tabs button[data-v
 },
 {
 "t": "Soreness check-in",
-"x": "Rate each area 0 to 3, and add a weigh-in or waist if you like.",
+"x": "Rate each area 0 to 3, and add a weigh-in if you like. New workouts avoid muscles that still need rest.",
 "tab": "recovery",
 "sel": "#soreForm",
-"open": true
-},
-{
-"t": "Scale readings and measurements",
-"x": "Body fat, muscle and more from your scale, and monthly tape measurements.",
-"tab": "recovery",
-"sel": "#ciScale",
-"open": true
-},
-{
-"t": "Work around sore muscles",
-"x": "New workouts avoid muscles that still need rest.",
-"tab": "build",
-"sel": "#recov",
 "open": true
 }
 ]
@@ -2247,7 +2172,7 @@ const WEEK=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const DAYTYPES={flow:['flow','strength','flow','conditioning','flow','mixed'],conditioning:['conditioning','strength','conditioning','flow','conditioning','mixed'],strength:['strength','flow','strength','conditioning','strength','mixed'],mixed:['strength','flow','conditioning','mixed','flow','strength']};
 
 // the app's version: raise it with every push and add the same number to the top of CHANGELOG.md (a test checks they match)
-const APP_VERSION='1.4.0';
+const APP_VERSION='1.5.0';
 // saved data that couldn't be read is set aside, never thrown away (ironflow…-damaged); Continue then says how to roll back
 function keepDamaged(k,raw){try{if(raw)localStorage.setItem(k+'-damaged',raw)}catch(e){}}
 const damagedKeys=()=>{const o=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^ironflow.*-damaged$/.test(k))o.push(k)}}catch(e){}return o};
@@ -2551,18 +2476,14 @@ function renderSettings(){
   {const lb=$('limBox');if(lb){lb.innerHTML=limitsHTML('limSet');bindLimits(lb,()=>{renderPrograms();renderRec(true)})}}
   syncPathLevel();
   seg('level',LEVELS.map((l,i)=>[i+1,l]),'level',()=>{S.levelAt=Date.now();save();if(followPaths()&&syncPathLevel())renderSettings()});
-  {const f=$('level').parentNode;let h=f.querySelector('.lvlnote');if(!h){h=document.createElement('span');h.className='hint lvlnote';f.appendChild(h)}
-    h.textContent=followPaths()?'Set by your skill paths: it moves up as you master each level. Turn that off under Programs › Skill paths.':''}
+  $('lvlField').hidden=followPaths();   // your skill paths set the level
   seg('goal',Object.entries(GOALS),'goal');
   const fmtHints={auto:'A different style each time.',intervals:'Timed work and rest through a circuit.',emom:'A set of reps at the top of every minute.',tabata:'20 s hard, 10 s easy, 8 rounds.',amrap:'As many rounds as you can in the time.',ladder:'Climb 2, 4, 6, 8 reps and start again.',deck:'Draw cards: suit picks the move, number sets the reps.'};
   if(!S.format)S.format='auto';
   seg('format',Object.entries(FORMATS),'format',()=>{$('fmtHint').textContent=fmtHints[S.format]});$('fmtHint').textContent=fmtHints[S.format];
   $('voiceRow').hidden=!VOICE_OK;$('voiceSet').checked=S.voice!==false;$('voiceSet').onchange=e=>{S.voice=e.target.checked;save();syncVoiceUI();if(S.voice)say('Voice coach on.',{interrupt:true})};
   bindVol('voiceVol','voiceVolOut');$('voiceTest').onclick=testVoice;syncVoiceUI();
-  $('recov').checked=S.recov!==false;$('recov').onchange=e=>{S.recov=e.target.checked;save()};
-  $('pairSet').checked=pairsOn();$('pairSet').onchange=e=>{S.pairs=e.target.checked;save();renderRec(true)};renderPairOff();
-  $('balSet').checked=balOn();$('balSet').onchange=e=>{S.balance=e.target.checked;save();renderRec(true)};
-  $('freshSet').checked=S.fresh!==false;$('freshSet').onchange=e=>{S.fresh=e.target.checked;save()};
+  renderPairOff();
   if(S.prep==null)S.prep=30;
   seg('prepSeg',[[0,'Off'],[15,'15 s'],[30,'30 s'],[45,'45 s'],[60,'60 s']],'prep');
   $('progSet').checked=progOn();$('progSet').onchange=e=>{S.prog=e.target.checked;save();renderCoach();renderRec(true)};
@@ -2583,6 +2504,9 @@ function activeEq(){return Object.keys(EQ).filter(k=>{const e=effEq(k);return e.
    Two good sessions in a row at that weight (rated Easy or Right, or overall effort 7 or less when unrated) step it up
    to the next weight in your rack; a Hard rating holds it. A lighter week (Store.state.coach.deload = that Monday) drops
    one step instead. Counted workouts get targets from your records. Every change is listed on the workout with an undo. */
+/* Always on since 1.5.0 (they used to be settings; what a phone saved for them is ignored): lean away from recent moves,
+   balance the week, pair moves that offset, and rest muscles that need it. The tests switch one off to compare. */
+const SMART={fresh:1,balance:1,pairs:1,rest:1};
 const progOn=()=>S.prog!==false;
 const noProgNow=()=>!progOn()||!!(BUILD_CTX&&BUILD_CTX.noProg);
 function deloadActive(){if(BUILD_CTX&&BUILD_CTX.light)return progOn();const c=Store.state.coach;return !!(progOn()&&c&&c.deload&&c.deload===mondayOf(todayStr()))}
@@ -2826,11 +2750,11 @@ function undoProg(w){
 }
 
 let BUILD_CTX=null;
-/* Keep it fresh (S.fresh, default on): picks lean away from what you've done lately. freshScores() weighs the last
+/* Keep it fresh (SMART.fresh): picks lean away from what you've done lately. freshScores() weighs the last
    21 days of logs (yesterday counts most, fading over about a week) plus the last few workouts built on this phone
    but not logged yet (FRESH_BUILT, so Reroll gives something new). Scores per move and flow (name|eq), per
    movement pattern and per workout style (block kind). A higher score means picked less often, never ruled out. */
-const freshOn=()=>S.fresh!==false;
+const freshOn=()=>!!SMART.fresh;
 let FRESH_BUILT=[];
 const FMT_KIND={intervals:'Intervals',emom:'EMOM',tabata:'Tabata',amrap:'AMRAP',ladder:'Ladder',deck:'Deck of cards'};
 function freshScores(){
@@ -2871,9 +2795,9 @@ function pool(eqs,maxLvl,noGate){
    overhead swing, a clean is a hinge): push, pull, hinge, squat (squats and lunges), rotate (rotation and mace/club swings).
    Counts come from the last 7 days of logged moves (a flow step counts half), the days already built for the same plan, and what
    this workout holds so far. famNeed() > 1 = behind the others. pickBalanced() leans toward families that are behind and puts one
-   that is far behind (famLow()) first. Movement limits, rest and skill paths filter the moves before any of this. S.balance, default on. */
+   that is far behind (famLow()) first. Movement limits, rest and skill paths filter the moves before any of this. SMART.balance. */
 const FAMS={push:'pushing',pull:'pulling',hinge:'hinging',squat:'squats and lunges',rotate:'rotation and swings'};
-const balOn=()=>S.balance!==false;
+const balOn=()=>!!SMART.balance;
 const famMemo=new Map();
 function famOf(x){const k=x.eq+':'+x.name;if(famMemo.has(k))return famMemo.get(k);const m=moveMuscles(x),o={},p=x.pat;
   if(p==='press'){o.push=1;if(/clean/i.test(x.name))o.hinge=.5}
@@ -2903,7 +2827,7 @@ function balNote(w){const b=w&&w.bal;if(!b||!b.got.length)return '';const t=list
    pairOf(a,b) = {k:'ok'|'try'|'bad'|'no',why}: 'no' is one the user turned down on the log ("Not for me"), avoided like 'bad'.
    A log keeps ratings as pairs:[{a,b,r:'g'|'o'|'n'}]; the latest rating counts; S.pairOk[key] = time a turned-down one was allowed again.
    Strength and Tabata pair moves two by two; intervals, EMOM, AMRAP and ladders go round in a ring; the deck is random, so not paired.
-   Moves a program sets are never changed or reordered. S.pairs, default on. */
+   Moves a program sets are never changed or reordered. SMART.pairs. */
 const PUSHUPS=['bw:Incline push-up','bw:Push-up','bw:Close push-up','bw:Decline push-up','bw:Archer push-up'],BEHIND=['mace:360','mace:10-to-2'],
   MILLS=['club:Mill','club:Reverse mill','club:Switch mill','club:Switch reverse mill','club:Double mill'];
 const PAIR_OK=[
@@ -2929,7 +2853,7 @@ const PAIR_APART=[
   [['kb:Bent-over row','mace:Offset bent-over row','kb:Gorilla row'],['kb:Two-hand deadlift','kb:Suitcase deadlift','kb:Two-hand swing','kb:Double swing']],
   [['kb:Overhead press','kb:Push press','kb:Clean & press'],[...BEHIND,...MILLS]],
   [['club:Forward lunge flag press','club:Two-hand forward lunge flag press'],['kb:Thrusters']]];
-const pairsOn=()=>S.pairs!==false;
+const pairsOn=()=>!!SMART.pairs;
 const mKey=m=>m.eq+':'+m.name,pKey=(a,b)=>[mKey(a),mKey(b)].sort().join('|');
 const PAIR_IX=(()=>{const o={},put=(l,r,v)=>l.forEach(a=>r.forEach(b=>{o[a+'|'+b]=v;if(v.k!=='try')o[b+'|'+a]=v}));
   PAIR_OK.forEach(([l,r,why,t])=>put(l,r,{k:t?'try':'ok',why}));PAIR_APART.forEach(([l,r])=>put(l,r,{k:'bad',why:''}));return o})();
@@ -3146,11 +3070,11 @@ const hasPrep=w=>!!(w&&w.blocks&&w.blocks.some(b=>OLD_PREP.includes(b.kind)));
 function stripPrep(w){if(!w)return w;if(w.tweak&&w.tweak.base)stripPrep(w.tweak.base);delete w.skipped;delete w.cardio;if(!hasPrep(w))return w;
   const cut=w.blocks.filter(b=>OLD_PREP.includes(b.kind)&&b.kind!=='Cardio').reduce((a,b)=>a+(b.min||0),0);
   w.blocks=w.blocks.filter(b=>!OLD_PREP.includes(b.kind));w.minutes=Math.max(1,w.minutes-cut);if(w.tweak)w.tweak.min=w.minutes;return w}
-const PREP_NOTE=`<p class="prepnote"><b>Warm up first, cool down after.</b> The timer starts with your first move. Before you tap Start, take about 5 minutes: walk or move until you're warm, circle your shoulders, hips and wrists, then do a few slow, light reps of today's first moves. Afterward, walk until your breathing settles, then stretch your hips, shoulders and forearms.</p>`;
+const PREP_NOTE=`<p class="prepnote"><b>Warm up first, cool down after.</b> The timer starts with your first move. Before: about 5 minutes of easy moving, joint circles and light reps of today's moves. After: walk, then stretch your hips, shoulders and forearms.</p>`;
 
 function buildWorkout(type,eqs,minutes,opts){
   opts=opts||{};
-  const rRest=S.recov!==false?restingGroups():[],rest=rRest.concat(opts.around?opts.around.groups:[]).filter((g,i,a)=>a.indexOf(g)===i);
+  const rRest=SMART.rest?restingGroups():[],rest=rRest.concat(opts.around?opts.around.groups:[]).filter((g,i,a)=>a.indexOf(g)===i);
   BUILD_CTX={rest,avoided:false,noProg:!!opts.noProg,light:!!(opts.light||(opts.around&&opts.around.light)),fresh:freshOn()?freshScores():null};
   if(balOn()){const c=famWeek();if(PLAN_FAM)for(const k in c)c[k]+=PLAN_FAM[k];BUILD_CTX.fam=c;BUILD_CTX.low=famLow(c)}
   const p=pool(eqs,S.level);
@@ -3277,24 +3201,34 @@ function switchHands(bl,mi,name){const m=bl.moves[mi],x=m&&xOf(name,m.eq);if(!x|
 function stepWt(o,eq,dir){const pair=/^2 ×/.test(String(o.wt)),c=wP(o.wt,unitOf(eq)),list=rackList(eq);if(!c)return false;
   const nv=dir>0?list.find(x=>x.kg>c.kg+.05):list.slice().reverse().find(x=>x.kg<c.kg-.05);if(!nv)return false;
   if(o.orig==null)o.orig=o.wt;o.wt=(pair?'2 × ':'')+wLab(nv);delete o.up;delete o.need;if(o.wt===o.orig)delete o.orig;return true}
+// each move is one line (gear and weight, name, sets); a tap opens the cue, demo, weight, hands and swap. MV_OPEN keeps it open across redraws
+let MV_OPEN=new Set();
+const mvKey=(w,bi,mi)=>(w&&w.id)+':'+bi+':'+mi;
+function mvRow(key,head,body,cls){return `<li class="${cls}"><details class="mvd" data-mv="${esc(key)}"${MV_OPEN.has(key)?' open':''}><summary>${head}</summary><div class="mvb">${body}</div></details></li>`}
 function blockHTML(b,bi,wi){
-  let body='';
+  let body='';const w=wkAt(wi);
   if(b.flow){
     const lt=lastTxt(b.flow.name,b.flow.eq);
-    body=`<div class="wline">${eqBanner(b.flow.eq,b.wt,{flow:true})}${wtAdj(wi,bi,-1,b.flow.eq,b)}</div>${upTag(b,b.flow.eq)}<ol class="flowsteps">${b.flow.steps.map(s=>`<li>${stepLink(s,b.flow.eq)}</li>`).join('')}</ol><p class="fmt">${esc(b.note)}${lt?` <span class="last">${esc(lt)}</span>`:''}</p><p class="hint">Tap any step to watch a demo of that move.</p>
-      <div class="go">${hasFlowAnim(b.flow)?flowDemoBtn(b.flow):b.flow.video?`<a class="demo vid" href="https://www.youtube.com/watch?v=${b.flow.video}" target="_blank" rel="noopener">▶ Watch a similar sequence</a>`:''}<button class="link" data-sf="${wi}:${bi}">⇄ Different flow</button></div>`;
+    body=`<ol class="moves">${mvRow(mvKey(w,bi,-1),`${eqBanner(b.flow.eq,b.wt,{flow:true})}<span class="mv-name">${esc(b.flow.name)}</span><span class="mv-dose">${b.flow.steps.length} steps</span>${upTag(b,b.flow.eq)}`,
+      `<ol class="flowsteps">${b.flow.steps.map(s=>`<li>${stepLink(s,b.flow.eq)}</li>`).join('')}</ol><p>${esc(b.note)}</p>${lt?`<span class="last">${esc(lt)}</span>`:''}<div class="wline">${wtAdj(wi,bi,-1,b.flow.eq,b)}<button class="link" data-sf="${wi}:${bi}" type="button">⇄ Different flow</button></div>
+      ${hasFlowAnim(b.flow)?`<div>${flowDemoBtn(b.flow)}</div>`:b.flow.video?`<a class="demo vid" href="https://www.youtube.com/watch?v=${b.flow.video}" target="_blank" rel="noopener">▶ Watch a similar sequence</a>`:''}`,'has-eq eq-'+b.flow.eq)}</ol>`;
   }else{
     body=`<ol class="moves">${b.moves.map((m,mi)=>{const lt=m.eq?lastTxt(m.name,m.eq):'';
-      return `<li class="${m.eq?'has-eq eq-'+m.eq:''}">${m.eq?`<div class="wline">${eqBanner(m.eq,m.wt,{light:!m.wt})}${wtAdj(wi,bi,mi,m.eq,m)}${handSeg('wh',wi+':'+bi+':'+mi,m.name,m.eq)}${pieceSel(wi,bi,mi,m)}</div>`:''}<span class="mv-name">${m.tag?`<span class="tag">${esc(m.tag)}</span> `:''}${esc(m.name)}${handsTag(m)}</span><span class="mv-dose">${esc(m.dose)}</span>${m.eq?upTag(m,m.eq)+adjTag(m):''}${lt?`<span class="last">${esc(lt)}</span>`:''}<span class="mv-cue">${m.cue?esc(m.cue)+' ':''}${demo(m.name,m.eq)}${SWAPPABLE(b)&&m.eq?` <button class="link swap" data-sw="${wi}:${bi}:${mi}" aria-label="Swap ${esc(m.name)} for a similar move">⇄ Swap</button>`:''}</span></li>`}).join('')}</ol>`;
+      return mvRow(mvKey(w,bi,mi),`${m.eq?eqBanner(m.eq,m.wt,{light:!m.wt}):''}<span class="mv-name">${m.tag?`<span class="tag">${esc(m.tag)}</span> `:''}${esc(m.name)}${handsTag(m)}</span><span class="mv-dose">${esc(m.dose)}</span>${m.eq?upTag(m,m.eq):''}`,
+        `${m.cue?`<p>${esc(m.cue)}</p>`:''}<div>${demo(m.name,m.eq)}</div>${m.eq?`<div class="wline">${wtAdj(wi,bi,mi,m.eq,m)}${handSeg('wh',wi+':'+bi+':'+mi,m.name,m.eq)}${pieceSel(wi,bi,mi,m)}${SWAPPABLE(b)?`<button class="link swap" data-sw="${wi}:${bi}:${mi}" type="button" aria-label="Swap ${esc(m.name)} for a similar move">⇄ Swap</button>`:''}</div>${adjTag(m)}`:''}${lt?`<span class="last">${esc(lt)}</span>`:''}`,m.eq?'has-eq eq-'+m.eq:'')}).join('')}</ol>`;
   }
-  const peek=b.flow?b.flow.steps.slice(0,3).join(' → ')+(b.flow.steps.length>3?' …':''):(b.moves||[]).map(m=>m.name).slice(0,3).join(', ')+((b.moves||[]).length>3?` +${b.moves.length-3} more`:'');
-  const count=b.flow?`${b.flow.steps.length} steps`:`${(b.moves||[]).length} moves`;
+  const peek=b.flow?b.flow.name:(b.moves||[]).map(m=>m.name).slice(0,3).join(', ')+((b.moves||[]).length>3?` +${b.moves.length-3} more`:'');
   return `<details class="block" data-kind="${esc(b.kind)}" ${foldOpen(b.kind)?'open':''}>
     <summary class="block-head"><span class="bh-t"><span class="chev" aria-hidden="true"></span><h3>${esc(b.title)}<small>${b.title===b.kind?'':b.kind+' · '}${b.min} min</small></h3></span>
-      <span class="bh-a"><button class="btn ghost small" data-t="${wi}:${bi}" type="button">Start here</button></span>
-      <span class="bh-peek">${count} · ${esc(peek)}</span></summary>
-    <div class="block-body"><p class="fmt">${esc(b.fmt)}</p>${b.adjNote?`<p class="fmt adjnote">⚙ ${esc(b.adjNote)}</p>`:''}${body}${pairHTML(b)}</div></details>`;
+      <span class="bh-peek">${esc(peek)}</span></summary>
+    <div class="block-body"><p class="fmt">${esc(b.fmt)}</p>${b.adjNote?`<p class="fmt adjnote">⚙ ${esc(b.adjNote)}</p>`:''}${body}${bi?`<button class="link" data-t="${wi}:${bi}" type="button">Start from this section</button>`:''}</div></details>`;
 }
+// everything the app decided for this workout, folded: coach changes, week balance, recovery and pairings
+function whyHTML(w,wi){const pairs=w.blocks.map(pairHTML).join(''),coach=coachHTML(w,wi),gear=progOn()&&!(w.opts&&w.opts.noProg)?gearHTML(w,wi):'',bal=balNote(w)?`<p class="tip good"><b>Balancing your week:</b> ${esc(balNote(w))}</p>`:'';
+  const body=coach+gear+bal+aroundNote(w)+avoidedNote(w)+pairs;if(!body)return '';
+  const tags=[w.deload&&'lighter week',!w.deload&&coach&&'coach changes',gear&&'ready for heavier',pairs&&'pairings'].filter(Boolean);
+  return `<details class="whyw" data-why${WHY_OPEN?' open':''}><summary>Why this workout${tags.length?` <small>· ${tags.join(' · ')}</small>`:''}</summary>${body}</details>`}
+let WHY_OPEN=false;
 // collapsed state is remembered per kind of block (Flow, Strength ...)
 const foldOpen=kind=>!((S.fold||{})[kind]);
 function avoidedNote(w){
@@ -3345,13 +3279,11 @@ function plateNeed(w){const loads={},start={},peak={},order=[];
 function needHTML(w){const l=needList(w);if(!l.length)return '';const pn=plateNeed(w);
   return `<div class="need"><div class="eyebrow">You'll need</div><ul>${l.map(n=>`<li class="eq-${n.eq}"><b>${EQ_ICON[n.eq]}${EQ[n.eq].name}</b>${n.rows.map(r=>`<span class="need-r">${r.label?`<span class="need-l">${esc(r.label)}</span>${r.speed?`<i class="tg-sp tg-${r.speed}">${r.speed==='slow'?'Slow change':'Quick change'}</i>`:''} `:''}${esc(r.txt)}${r.plate&&pn.start[r.pid]?`<span class="need-st">Start with ${esc(pn.start[r.pid])} on it</span>`:''}</span>`).join('')}</li>`).join('')}${pn.piles.length?`<li class="need-pl"><b>Plates to have out</b>${pn.piles.map(x=>`<span class="need-r"><span class="need-l">${esc(x.name)}</span> ${esc(x.txt)}</span>`).join('')}</li>`:''}</ul></div>`}
 function workoutHTML(w,wi,heading){const K=wKind(w);
-  return `<div class="sheet"><div class="sheet-head"><div><div class="wkind wk-${K.k}"><b>${K.t}</b><span>${esc(K.name)}${K.when?' · '+esc(K.when):''}</span></div><h2>${GOALS[w.type]} · ${w.minutes} min</h2></div>
-    <div class="tags"><span class="tag">${esc(activeSetup().name)}</span><span class="tag">${LEVELS[S.level-1]}</span>${w.eqs.map(k=>`<span class="tag tag-eq eq-${k}">${EQ_ICON[k]}${EQ[k].name}</span>`).join('')}</div></div>
+  return `<div class="sheet"><div class="sheet-head"><div><div class="wkind wk-${K.k}"><b>${K.t}</b><span>${esc(K.name)}${K.when?' · '+esc(K.when):''}</span></div><h2>${GOALS[w.type]} · ${w.minutes} min</h2></div></div>
     ${adjustHTML(w,wi)}${needHTML(w)}
     ${PREP_NOTE}
     <button class="btn startbtn" data-start="${wi}">▶ Start workout</button>
-    ${coachHTML(w,wi)}${progOn()&&!(w.opts&&w.opts.noProg)?gearHTML(w,wi):''}${balNote(w)?`<p class="tip good"><b>Balancing your week:</b> ${esc(balNote(w))}</p>`:''}${aroundNote(w)}${avoidedNote(w)}${recoveryTip(w)}
-    <div class="foldbar"><button class="link" data-foldall="0" type="button">Collapse all</button><button class="link" data-foldall="1" type="button">Expand all</button></div>
+    ${recoveryTip(w)}${whyHTML(w,wi)}
     ${w.blocks.map((b,bi)=>blockHTML(b,bi,wi)).join('')}
     <div class="go"><button class="btn" id="logThis">Log this workout</button><button class="btn ghost" id="reroll">Build a different ${S.mode==='week'&&!current.single?'version of this day':'workout'}</button></div></div>`;
 }
@@ -3480,7 +3412,8 @@ function render(){
   out.querySelectorAll('[data-wa]').forEach(b=>b.onclick=()=>{const[wi,bi,mi,d]=b.dataset.wa.split(':').map(Number),bl=wkAt(wi).blocks[bi],o=mi<0?bl:bl.moves[mi],eq=mi<0?bl.flow.eq:o.eq;
     if(stepWt(o,eq,d)){if(bl.kind==='Tabata'&&bl.timer)bl.timer.phases=tabataPhases(bl.moves);after()}else{b.disabled=true;b.title=d>0?'Heaviest in your rack':'Lightest in your rack'}});
   out.querySelectorAll('details.block[data-kind]').forEach(d=>d.addEventListener('toggle',()=>{S.fold=Object.assign({},S.fold);if(d.open)delete S.fold[d.dataset.kind];else S.fold[d.dataset.kind]=true;save()}));
-  out.querySelectorAll('[data-foldall]').forEach(b=>b.onclick=()=>{const open=b.dataset.foldall==='1';out.querySelectorAll('details.block[data-kind]').forEach(d=>{d.open=open})});
+  out.querySelectorAll('details.mvd').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)MV_OPEN.add(d.dataset.mv);else MV_OPEN.delete(d.dataset.mv)}));
+  out.querySelectorAll('[data-why]').forEach(d=>d.addEventListener('toggle',()=>{WHY_OPEN=d.open}));
   out.querySelectorAll('[data-t]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();const[wi,bi]=b.dataset.t.split(':').map(Number);startGuided(wkAt(wi),bi,null,true)});
   out.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>startGuided(wkAt(+b.dataset.start),0));
   out.querySelectorAll('[data-addwt]').forEach(b=>b.onclick=()=>{const[wi,eq,v]=b.dataset.addwt.split(':'),np=wP(v),w=wkAt(+wi),st=S.eq[eq];if(!np)return;
@@ -4156,7 +4089,6 @@ const eqNames=ks=>listJoin(ks.map(k=>EQ[k].name.toLowerCase()));
 function setStep(id,on){const p=Object.assign({},PS());if(on)p[id]=Date.now();else delete p[id];Store.state.path=p;Store.saveState();syncPathLevel()}
 
 // the old numbered paths, kept only so badges already earned on them still show
-const OLD_PATH_N={mace:8,club:9,kb:10};
 // The kettlebell path gained two steps (figure 8s, rack position) and moved others, and progress is saved by
 // step number, so older saves are moved over once. A new step counts as learned if you had already learned the
 // step just before it or the one after it, so nobody partway through the path loses the moves they were on.
@@ -4207,7 +4139,7 @@ function applyPractice(pr,map,date){const P=Store.state.practice||(Store.state.p
 /* ---------- first-run walkthrough ----------
    Shown once on a new device with nothing saved (no settings, no logs). Gear and weights, focus, experience (mark
    Basics done if you already know them), movement limits, then straight into a first practice or workout.
-   localStorage 'ironflow-onboard' = '1' once done or skipped; the Session settings can open it again. */
+   localStorage 'ironflow-onboard' = '1' once done or skipped; More options on Build can open it again. */
 const ONB_KEY='ironflow-onboard';
 let onb=null;
 function maybeOnboard(){try{if(localStorage.getItem(ONB_KEY))return}catch(e){return}if(!FIRST_RUN||Store.logs.length)return;openOnboard()}
@@ -4336,7 +4268,9 @@ const PROGRAMS=[
    notes:['Find your working weights.','Add a round where it feels smooth.','Move up one weight on a strength move.','Push the conditioning day.','Best week: longest flows, heaviest strength.','Deload: shorter sessions, easy effort.']}
 ];
 // session lengths above still include the old warm-up and cool-down time; day() gives the training minutes
-PROGRAMS.forEach(p=>{const f=p.day;p.day=(w,d)=>{const x=f.call(p,w,d);return Object.assign(x,{min:x.min-prepMin(x.min)})}});
+// retired in 1.5.0: not offered any more, but one you are running can be finished, and finished ones stay in your history
+const PROG_OLD=['bell-club','mace-ground','bell-body','mace-club','bell-mace','club-body'];
+PROGRAMS.forEach(p=>{if(PROG_OLD.includes(p.id))p.old=true;const f=p.day;p.day=(w,d)=>{const x=f.call(p,w,d);return Object.assign(x,{min:x.min-prepMin(x.min)})}});
 /* Programs: Store.state.programs lists every program you are running ({id,start,done,days}); days are the weekdays you
    train it on, in order of the program's Day 1, Day 2 ... Older saves kept one program in Store.state.program; progList()
    moves it into the list once. */
@@ -4423,11 +4357,12 @@ function renderPrograms(){
     html+=`<div class="pgrid">${Array.from({length:active.weeks},(_,wi)=>`<div class="pweek"><span>Week ${wi+1}</span>${Array.from({length:active.days},(_,di)=>{const k=progKey(wi+1,di+1),dn=(st.done||{})[k];const cur=nx&&nx.w===wi+1&&nx.d===di+1;
       return `<button class="pday ${dn?'dn':''} ${cur?'cur':''}" data-po="${pid}:${wi+1}:${di+1}" aria-label="Week ${wi+1} day ${di+1}${dn?', done '+fmtDate(dn):''}">${dn?'✓':esc(st.days[di]||'D'+(di+1))}</button>`}).join('')}</div>`).join('')}</div>
       <p class="hint">Tap any day to open it. Logging a program workout marks it done.</p>
+      ${active.old?'<p class="hint">This program is no longer offered. You can finish it, but once you leave you can\'t start it again.</p>':''}
       <button class="link" data-leave="${pid}">Leave program</button></details>`;
   });
   pc.innerHTML=html;html='';
   const fin=[];progDoneList().forEach(x=>{if(!fin.some(y=>y.id===x.id)&&PROGRAMS.some(p=>p.id===x.id))fin.push(x)});
-  html+=PROGRAMS.filter(p=>!acts.some(a=>a.p.id===p.id)&&!fin.some(x=>x.id===p.id)).map(p=>{const ok=progAvail(p);
+  html+=PROGRAMS.filter(p=>!p.old&&!acts.some(a=>a.p.id===p.id)&&!fin.some(x=>x.id===p.id)).map(p=>{const ok=progAvail(p);
     return `<details class="progcard pfold" data-pf="p-${p.id}" ${pfOpen('p-'+p.id,false)}><summary>${artHTML(PROG_ART[p.id])}<div class="block-head"><b>${esc(p.name)}</b><span class="tag">${p.level}</span></div><p>${esc(p.blurb)}</p><p class="hint">${p.weeks} weeks · ${p.days} days a week · ${p.needs==='any2'?'any two implements':p.needs.map(k=>EQ[k].name).join(', ')}</p></summary>${progLimHTML(p)}
       ${ok&&progNeedBasics(p).length?progLockHTML(p):ok?`<button class="btn ghost small" data-ps="${p.id}">${acts.length?'Add this program':'Start program'}</button>${acts.length?'<span class="hint">Runs alongside your current program and plan. You pick its days next.</span>':''}`:`<span class="hint">Needs ${p.needs==='any2'?'two implements':p.needs.map(k=>EQ[k].name.toLowerCase()).join(', ')} turned on in your gear.</span>`}</details>`}).join('');
   if(fin.length){html+=`<h3 class="progsec">Completed</h3>`+fin.map(x=>{const p=PROGRAMS.find(q=>q.id===x.id),runs=progDoneList().filter(y=>y.id===x.id).length,
@@ -4435,9 +4370,9 @@ function renderPrograms(){
     return `<details class="progcard progdone pfold" data-pf="d-${p.id}" ${pfOpen('d-'+p.id,fresh)}><summary>${artHTML(PROG_ART[p.id])}<div class="block-head"><b>✓ ${esc(p.name)}</b><span class="tag tag-done">Completed</span></div>
       <p class="hint">${fresh?'<b>Just finished.</b> ':''}Finished ${fmtDate(x.end)}${x.start?' · started '+fmtDate(x.start):''} · all ${p.weeks*p.days} sessions${runs>1?' · completed '+runs+' times':''}</p></summary>
       ${fresh?'<p class="hint">Its training days are free on your schedule now. Start another program or a weekly plan to fill them.</p>':''}
-      ${running?'<span class="hint">Running now, under Current programs.</span>':progAvail(p)?(progNeedBasics(p).length?progLockHTML(p):`<button class="btn ghost small" data-ps="${p.id}">Run it again</button>`):''}</details>`}).join('')}
+      ${running?'<span class="hint">Running now, under Current programs.</span>':p.old?'':progAvail(p)?(progNeedBasics(p).length?progLockHTML(p):`<button class="btn ghost small" data-ps="${p.id}">Run it again</button>`):''}</details>`}).join('')}
   pl.innerHTML=html;
-  pgSecs(acts.length,PROGRAMS.length-acts.length,fin.length);
+  pgSecs(acts.length,PROGRAMS.filter(p=>!p.old&&!acts.some(a=>a.p.id===p.id)).length,fin.length);
   [pc,pl].forEach(pl=>{
   pl.querySelectorAll('details.pfold').forEach(d=>d.addEventListener('toggle',()=>{S.progOpen=Object.assign({},S.progOpen,{[d.dataset.pf]:d.open});save()}));
   const byId=id=>PROGRAMS.find(p=>p.id===id);
@@ -4745,7 +4680,7 @@ function workoutMoves(w){
 }
 function prefillLog(w,extra){
   extra=extra||{};
-  pendingLog=w?{type:w.type,eqs:w.eqs.slice(),minutes:extra.minutes||w.minutes,moves:workoutMoves(w),kinds:[...new Set(w.blocks.map(b=>b.kind).filter(Boolean))],emom:(w.blocks.find(b=>b.kind==='EMOM')||{}).repBase||null,counts:extra.counts||[],pairs:w.blocks.flatMap(pairsIn).filter((p,i,a)=>a.findIndex(q=>pKey(q.a,q.b)===pKey(p.a,p.b))===i).sort((p,q)=>(q.v.k==='try')-(p.v.k==='try')).slice(0,4).map(p=>({a:mKey(p.a),b:mKey(p.b),t:p.v.k==='try'?1:0})),guided:!!extra.guided,program:w.program||null,wid:w.id||null,weekRef:w.weekRef||null,practice:w.practice||null,title:w.program?w.program.label:w.label?w.label:`${GOALS[w.type]} · ${w.minutes} min${w.day?(w.weekRef&&w.weekRef.wk&&planNorm()&&planNorm().plan.length>1?' (Week '+w.weekRef.wk+' · '+w.day+')':' ('+w.day+' plan)'):''}`}:null;
+  pendingLog=w?{type:w.type,eqs:w.eqs.slice(),minutes:extra.minutes||w.minutes,moves:workoutMoves(w),kinds:[...new Set(w.blocks.map(b=>b.kind).filter(Boolean))],emom:(w.blocks.find(b=>b.kind==='EMOM')||{}).repBase||null,counts:extra.counts||[],pairs:w.blocks.flatMap(pairsIn).filter(p=>p.v.k==='try').filter((p,i,a)=>a.findIndex(q=>pKey(q.a,q.b)===pKey(p.a,p.b))===i).slice(0,4).map(p=>({a:mKey(p.a),b:mKey(p.b),t:1})),guided:!!extra.guided,program:w.program||null,wid:w.id||null,weekRef:w.weekRef||null,practice:w.practice||null,title:w.program?w.program.label:w.label?w.label:`${GOALS[w.type]} · ${w.minutes} min${w.day?(w.weekRef&&w.weekRef.wk&&planNorm()&&planNorm().plan.length>1?' (Week '+w.weekRef.wk+' · '+w.day+')':' ('+w.day+' plan)'):''}`}:null;
   lgFeel={};lgPrac={};
   if(extra.notes)$('lgNotes').value=extra.notes;
   $('lgMin').value='';keepPending();
@@ -4753,7 +4688,7 @@ function prefillLog(w,extra){
 }
 let lgEqSel=[],lgFeel={},lgPrac={};
 function renderLogPairs(){const box=$('lgPairs'),l=(pendingLog&&pendingLog.pairs)||[];if(!box)return;box.hidden=!l.length;const nm=k=>esc(k.replace(/^\w+:/,''));
-  box.innerHTML=l.length?`<span>How did these pairings feel?</span><span class="hint">Optional. Great brings it back more often, Not for me stops it.</span>${l.map((p,i)=>`<div class="wtrow"><span>${nm(p.a)} + ${nm(p.b)}${p.t?' <small>trying out</small>':''}</span><div class="feel" role="group" aria-label="How ${nm(p.a)} and ${nm(p.b)} felt together">${[['g','Great'],['o','Fine'],['n','Not for me']].map(([v,t])=>`<button type="button" data-pf="${i}:${v}" aria-pressed="${p.r===v}">${t}</button>`).join('')}</div></div>`).join('')}`:'';
+  box.innerHTML=l.length?`<span>After your 360s or 10-to-2s, how did this feel?</span><span class="hint">Optional. Great brings it back more often, Not for me stops it.</span>${l.map((p,i)=>`<div class="wtrow"><span>${nm(p.a)} + ${nm(p.b)}</span><div class="feel" role="group" aria-label="How ${nm(p.a)} and ${nm(p.b)} felt together">${[['g','Great'],['o','Fine'],['n','Not for me']].map(([v,t])=>`<button type="button" data-pf="${i}:${v}" aria-pressed="${p.r===v}">${t}</button>`).join('')}</div></div>`).join('')}`:'';
   box.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{const[i,v]=b.dataset.pf.split(':'),p=l[+i];p.r=p.r===v?undefined:v;keepPending();renderLogPairs()})}
 const PAIR_R={g:'great',o:'fine',n:'not for me'};
 const cardioLine=l=>cList(l).map(c=>`${c.when==='pre'?'Before':'After'}: ${cLabel(c)}, ${c.min} min${c.dist?', '+c.dist+' '+c.du:''}`).join(' · ');
@@ -4854,93 +4789,40 @@ function wireHK(box){box.querySelectorAll('[data-hk]').forEach(b=>b.onclick=()=>
   if(Store.mode!=='cloud'){l.hk=Date.now();Store.saveLocal();b.textContent='In Health ✓ · send again'}sendHK(l)})}
 $('hkReadyBtn').onclick=()=>{S.hkReady=true;save();hkForm();renderTrack();$('hkReadyMsg').textContent="Done. Save + send to Health now shows when you log a workout, and Send to Health on each workout in your history."};
 
-/* ---- profile and body stats ----
-   S.profile: {sex:'m'|'f', age, ageAt (time age was entered, so it counts up), hUnit:'imp'|'cm', hIn (height, inches),
-   wUnit:'lb'|'kg', goalLb, act (activity outside training)}. Check-ins keep bodyweight in lb and waist in inches
-   (older check-ins are lb already); everything is shown in the profile's units. */
-const ACT={sed:['Mostly sitting',1.2],light:['On my feet some',1.375],mod:['On my feet a lot',1.55],very:['Physical job',1.725]};
-const BMI_CAT=[[18.5,'Under the healthy range','mid'],[25,'Healthy range','ok'],[30,'Above the healthy range','mid'],[99,'Well above the healthy range','hi']];
-function prof(){const d={sex:'',age:null,ageAt:0,hUnit:'imp',hIn:null,wUnit:'lb',goalLb:null,act:'light'};return Object.assign(d,S.profile||{})}
+/* ---- bodyweight ----
+   S.profile: {wUnit:'lb'|'kg', goalLb}. Check-ins keep bodyweight in lb. Versions before 1.5.0 also kept sex, age, height and
+   activity in the profile, and waist, scale readings (bf, muscle, skm, visc, water, bmr) and tape measurements (meas) on
+   check-ins. Nothing reads those now, but they stay saved and go into backups: never strip them. */
+function prof(){return Object.assign({wUnit:'lb',goalLb:null},S.profile||{})}
 function setProf(o){S.profile=Object.assign(prof(),o);save();try{renderTrack()}catch(e){}ciUnits()}
 const toLb=(v,u)=>u==='kg'?Math.round(v/0.45359237*10)/10:v, fromLb=(lb,u)=>u==='kg'?lb*0.45359237:lb;
-const toIn=(v,u)=>u==='cm'?Math.round(v/2.54*10)/10:v, fromIn=(i,u)=>u==='cm'?i*2.54:i;
-function curAge(P){if(!P.age)return null;return P.age+Math.floor((Date.now()-(P.ageAt||Date.now()))/(365.25*DAY))}
 function wFmt(lb,P){return r1(fromLb(lb,P.wUnit))+' '+P.wUnit}
-function hFmt(P){if(!P.hIn)return'';if(P.hUnit==='cm')return Math.round(P.hIn*2.54)+' cm';const f=Math.floor(P.hIn/12),i=r1(P.hIn-f*12);return f+' ft '+i+' in'}
 function weighIns(){return(Store.checks||[]).filter(c=>typeof c.bodyweight==='number'&&c.bodyweight>0).sort((a,b)=>a.ts-b.ts)}
-function bmiOf(lb,hIn){return hIn?703*lb/(hIn*hIn):null}
-function bmiCat(b){return BMI_CAT.find(c=>b<c[0])}
-function ciUnits(){const P=prof();const l=$('ciBwL'),w=$('ciWaL');if(l)l.textContent=`Bodyweight (optional, ${P.wUnit})`;if(w)w.textContent=`Waist (optional, ${P.hUnit==='cm'?'cm':'in'})`;const m=$('ciMmL');if(m)m.textContent=`Muscle mass (${P.wUnit})`;try{measUnits()}catch(e){}}
+function ciUnits(){const l=$('ciBwL');if(l)l.textContent=`Bodyweight (optional, ${prof().wUnit})`}
 function renderProfile(){
   const el=$('profForm');if(!el)return;const P=prof();
-  const sg=(id,opts,cur)=>`<div class="seg" id="${id}">${opts.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${cur===v}">${l}</button>`).join('')}</div>`;
-  const ft=P.hIn?Math.floor(P.hIn/12):'',inch=P.hIn?r1(P.hIn-Math.floor(P.hIn/12)*12):'';
-  el.innerHTML=`<div class="field"><span>Sex</span>${sg('pfSex',[['m','Male'],['f','Female']],P.sex)}<span class="hint">Used for the body fat estimate and daily energy, which differ by sex.</span></div>
-  <label class="field"><span>Age</span><input type="number" id="pfAge" min="13" max="100" step="1" inputmode="numeric" value="${curAge(P)||''}"></label>
-  <div class="field"><span>Height</span>${sg('pfHU',[['imp','ft / in'],['cm','cm']],P.hUnit)}
-    <div class="pf-h">${P.hUnit==='cm'?`<input type="number" id="pfCm" min="100" max="250" step="0.5" inputmode="decimal" value="${P.hIn?Math.round(P.hIn*2.54):''}"><small>cm</small>`
-      :`<input type="number" id="pfFt" min="3" max="8" step="1" inputmode="numeric" value="${ft}"><small>ft</small><input type="number" id="pfIn" min="0" max="11.9" step="0.5" inputmode="decimal" value="${inch}"><small>in</small>`}</div></div>
-  <div class="field"><span>Weigh in using</span>${sg('pfWU',[['lb','lb'],['kg','kg']],P.wUnit)}</div>
-  <label class="field"><span>Current weight (${P.wUnit})</span><span class="pf-h"><input type="number" id="pfW" min="20" max="600" step="0.1" inputmode="decimal"><button class="btn ghost small" type="button" id="pfWSave">Save weigh-in</button></span><span class="hint" id="pfWHint">Adds a weigh-in for today. After this, weigh in with the Recovery check-in.</span></label>
-  <label class="field"><span>Goal weight (optional, ${P.wUnit})</span><input type="number" id="pfGoal" min="20" max="600" step="0.1" inputmode="decimal" value="${P.goalLb?r1(fromLb(P.goalLb,P.wUnit)):''}"></label>
-  <div class="field"><span>Day-to-day activity, outside workouts</span>${sg('pfAct',Object.entries(ACT).map(([k,v])=>[k,v[0]]),P.act)}<span class="hint">Used for the daily energy estimate.</span></div>`;
-  const segOn=(id,fn)=>el.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{fn(b.dataset.v);renderProfile()});
-  segOn('pfSex',v=>setProf({sex:v}));segOn('pfHU',v=>setProf({hUnit:v}));segOn('pfWU',v=>setProf({wUnit:v}));segOn('pfAct',v=>setProf({act:v}));
+  el.innerHTML=`<div class="field"><span>Weigh in using</span><div class="seg" id="pfWU">${['lb','kg'].map(v=>`<button type="button" data-v="${v}" aria-pressed="${P.wUnit===v}">${v}</button>`).join('')}</div></div>
+  <label class="field"><span>Current weight (${P.wUnit})</span><span class="pf-h"><input type="number" id="pfW" min="20" max="600" step="0.1" inputmode="decimal"><button class="btn ghost small" type="button" id="pfWSave">Save weigh-in</button></span><span class="hint" id="pfWHint"></span></label>
+  <label class="field"><span>Goal weight (optional, ${P.wUnit})</span><input type="number" id="pfGoal" min="20" max="600" step="0.1" inputmode="decimal" value="${P.goalLb?r1(fromLb(P.goalLb,P.wUnit)):''}"></label>`;
+  el.querySelectorAll('#pfWU button').forEach(b=>b.onclick=()=>{setProf({wUnit:b.dataset.v});renderProfile()});
   const num=id=>{const v=parseFloat(($(id)||{}).value);return isNaN(v)?null:v};
-  $('pfAge').onchange=()=>{const a=num('pfAge');setProf({age:a&&a>0?Math.round(a):null,ageAt:Date.now()})};
-  const hSet=()=>{let h=null;if(P.hUnit==='cm'){const c=num('pfCm');if(c)h=c/2.54}else{const f=num('pfFt'),i=num('pfIn');if(f||i)h=(f||0)*12+(i||0)}setProf({hIn:h&&h>30?r1(h):null})};
-  ['pfCm','pfFt','pfIn'].forEach(id=>{if($(id))$(id).onchange=hSet});
   $('pfGoal').onchange=()=>{const g=num('pfGoal');setProf({goalLb:g&&g>0?toLb(g,prof().wUnit):null})};
   $('pfWSave').onclick=async()=>{const w=num('pfW'),hint=$('pfWHint');if(!w||w<=0){hint.textContent='Enter a weight first.';return}
     if(!Store.loaded){hint.textContent='Still loading your data. Try again in a moment.';return}
-    try{await Store.add('check',{ts:Date.now(),date:todayStr(),soreness:{},bodyweight:toLb(w,prof().wUnit),src:'profile'});$('pfW').value='';hint.textContent='Saved. See Body stats on the Progress tab.'}
+    try{await Store.add('check',{ts:Date.now(),date:todayStr(),soreness:{},bodyweight:toLb(w,prof().wUnit),src:'profile'});$('pfW').value='';hint.textContent='Saved. See Bodyweight on the Progress tab.'}
     catch(e){hint.textContent='That did not save. Try again in a moment.'}};
 }
 function openProfile(){const d=$('profBox');if(!d)return;d.open=true;try{d.scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}}
 function renderBody(W,H){
-  const box=$('bodyBox'),P=prof(),ws=weighIns(),last=ws[ws.length-1],age=curAge(P);
-  const need=[!P.hIn&&'height',!age&&'age',!P.sex&&'sex',!last&&'a weigh-in'].filter(Boolean);
-  let h='';
-  if(!P.hIn||!last){
-    h=`<p class="empty">Add ${need.join(', ').replace(/, ([^,]*)$/,' and $1')} to see your BMI, healthy weight range, body fat estimate and daily energy. Height, age and sex go in Your profile (set once); weigh in with the Recovery check-in.</p><div class="go"><button class="btn ghost small" type="button" id="bdProf">Open Your profile</button></div>`;
-  }else{
-    const lb=last.bodyweight,bmi=bmiOf(lb,P.hIn),adult=!age||age>=20,cat=bmiCat(bmi);
-    const lo=18.5*P.hIn*P.hIn/703,hi=24.9*P.hIn*P.hIn/703;
-    const kg=lb*0.45359237,cm=P.hIn*2.54;
-    const sr=scaleReads(),sc=sr.length&&sr[sr.length-1].ts>=last.ts-30*DAY?sr[sr.length-1]:null;
-    const bf=sc?null:adult&&age&&P.sex?1.2*bmi+0.23*age-10.8*(P.sex==='m'?1:0)-5.4:null;
-    const scW=sc?(sc.bodyweight||lb):null,fatLb=sc?scW*sc.bf/100:null,leanLb=sc?scW-fatLb:null;
-    const bmrF=age&&P.sex?10*kg+6.25*cm-5*age+(P.sex==='m'?5:-161):null,bmr=sc&&sc.bmr?sc.bmr:bmrF,tdee=bmr?bmr*(ACT[P.act]||ACT.light)[1]:null;
-    const wa=[...(Store.checks||[])].filter(c=>typeof c.waist==='number').sort((a,b)=>a.ts-b.ts).pop();
-    const whtr=wa?wa.waist/P.hIn:null,whCat=whtr==null?null:whtr<0.5?['Lower risk','ok']:whtr<0.6?['Raised risk','mid']:['High risk','hi'];
-    const stat=(v,l,em)=>`<div class="stat"><b>${v}</b><span>${l}</span>${em?`<em class="${em[1]}">${em[0]}</em>`:''}</div>`;
-    h=`<div class="stats">${stat(wFmt(lb,P).replace(' ','<small> ')+'</small>','Latest weight · '+fmtDate(last.ts))}${stat(r1(bmi),'BMI',adult?[cat[1],cat[2]]:null)}${sc?stat(r1(sc.bf)+'%','Body fat (scale) · '+fmtDate(sc.ts))+stat(wFmt(leanLb,P).replace(' ','<small> ')+'</small>','Lean mass')+stat(wFmt(fatLb,P).replace(' ','<small> ')+'</small>','Fat mass'):''}${bf!=null?stat(Math.round(bf)+'%','Est. body fat'):''}${whtr!=null?stat(Math.round(whtr*100)/100,'Waist to height',whCat):''}</div>`;
-    if(adult){const pos=Math.max(0,Math.min(100,(bmi-15)/25*100));
-      h+=`<div class="bmibar" style="margin-left:10px;margin-right:10px" role="img" aria-label="BMI ${r1(bmi)} on a scale from 15 to 40"><i class="b0" style="width:14%"></i><i class="b1" style="width:26%"></i><i class="b2" style="width:20%"></i><i class="b3" style="width:40%"></i><span class="bmimk" style="left:${pos}%"></span></div>
-      <div class="bmiscale">${[[0,'15'],[14,'18.5'],[40,'25'],[60,'30'],[100,'40']].map(([x,t])=>`<span style="left:${x}%">${t}</span>`).join('')}</div>`}
-    if(sc){const lp=Math.round(100-sc.bf);
-      h+=`<div class="lfbar" role="img" aria-label="Lean ${lp} percent, fat ${100-lp} percent"><i class="lf-l" style="width:${lp}%"></i><i class="lf-f" style="width:${100-lp}%"></i></div><div class="lflab"><span>Lean ${lp}%</span><span>Fat ${100-lp}%</span></div>`;
-      const gb=P.goalBf||Math.max(10,Math.min(30,Math.round(sc.bf)-5));
-      h+=`<div class="bfgoal"><b>Goal by body fat</b><div class="range"><input type="range" id="bfGoal" min="8" max="35" step="1" value="${gb}" aria-label="Target body fat percent"><output id="bfGoalOut">${gb}%</output></div><span id="bfGoalTxt"></span><span class="hint">Weight at that body fat if you keep your ${wFmt(leanLb,P)} of lean mass. ${P.goalBf?'Saved as your body fat goal.':'Move it to set a body fat goal.'}</span></div>`}
-    const f=[];
-    if(sc){const x=[sc.muscle&&`muscle mass ${wFmt(sc.muscle,P)}`,sc.skm&&`skeletal muscle ${r1(sc.skm)}%`,sc.visc&&`visceral fat ${r1(sc.visc)}`,sc.water&&`body water ${r1(sc.water)}%`].filter(Boolean);
-      if(x.length)f.push(`From your scale: <b>${x.join(' · ')}</b>.`);
-      const s0=sr.find(c=>c.bodyweight);if(s0&&s0!==sc&&sc.bodyweight){const f0=s0.bodyweight*s0.bf/100,l0=s0.bodyweight-f0,dl=leanLb-l0,dfat=fatLb-f0;
-        f.push(`Since your first scale reading (${fmtDate(s0.ts)}): lean <b>${dl>0?'+':''}${wFmt(dl,P)}</b>, fat <b>${dfat>0?'+':''}${wFmt(dfat,P)}</b>.`)}}
-    f.push(`Healthy BMI range for ${hFmt(P)}: <b>${Math.round(fromLb(lo,P.wUnit))}–${Math.round(fromLb(hi,P.wUnit))} ${P.wUnit}</b>.`);
-    if(ws.length>=2){const first=ws[0],d=lb-first.bodyweight;f.push(`Since your first weigh-in (${fmtDate(first.ts)}): <b>${d>0?'+':''}${wFmt(d,P)}</b>.`);
-      const cut=Date.now()-30*DAY,rec=ws.filter(c=>c.ts>=cut);if(rec.length>=2&&rec[0]!==first){const d3=lb-rec[0].bodyweight;f.push(`Last 30 days: <b>${d3>0?'+':''}${wFmt(d3,P)}</b>.`)}
-      const span=(last.ts-first.ts)/(7*DAY);if(span>=2){const rate=d/span;f.push(`Average change: <b>${rate>0?'+':''}${wFmt(rate,P)}</b> a week.`)}}
-    if(P.goalLb){const togo=P.goalLb-lb;f.push(Math.abs(togo)<0.25*(P.wUnit==='kg'?2.2:1)?`You're at your goal of <b>${wFmt(P.goalLb,P)}</b>.`:`Goal <b>${wFmt(P.goalLb,P)}</b>: <b>${wFmt(Math.abs(togo),P)}</b> to ${togo<0?'lose':'gain'}.`+(P.goalLb<lo?` (That's under the healthy BMI range for your height.)`:P.goalLb>hi?` (That's above the healthy BMI range for your height, which can be fine for a muscular build.)`:''))}
-    if(tdee)f.push(`Daily energy: about <b>${Math.round(bmr/10)*10} calories</b> at rest${sc&&sc.bmr?' (your scale)':''}, around <b>${Math.round(tdee/50)*50}</b> on a normal day before workouts (add roughly 7–10 calories per minute of hard training).`);
-    else f.push('Add age and sex in Your profile for the body fat and daily energy estimates.');
-    h+=`<ul class="bodyfacts">${f.map(x=>`<li>${x}</li>`).join('')}</ul>`;
-    h+=`<p class="note">${adult?'':'Adult BMI ranges apply from age 20. Under 20, BMI is read against age and sex charts, so ask a doctor or use a BMI-for-age chart. '}BMI doesn't tell muscle from fat, so people who train with weights often read higher than their body fat suggests; the waist measure and the trend over weeks say more. ${sc?'Scale body fat comes from a small electric current and shifts a few points with water, food and recent training, so weigh in the same way at the same time and watch the trend, not one reading.':'Body fat (Deurenberg formula) is an estimate, often off by several points; a reading from a body composition scale replaces it.'} Daily energy (Mifflin-St Jeor unless your scale gives BMR) can be off by a few hundred calories. Not medical advice. <button class="link" type="button" id="bdProf">Edit profile</button></p>`;
-  }
-  box.innerHTML=h;const bp=$('bdProf');if(bp)bp.onclick=openProfile;
-  {const r=$('bfGoal');if(r){const sr=scaleReads(),sc=sr[sr.length-1],w0=sc.bodyweight||(ws[ws.length-1]||{}).bodyweight,lean=w0*(1-sc.bf/100);
-    const upd=()=>{const g=+r.value,t=lean/(1-g/100),d=w0-t;$('bfGoalOut').textContent=g+'%';$('bfGoalTxt').innerHTML=`<b>${wFmt(t,P)}</b> ${Math.abs(d)<0.5?'(about where you are now)':d>0?`(${wFmt(d,P)} of fat to lose)`:"(you are already leaner than this)"}`};
-    r.oninput=upd;r.onchange=()=>{S.profile=Object.assign(prof(),{goalBf:+r.value});save()};upd()}}
+  const box=$('bodyBox'),P=prof(),ws=weighIns(),last=ws[ws.length-1];
+  if(!last)box.innerHTML='<p class="empty">Weigh in with the Recovery check-in to see your trend here.</p>';
+  else{const lb=last.bodyweight,f=[],sg=x=>(x>0?'+':'')+wFmt(x,P);
+    if(ws.length>=2){const first=ws[0],d=lb-first.bodyweight;f.push(`Since your first weigh-in (${fmtDate(first.ts)}): <b>${sg(d)}</b>.`);
+      const rec=ws.filter(c=>c.ts>=Date.now()-30*DAY);if(rec.length>=2&&rec[0]!==first)f.push(`Last 30 days: <b>${sg(lb-rec[0].bodyweight)}</b>.`);
+      const span=(last.ts-first.ts)/(7*DAY);if(span>=2)f.push(`Average change: <b>${sg(d/span)}</b> a week.`)}
+    if(P.goalLb){const togo=P.goalLb-lb;f.push(Math.abs(togo)<0.25*(P.wUnit==='kg'?2.2:1)?`You're at your goal of <b>${wFmt(P.goalLb,P)}</b>.`:`Goal <b>${wFmt(P.goalLb,P)}</b>: <b>${wFmt(Math.abs(togo),P)}</b> to ${togo<0?'lose':'gain'}.`)}
+    box.innerHTML=`<div class="stats"><div class="stat"><b>${wFmt(lb,P)}</b><span>${fmtDate(last.ts)}</span></div></div>${f.length?`<ul class="bodyfacts">${f.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}<p class="note"><button class="link" type="button" id="bdProf">Units and goal weight</button></p>`;
+    $('bdProf').onclick=openProfile}
   // chart
   const pts=ws.slice(-30);
   if(pts.length>=2){const vals=pts.map(c=>fromLb(c.bodyweight,P.wUnit)),g=P.goalLb?fromLb(P.goalLb,P.wUnit):null;
@@ -4956,125 +4838,37 @@ function renderBody(W,H){
     const lv=vals[vals.length-1];s+=`<text class="val" x="${px(t1)}" y="${py(lv)-8}" text-anchor="end">${r1(lv)} ${P.wUnit}</text>`;
     s+=`<text class="lbl" x="${X0}" y="${H-6}">${fmtDate(t0)}</text><text class="lbl" x="${X1}" y="${H-6}" text-anchor="end">${fmtDate(t1)}</text>`;
     $('bwChart').innerHTML='<p class="hint">Weight</p>'+s+'</svg>'}else $('bwChart').innerHTML='';
-  {const cs=scaleReads().filter(c=>c.bodyweight).slice(-30);
-  if(cs.length>=2){const c0=cs[0],F=c=>fromLb(c.bodyweight*c.bf/100,P.wUnit),Lm=c=>fromLb(c.bodyweight*(1-c.bf/100),P.wUnit);
-    const dl=cs.map(c=>Lm(c)-Lm(c0)),df=cs.map(c=>F(c)-F(c0)),all=dl.concat(df,[0]);
-    const lo=Math.min(...all),hi=Math.max(...all),pad=Math.max(1,(hi-lo)*.15),a=lo-pad,b=hi+pad;
-    const t0=c0.ts,t1=cs[cs.length-1].ts,X0=36,X1=W-12,Y0=14,Y1=H-24,px=t=>X0+(X1-X0)*((t-t0)/Math.max(1,t1-t0)),py=v=>Y1-(Y1-Y0)*((v-a)/(b-a));
-    let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Change in lean and fat mass since your first scale reading">`;
-    [a,b].forEach(v=>{const y=py(v);s+=`<line class="grid" x1="${X0}" x2="${X1}" y1="${y}" y2="${y}"/><text class="lbl" x="${X0-4}" y="${y+3}" text-anchor="end">${v>0?'+':''}${Math.round(v)}</text>`});
-    s+=`<line class="zero" x1="${X0}" x2="${X1}" y1="${py(0)}" y2="${py(0)}"/><text class="lbl" x="${X0-4}" y="${py(0)+3}" text-anchor="end">0</text>`;
-    s+=`<polyline class="line" style="stroke:var(--good)" points="${cs.map((c,i)=>px(c.ts)+','+py(dl[i])).join(' ')}"/><polyline class="line2" points="${cs.map((c,i)=>px(c.ts)+','+py(df[i])).join(' ')}"/>`;
-    const L=cs.length-1;s+=`<text class="val" style="fill:var(--good)" x="${X1}" y="${py(dl[L])-6}" text-anchor="end">lean ${dl[L]>0?'+':''}${r1(dl[L])}</text><text class="val" style="fill:var(--ember)" x="${X1}" y="${py(df[L])+12}" text-anchor="end">fat ${df[L]>0?'+':''}${r1(df[L])}</text>`;
-    s+=`<text class="lbl" x="${X0}" y="${H-6}">${fmtDate(t0)}</text><text class="lbl" x="${X1}" y="${H-6}" text-anchor="end">${fmtDate(t1)} · change in ${P.wUnit}</text>`;
-    $('bcChart').innerHTML='<p class="hint">Lean and fat: change since your first scale reading</p>'+s+'</svg>'}else $('bcChart').innerHTML=''}
   // recent weigh-ins, with delete for typos
   const rc=ws.slice(-8).reverse();
-  $('bwList').innerHTML=rc.length?`<details class="cfold"><summary>Recent weigh-ins (${ws.length})</summary><ul class="bwl">${rc.map(c=>`<li><b>${wFmt(c.bodyweight,P)}</b><span>${fmtDate(c.ts)}${c.bf?' · '+r1(c.bf)+'% fat':''}${typeof c.waist==='number'?' · waist '+r1(fromIn(c.waist,P.hUnit))+(P.hUnit==='cm'?' cm':' in'):''}</span><button class="link" type="button" data-bwdel="${esc(c.id)}">Remove weight</button></li>`).join('')}</ul></details>`:'';
+  $('bwList').innerHTML=rc.length?`<details class="cfold"><summary>Recent weigh-ins (${ws.length})</summary><ul class="bwl">${rc.map(c=>`<li><b>${wFmt(c.bodyweight,P)}</b><span>${fmtDate(c.ts)}</span><button class="link" type="button" data-bwdel="${esc(c.id)}">Remove weight</button></li>`).join('')}</ul></details>`:'';
   $('bwList').querySelectorAll('[data-bwdel]').forEach(b=>b.onclick=async()=>{if(!armTap(b,'Tap again to remove'))return;
     const c=Store.checks.find(x=>x.id===b.dataset.bwdel);if(!c)return;
-    // a weigh-in only record goes; a check-in with soreness keeps its soreness and loses just the weight
-    const sore=(c.soreness&&Object.values(c.soreness).some(v=>v>0))||!!c.meas;
-    if(!sore)await Store.remove('check',c.id);else{['bodyweight','waist'].concat(SCALE_F.map(x=>x[1])).forEach(k=>delete c[k]);Store.saveLocal();renderTrack()}});
+    // a record that only holds a weight goes; one with soreness or older body readings keeps those and loses just the weight
+    const more=(c.soreness&&Object.values(c.soreness).some(v=>v>0))||['meas','waist','bf','muscle','skm','visc','water','bmr'].some(k=>c[k]!=null);
+    if(!more)await Store.remove('check',c.id);else{delete c.bodyweight;Store.saveLocal();renderTrack()}});
 }
 
-/* scale readings on check-ins: bf (%), muscle (lb), skm (skeletal muscle %), visc (visceral fat level), water (%), bmr (kcal) */
-const SCALE_F=[['ciBf','bf'],['ciMm','muscle'],['ciSk','skm'],['ciVf','visc'],['ciWat','water'],['ciBmr','bmr']];
-function scaleVals(){const o={};SCALE_F.forEach(([id,k])=>{const v=parseFloat(($(id)||{}).value);if(!isNaN(v)&&v>0)o[k]=v});return Object.keys(o).length?o:null}
-function scaleReads(){return(Store.checks||[]).filter(c=>typeof c.bf==='number'&&c.bf>0).sort((a,b)=>a.ts-b.ts)}
-// reads text from the Apple Health shortcut (or anything like "weight=217.6 lb bodyfat=28.1%")
-function parseHealth(t){t=String(t||'').replace(/,/g,'.');const o={_raw:t};
-  const num=(re)=>{const m=t.match(re);return m?{v:parseFloat(m[1]),u:(m[2]||'').toLowerCase()}:null};
-  const w=num(/weight\s*[:=]?\s*([\d.]+)\s*(kg|lbs?|pounds?)?/i);if(w&&w.v>0)o.weight={v:w.v,u:/kg/.test(w.u)?'kg':w.u?'lb':''};
-  const f=num(/(?:body\s*)?fat[^\d]{0,20}?([\d.]+)\s*(%)?/i);if(f&&f.v>0)o.bf=f.v<1?r1(f.v*100):f.v;
-  [['muscle',/muscle\s*mass[^\d]{0,5}([\d.]+)/i],['skm',/skeletal[^\d]{0,20}([\d.]+)/i],['visc',/visceral[^\d]{0,10}([\d.]+)/i],['water',/(?:body\s*)?water[^\d]{0,5}([\d.]+)/i],['bmr',/bmr[^\d]{0,5}([\d.]+)/i]].forEach(([k,re])=>{const m=t.match(re);if(m)o[k]=parseFloat(m[1])});
-  return o}
-function fillFromHealth(o){const P=prof(),hint=$('ciPasteHint');const got=[];
-  if(o.weight){let v=o.weight.v;if(o.weight.u&&o.weight.u!==P.wUnit)v=r1(o.weight.u==='kg'?v/0.45359237:v*0.45359237);$('ciBw').value=v;got.push('weight')}
-  SCALE_F.forEach(([id,k])=>{if(o[k]!=null&&!isNaN(o[k])){$(id).value=o[k];got.push(k==='bf'?'body fat':k==='skm'?'skeletal muscle':k==='visc'?'visceral fat':k==='water'?'body water':k==='bmr'?'BMR':'muscle mass')}});
-  const seen=String(o._raw||'').replace(/\s+/g,' ').trim().slice(0,80);
-  hint.textContent=got.length?`Filled in ${got.join(', ')}.${o.weight?'':` No weight found${seen?` in "${seen}"`:''}: check the weight step of the shortcut (Your profile › Bring weigh-ins in from Apple Health).`} Check the numbers, then Save check-in.`
-    :`Couldn't find a weight or body fat in what was copied${seen?`: "${seen}"`:' (the clipboard was empty)'}. Run the shortcut first, or type the numbers in.`;}
-$('ciPaste').onclick=async()=>{const hint=$('ciPasteHint');
+// reads the weight from the Apple Health shortcut's text (or anything like "weight=217.6 lb bodyfat=28.1%")
+function parseHealth(t){t=String(t||'').replace(/,/g,'.');const m=t.match(/weight\s*[:=]?\s*([\d.]+)\s*(kg|lbs?|pounds?)?/i),v=m?parseFloat(m[1]):0,u=((m&&m[2])||'').toLowerCase();
+  return{_raw:t,weight:v>0?{v,u:/kg/.test(u)?'kg':u?'lb':''}:null}}
+function fillFromHealth(o){const P=prof(),hint=$('ciPasteHint'),seen=o._raw.replace(/\s+/g,' ').trim().slice(0,80);
+  if(o.weight){const {v,u}=o.weight;$('ciBw').value=u&&u!==P.wUnit?r1(u==='kg'?v/0.45359237:v*0.45359237):v;hint.textContent='Weight filled in. Check it, then Save check-in.'}
+  else hint.textContent=`Couldn't find a weight in what was copied${seen?`: "${seen}"`:' (the clipboard was empty)'}. Run the shortcut first, or type it in.`}
+$('ciPaste').onclick=async()=>{
   try{if(!navigator.clipboard||!navigator.clipboard.readText)throw 0;fillFromHealth(parseHealth(await navigator.clipboard.readText()))}
-  catch(e){const t=prompt('Paste what the shortcut copied:');if(t)fillFromHealth(parseHealth(t));else hint.textContent='Nothing pasted.'}};
-
-/* ---- measurements and muscle growth ----
-   A check-in can carry meas:{arm,chest,shoul,thigh,calf} in inches (entered in the profile's height unit).
-   renderMuscle() fills Progress › Muscle growth from three signals: smoothed lean mass from scale readings,
-   tape measurements, and working weights against bodyweight. It calls growth only when two signals agree. */
-const MEAS=[['mArm','arm','Arm (flexed)'],['mChest','chest','Chest'],['mShoul','shoul','Shoulders'],['mThigh','thigh','Thigh'],['mCalf','calf','Calf']];
-const MEAS_DUE=28;
-function measVals(){const P=prof(),o={};MEAS.forEach(([id,k])=>{const v=parseFloat(($(id)||{}).value);if(!isNaN(v)&&v>0)o[k]=toIn(v,P.hUnit)});return Object.keys(o).length?o:null}
-function measReads(){return(Store.checks||[]).filter(c=>c.meas&&Object.keys(c.meas).length).sort((a,b)=>a.ts-b.ts)}
-function measDueDays(){const m=measReads();if(!m.length)return null;return Math.floor((Date.now()-m[m.length-1].ts)/DAY)}
-function measUnits(){const P=prof(),u=P.hUnit==='cm'?'cm':'in';document.querySelectorAll('.mUnit').forEach(e=>e.textContent=`${e.dataset.l} (${u})`);
-  const d=$('ciMeasDue'),box=$('ciMeas');if(!d||!Store.loaded)return;const n=measDueDays();
-  d.textContent=n==null?'· first one':n>=MEAS_DUE?`· due (last ${n} days ago)`:`· next in ${MEAS_DUE-n} day${MEAS_DUE-n===1?'':'s'}`;if(n==null||n>=MEAS_DUE)box.open=true}
-const avgOf=a=>a.reduce((x,y)=>x+y,0)/a.length;
-function muscleSignals(){
-  const P=prof(),out={};
-  // 1. lean mass from the scale, averaged over three readings at each end so one watery morning can't swing it
-  const sr=scaleReads().filter(c=>c.bodyweight);
-  if(sr.length>=2&&sr[sr.length-1].ts-sr[0].ts>=14*DAY){const lean=c=>c.bodyweight*(1-c.bf/100),n=Math.min(3,Math.floor(sr.length/2))||1;
-    const a=avgOf(sr.slice(0,n).map(lean)),b=avgOf(sr.slice(-n).map(lean)),d=b-a;
-    const mm=sr.filter(c=>c.muscle),nm=Math.min(3,Math.floor(mm.length/2))||1;const md=mm.length>=2?avgOf(mm.slice(-nm).map(c=>c.muscle))-avgOf(mm.slice(0,nm).map(c=>c.muscle)):null;
-    const dr=Math.round(d*10)/10;out.lean={st:dr>=0.5?'up':dr<=-1?'down':'hold',d,md,from:sr[0].ts,n:sr.length,smooth:n>1}}
-  else out.lean={st:'na',why:sr.length<2?'Needs two scale readings with body fat, two weeks apart.':'Needs scale readings at least two weeks apart.'};
-  // 2. tape: average change across the limb and chest sites measured at least twice
-  const mr=measReads(),sites=[];
-  MEAS.forEach(([,k,l])=>{const v=mr.filter(c=>c.meas[k]);if(v.length>=2)sites.push({k,l,a:v[0].meas[k],b:v[v.length-1].meas[k],from:v[0].ts})});
-  const wv=(Store.checks||[]).filter(c=>typeof c.waist==='number').sort((a,b)=>a.ts-b.ts);
-  const waist=wv.length>=2?{a:wv[0].waist,b:wv[wv.length-1].waist}:null;
-  if(sites.length){const d=avgOf(sites.map(x=>x.b-x.a)),dr=Math.round(d*100)/100;out.tape={st:dr>=0.25?'up':dr<=-0.25?'down':'hold',d,sites,waist}}
-  else out.tape={st:'na',why:mr.length?'Needs a second month of measurements.':'Needs your first measurements (Recovery check-in).',waist};
-  // 3. strength: each move's latest working weight vs its first, over at least two weeks
-  const by={};(Store.logs||[]).forEach(l=>(l.moves||[]).forEach(m=>{if(m.wt==null||isNaN(m.wt))return;const k=m.name+'|'+m.eq,kg=mKg(m);if(!kg)return;(by[k]=by[k]||[]).push({ts:l.ts,kg})}));
-  let up=0,dn=0,same=0;const pct=[];let from=Infinity;
-  Object.values(by).forEach(a=>{a.sort((x,y)=>x.ts-y.ts);const f=a[0],L=a[a.length-1];if(a.length<2||L.ts-f.ts<14*DAY)return;from=Math.min(from,f.ts);
-    if(L.kg>f.kg+0.05){up++;pct.push((L.kg/f.kg-1)*100)}else if(L.kg<f.kg-0.05){dn++;pct.push((L.kg/f.kg-1)*100)}else same++});
-  const tot=up+dn+same;
-  if(tot){const ws=weighIns().filter(c=>c.ts>=from-7*DAY),bw=ws.length>=2?ws[ws.length-1].bodyweight-ws[0].bodyweight:null;
-    out.str={st:up>dn&&up>=Math.max(1,tot*0.25)?'up':dn>up?'down':'hold',up,dn,same,tot,avg:pct.length?avgOf(pct):0,bw,from}}
-  else out.str={st:'na',why:'Needs the same move logged with a weight at least two weeks apart.'};
-  return out}
-function muscleVerdict(sg){const n={lean:'lean mass',tape:'measurements',str:'strength'},ks=Object.keys(n);
-  const ups=ks.filter(k=>sg[k].st==='up'),dns=ks.filter(k=>sg[k].st==='down'),have=ks.filter(k=>sg[k].st!=='na');
-  const list=a=>a.map(k=>n[k]).join(a.length>2?', ':' and ').replace(/, ([^,]*)$/,' and $1');
-  if(have.length<2)return{t:'Not enough data yet',s:'Two of the three signals are needed before calling it. '+(have.length?`So far: ${list(have)}.`:'Start with a scale reading and your first measurements.'),c:'na'};
-  if(ups.length>=2)return{t:'Building muscle',s:`${list(ups).replace(/^./,c=>c.toUpperCase())} ${ups.length>2?'all':'both'} point up.`,c:'up'};
-  if(dns.length>=2)return{t:'Losing some muscle',s:`${list(dns).replace(/^./,c=>c.toUpperCase())} are down. If you're cutting, slow the rate of loss, keep protein up and keep the weights heavy; also check sleep and recovery.`,c:'down'};
-  if(ups.length===1)return{t:'Possibly building',s:`Only ${n[ups[0]]} is up so far. Give it a few more weeks for a second signal to agree.`,c:'hold'};
-  return{t:'Holding steady',s:dns.length?`${n[dns[0]].replace(/^./,c=>c.toUpperCase())} dipped, but the other signals hold. One signal alone is often noise.`:'Muscle is holding. While losing fat that is the goal; to build, add weight or reps over time.',c:'hold'}}
-function renderMuscle(){
-  const box=$('muscGrow');if(!box)return;const P=prof(),sg=muscleSignals(),v=muscleVerdict(sg),u=P.hUnit==='cm'?'cm':'in',L=x=>fromIn(x,P.hUnit);
-  const pill={up:'Up',down:'Down',hold:'Holding',na:'Not yet'},sgn=x=>(x>0?'+':'')+x;
-  const row=(t,st,val,note)=>`<div class="mg-row"><b>${t}${val?': '+val:''}</b><span class="mg-pill mg-${st}">${pill[st]}</span><small>${note}</small></div>`;
-  let h=`<p class="mg-verdict"><span class="mg-pill mg-${v.c}">${esc(v.t)}</span></p><p class="note">${esc(v.s)}</p>`;
-  const nd=measDueDays();
-  if(nd==null||nd>=MEAS_DUE)h+=`<p class="mg-due">${nd==null?'Take your first measurements':'Measurements are due'} (arm, chest, shoulders, thigh, calf). <button class="link" type="button" id="mgMeas">Open the check-in</button></p>`;
-  const l=sg.lean;h+=row('Lean mass (scale)',l.st,l.st==='na'?'':`${sgn(r1(fromLb(l.d,P.wUnit)))} ${P.wUnit}`,l.st==='na'?l.why:`Since ${fmtDate(l.from)}, ${l.smooth?'average of first vs last readings':'first vs last reading'} (${l.n} readings).${l.md!=null?` Scale muscle mass ${sgn(r1(fromLb(l.md,P.wUnit)))} ${P.wUnit}.`:''} Water and food move this a pound or two day to day.`);
-  const t=sg.tape;h+=row('Measurements',t.st,t.st==='na'?'':`${sgn(r1(L(t.d)))} ${u} average`,t.st==='na'?t.why:`Across ${t.sites.length} site${t.sites.length>1?'s':''} since ${fmtDate(Math.min(...t.sites.map(x=>x.from)))}.${t.waist?` Waist ${sgn(r1(L(t.waist.b-t.waist.a)))} ${u}: ${t.waist.b<=t.waist.a+0.1&&t.d>0?'limbs up while the waist held or shrank is a strong muscle sign.':t.waist.b>t.waist.a+0.25?'some of the gain may be fat.':'steady.'}`:''}`);
-  const s=sg.str;h+=row('Strength',s.st,s.st==='na'?'':`${s.up} of ${s.tot} moves heavier`,s.st==='na'?s.why:`${s.dn?s.dn+' lighter, ':''}${s.same} the same; average change ${sgn(Math.round(s.avg))}% on the moves that changed.${s.bw!=null?` Bodyweight ${sgn(r1(fromLb(s.bw,P.wUnit)))} ${P.wUnit} over the same time${s.bw<0&&s.up>=s.dn?', so strength is holding or rising while you lose weight':''}.`:''}`);
-  const mr=measReads();if(t.sites&&t.sites.length||mr.length){const rows=MEAS.map(([,k,lab])=>{const vv=mr.filter(c=>c.meas[k]);if(!vv.length)return'';const a=vv[0].meas[k],b=vv[vv.length-1].meas[k],d=b-a;
-      return `<tr><td>${lab}</td><td>${r1(L(a))}</td><td>${r1(L(b))}</td><td class="${d>=0.1?'up':''}">${vv.length>1?sgn(r1(L(d))):'–'}</td></tr>`}).join('');
-    h+=`<div class="meastbl"><table><thead><tr><th>Site (${u})</th><th>First</th><th>Latest</th><th>Change</th></tr></thead><tbody>${rows}</tbody></table></div>`}
-  h+=`<p class="note">No home method measures muscle directly. Tape, scale and strength each have their own noise, so the app only calls growth when two agree. Real gains are slow, often well under two pounds a month and slower with years of training.</p>`;
-  box.innerHTML=h;const b=$('mgMeas');if(b)b.onclick=()=>{go('recovery');const d=$('ciMeas');if(d){d.open=true;setTimeout(()=>{try{d.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}},60)}};
-  measUnits();return v}
+  catch(e){const t=prompt('Paste what the shortcut copied:');if(t)fillFromHealth(parseHealth(t));else $('ciPasteHint').textContent='Nothing pasted.'}};
 /* Progress cards: each is a details.psec; S.progFold remembers open/closed; only Goal and totals starts open */
 function progFoldInit(){document.querySelectorAll('details.psec').forEach(d=>{const k=d.id;const f=(S.progFold||{})[k];d.open=f==null?k==='ps-goal':f;
   d.addEventListener('toggle',()=>{S.progFold=Object.assign({},S.progFold,{[k]:d.open});save()})});
   const all=o=>{document.querySelectorAll('details.psec').forEach(d=>d.open=o)};$('psOpenAll').onclick=()=>all(true);$('psCloseAll').onclick=()=>all(false)}
-function progLabels(mv){const set=(k,t)=>{const e=$('psS-'+k);if(e)e.textContent=t||''};const P=prof();
+function progLabels(){const set=(k,t)=>{const e=$('psS-'+k);if(e)e.textContent=t||''};const P=prof();
   const lg=Store.logs||[],wk=Date.now()-7*DAY;
   set('goal',lg.length?`${lg.length} workout${lg.length>1?'s':''} logged · ${lg.filter(l=>l.ts>=wk).length} in the last 7 days`:'Nothing logged yet');
-  const ws=weighIns(),lw=ws[ws.length-1],sr=scaleReads(),sc=sr[sr.length-1];
-  set('body',lw?`${wFmt(lw.bodyweight,P)}${P.hIn?' · BMI '+r1(bmiOf(lw.bodyweight,P.hIn)):''}${sc?' · '+r1(sc.bf)+'% fat':''} · ${fmtDate(lw.ts)}`:'Add your profile and a weigh-in');
-  set('musc',mv?mv.t:'');
+  const ws=weighIns(),lw=ws[ws.length-1];
+  set('body',lw?`${wFmt(lw.bodyweight,P)} · ${fmtDate(lw.ts)}`:'No weigh-ins yet');
   const nm=new Set();lg.forEach(l=>(l.moves||[]).forEach(m=>{if(m.wt!=null&&!isNaN(m.wt))nm.add(m.name+'|'+m.eq)}));set('lifts',nm.size?`${nm.size} move${nm.size>1?'s':''} tracked`:'Log a built workout to start');
   const mins=lg.filter(l=>l.ts>=wk).reduce((a,l)=>a+(+l.minutes||0),0);set('week',`${mins} min in the last 7 days`);
-  set('ach',`${Object.keys((Store.state&&Store.state.ach)||{}).length} of ${ACH.length} earned`);
+  {let b=[];try{b=Store.state?achShow(achCtx()):[]}catch(e){}set('ach',b.length?`${b.filter(x=>x.at).length} of ${b.length} earned`:'')}
   set('rec',lg.length?'Longest session, biggest week, weight records':'')}
 
 /* ---- check-in ---- */
@@ -5084,12 +4878,10 @@ function renderSoreForm(){
   $('soreForm').querySelectorAll('button').forEach(b=>b.onclick=()=>{soreVals[b.dataset.g]=+b.dataset.v;renderSoreForm()});
 }
 $('ciSave').onclick=async()=>{
-  const bw=parseFloat($('ciBw').value),wa=parseFloat($('ciWa').value),P=prof();const rec={ts:Date.now(),date:todayStr(),soreness:Object.assign({},soreVals)};
-  if(!isNaN(bw)&&bw>0)rec.bodyweight=toLb(bw,P.wUnit);if(!isNaN(wa)&&wa>0)rec.waist=toIn(wa,P.hUnit);
-  const ms=measVals();if(ms)rec.meas=ms;
-  const sc=scaleVals();if(sc){Object.assign(rec,sc);if(sc.muscle)rec.muscle=toLb(sc.muscle,P.wUnit)}
+  const bw=parseFloat($('ciBw').value),P=prof();const rec={ts:Date.now(),date:todayStr(),soreness:Object.assign({},soreVals)};
+  if(!isNaN(bw)&&bw>0)rec.bodyweight=toLb(bw,P.wUnit);
   const msg=$('ciMsg');$('ciSave').disabled=true;
-  try{await Store.add('check',rec);msg.textContent='Check-in saved.'+(rec.bodyweight?' Weight added to Body stats on Progress.':'')+(rec.meas?' Measurements added to Muscle growth.':'');for(const k in soreVals)delete soreVals[k];$('ciBw').value='';$('ciWa').value='';SCALE_F.concat(MEAS).forEach(([id])=>$(id).value='');if(rec.meas)$('ciMeas').open=false;renderSoreForm()}
+  try{await Store.add('check',rec);msg.textContent='Check-in saved.'+(rec.bodyweight?' Weight added to Progress.':'');for(const k in soreVals)delete soreVals[k];$('ciBw').value='';renderSoreForm()}
   catch(e){msg.textContent='NOT saved: this phone refused to store it, most likely because storage is full. Free up some space, then save again.'}
   $('ciSave').disabled=false;msg.hidden=false;setTimeout(()=>msg.hidden=true,3000);
 };
@@ -5202,23 +4994,19 @@ function renderGoal(){
    changes later (a new program replaces the old one, a log is deleted). The first run credits past history quietly.
    Store.state.plansDone lists weekly plan ids that were finished in full. */
 const COUNT_WORD={AMRAP:'rounds',Ladder:'rungs','Deck of cards':'cards'};
-const STYLE_KINDS=['Intervals','EMOM','Tabata','AMRAP','Ladder','Deck of cards'];
-const ACH_GROUPS=[['paths','Skill paths'],['finish','Finishing things'],['records','Personal records'],['steady','Consistency'],['variety','Variety'],['habits','Smart training habits']];
 const TIERS=['Stone','Iron','Steel','Copper'];
 const lkey=m=>m.name+'|'+m.eq;
 const mKg=m=>wKg(m.wt,m.unit||(EQ[m.eq]?unitOf(m.eq):'kg'));
 function achCtx(){
   const logs=Store.logs.slice().sort((a,b)=>a.ts-b.ts),st=Store.state;
-  const c={logs,st,checks:Store.checks.slice().sort((a,b)=>a.ts-b.ts),wtPR:[],cntPR:[],eqs:new Set(),kinds:new Set(),flows:new Set(),guided:[],restFlow:null,longest:null,bigWeek:null,minutes:0,hourAt:{}};
+  const c={logs,st,checks:Store.checks.slice().sort((a,b)=>a.ts-b.ts),wtPR:[],cntPR:[],flows:new Set(),restFlow:null,longest:null,bigWeek:null};
   const best={},cbest={},wk={};
   logs.forEach(l=>{
-    (l.eqs||[]).forEach(e=>c.eqs.add(e));(l.kinds||[]).forEach(k=>c.kinds.add(k));
     (l.moves||[]).forEach(m=>{if(m.flow)c.flows.add(m.name);if(m.wt==null||isNaN(m.wt))return;const k=lkey(m),kg=mKg(m);if(k in best&&kg>best[k]+.05)c.wtPR.push({ts:l.ts,name:m.name,eq:m.eq,unit:m.unit,wt:m.wt,prev:best[k]});if(!(k in best)||kg>best[k])best[k]=kg});
     (l.counts||[]).forEach(x=>{const k=x.kind+'|'+x.min;if(k in cbest&&x.n>cbest[k].n)c.cntPR.push({ts:l.ts,kind:x.kind,min:x.min,n:x.n,prev:cbest[k].n});if(!(k in cbest)||x.n>cbest[k].n)cbest[k]={n:x.n,ts:l.ts,kind:x.kind,min:x.min}});
-    if(l.guided)c.guided.push(l.ts);if(l.restFlow&&!c.restFlow)c.restFlow=l.ts;
+    if(l.restFlow&&!c.restFlow)c.restFlow=l.ts;
     if(!c.longest||l.minutes>c.longest.minutes)c.longest={minutes:l.minutes,ts:l.ts};
     const m=mondayOf(logDay(l));wk[m]=(wk[m]||0)+(l.minutes||0);if(!c.bigWeek||wk[m]>c.bigWeek.minutes)c.bigWeek={minutes:wk[m],mon:m,ts:l.ts};
-    const before=c.minutes;c.minutes+=l.minutes||0;[10,50,100].forEach(h=>{if(before<h*60&&c.minutes>=h*60)c.hourAt[h]=l.ts});
   });
   c.best=best;c.cbest=cbest;
   const gs=goalStats();c.goalBest=gs?gs.best:0;c.hasGoal=!!gs;
@@ -5226,47 +5014,39 @@ function achCtx(){
 }
 const hit=(cur,max,at)=>({got:cur>=max,cur:Math.min(cur,max),max,at});
 function nthTs(arr,n){return arr.length>=n?arr[n-1]:null}
+/* The 16 badges on Progress are ACH_SHOW. Four tool badges and Programs finished are each built from smaller parts in ACH
+   (pl-<eq>-<level>, prog-<id>), which are still earned, saved and announced one by one: the skill paths read pl-* too. ids never change. */
 const ACH=[];
-PROGRAMS.forEach(p=>ACH.push({id:'prog-'+p.id,g:'finish',tier:3,icon:'flag',t:p.name,d:`Finish every day of the ${p.name} program.`,check(c){const s=(c.st.progDone||[]).find(x=>x.id===p.id)||(c.st.programs||[]).find(x=>x.id===p.id)||c.st.program;
-  if(!s||s.id!==p.id)return{got:false,cur:0,max:p.weeks*p.days};const n=Object.keys(s.done||{}).length;return{got:!progNext(p,s),cur:Math.min(n,p.weeks*p.days),max:p.weeks*p.days,at:Math.max(0,...Object.values(s.done||{}))||null}}}));
-ACH.push(
-  {id:'plan-1',g:'finish',tier:1,icon:'flag',t:'Full week',d:'Finish every day of a weekly plan.',check:c=>hit((c.st.plansDone||[]).length,1)},
-  {id:'plan-4',g:'finish',tier:2,icon:'flag',t:'Plan keeper',d:'Finish four weekly plans.',check:c=>hit((c.st.plansDone||[]).length,4)},
-  {id:'path-step',g:'finish',tier:1,icon:'path',t:'First step',d:'Mark your first skill path step as learned.',check:c=>hit(Object.keys(c.st.skills||{}).length||Object.keys(c.st.path||{}).length?1:0,1)});
-Object.entries(PATHS).forEach(([eq,P])=>ACH.push({id:'path-'+eq,g:'finish',tier:2,icon:'path',legacy:true,t:P.name+' path (original)',d:`Learned every step of the original ${P.name.toLowerCase()} skill path.`,check:()=>hit(Object.keys(KS()).filter(k=>k.split(':')[0]===eq).length,OLD_PATH_N[eq])}));
-Object.entries(PATHS).forEach(([eq,P])=>PATH_LVLS.forEach((ln,l)=>ACH.push({id:'pl-'+eq+'-'+l,g:'paths',tier:l,icon:'path',t:`${P.name} ${ln}`,
-  d:l?`Master every ${ln.toLowerCase()} step on the ${P.name.toLowerCase()} path.`:`Master the ${P.name.toLowerCase()} basics: picking it up, setting it down, and the holds and positions.`,
+PROGRAMS.forEach(p=>ACH.push({id:'prog-'+p.id,tier:3,icon:'flag',t:p.name+' finished',d:`Finish every day of the ${p.name} program.`,check(c){const s=(c.st.progDone||[]).find(x=>x.id===p.id)||(c.st.programs||[]).find(x=>x.id===p.id)||c.st.program;
+  if(!s||s.id!==p.id)return{got:false};return{got:!progNext(p,s),at:Math.max(0,...Object.values(s.done||{}))||null}}}));
+Object.entries(PATHS).forEach(([eq,P])=>PATH_LVLS.forEach((ln,l)=>ACH.push({id:'pl-'+eq+'-'+l,tier:l,icon:'path',t:`${P.name} ${ln}`,d:`Master every ${ln} step on the ${P.name.toLowerCase()} path.`,
   check:()=>{const ls=lvlReq(eq,l),ts=ls.map(x=>PS()[x.id]).filter(Boolean);return hit(ts.length,ls.length,ts.length===ls.length&&ls.length?Math.max(...ts):null)}})));
+[[10,'Ten workouts',1],[50,'Fifty strong',2],[100,'Century',3]].forEach(([n,t,tier])=>ACH.push({id:'w-'+n,show:1,tier,icon:'count',t,d:`Log ${n} workouts.`,check:c=>hit(c.logs.length,n,c.logs[n-1]&&c.logs[n-1].ts)}));
+[[4,1],[12,2],[26,2],[52,3]].forEach(([n,tier])=>ACH.push({id:'st-'+n,show:1,tier,icon:'flame',t:n===52?'A full year':n+'-week streak',d:`Reach your weekly goal ${n} weeks in a row.`,hint:c=>c.hasGoal?'':'Set a weekly goal above to start a streak.',check:c=>hit(c.goalBest,n)}));
 ACH.push(
-  {id:'guided-1',g:'finish',tier:1,icon:'play',t:'Start to finish',d:'Follow a guided workout all the way to the last step and log it.',check:c=>hit(c.guided.length,1,nthTs(c.guided,1))},
-  {id:'guided-10',g:'finish',tier:2,icon:'play',t:'Ten guided',d:'Finish and log ten guided workouts.',check:c=>hit(c.guided.length,10,nthTs(c.guided,10))},
+  {id:'pr-1',show:1,tier:1,icon:'up',t:'New best',d:'Log a heavier weight on a move than you have used for it before.',check:c=>hit(c.wtPR.length,1,c.wtPR[0]&&c.wtPR[0].ts)},
+  {id:'pr-25',show:1,tier:3,icon:'up',t:'Iron rising',d:'Set twenty-five weight records.',check:c=>hit(c.wtPR.length,25,c.wtPR[24]&&c.wtPR[24].ts)},
+  {id:'flows-all',show:1,tier:3,icon:'wave',t:'Flow library',d:'Log every flow in the library.',check:c=>hit(FLOWS.filter(f=>c.flows.has(f.name)).length,FLOWS.length)},
+  {id:'rest-flow',show:1,tier:2,icon:'leaf',t:'Listened to your body',d:'On a day the Recovery tab says a muscle group needs rest, log a Flow & mobility session instead of pushing it.',check:c=>hit(c.restFlow?1:0,1,c.restFlow)});
+// retired in 1.5.0: no longer handed out, but anyone who has one keeps it under Earned earlier
+const ACH_OLD={'plan-1':'Full week','plan-4':'Plan keeper','path-step':'First step','path-kb':'Kettlebell path (original)','path-mace':'Steel mace path (original)','path-club':'Steel club path (original)','path-bw':'Bodyweight path (original)',
+  'guided-1':'Start to finish','guided-10':'Ten guided','pr-10':'Climbing','rep-pr':'Beat your count','long-60':'Long haul','week-180':'Big week','w-1':'First session','w-25':'Twenty-five','h-10':'10 hours','h-50':'50 hours','h-100':'100 hours',
+  'st-8':'8-week streak','tools-3':'Three tools','styles':'Every style','flows-5':'Flow learner','ci-5':'Checking in','ci-25':'Body aware'};
+// the badges to draw: {id,tier,icon,t,d,at (time earned),r (progress),sub}
+function achShow(c){const got=Store.state.ach||{},A=id=>ACH.find(a=>a.id===id),run=a=>{try{return a.check(c)}catch(e){return{cur:0,max:1}}};
+  const tools=Object.entries(PATHS).map(([eq,P])=>{let l=3;while(l>=0&&!got['pl-'+eq+'-'+l])l--;const nx=[0,1,2,3].find(x=>!got['pl-'+eq+'-'+x]),r=nx!=null?run(A('pl-'+eq+'-'+nx)):null;
+    return{id:'tool-'+eq,tier:Math.max(0,l),icon:'path',t:P.name+(l>=0?': '+PATH_LVLS[l]:''),d:l>=0?`You've mastered ${PATH_LVLS[l]} on this path.`:'Master the Basics on this path to earn it.',at:l>=0?got['pl-'+eq+'-'+l]:0,r,sub:nx!=null?PATH_LVLS[nx]:''}});
+  const pf=PROGRAMS.filter(p=>got['prog-'+p.id]).sort((a,b)=>got['prog-'+b.id]-got['prog-'+a.id]);
+  return tools.concat([{id:'progs',tier:3,icon:'flag',t:'Programs finished'+(pf.length?': '+pf.length:''),d:pf.length?listJoin(pf.map(p=>p.name))+'.':'Finish every day of any program.',at:pf.length?got['prog-'+pf[0].id]:0}],
+    ACH.filter(a=>a.show).map(a=>({id:a.id,tier:a.tier,icon:a.icon,t:a.t,d:a.d,at:got[a.id]||0,r:got[a.id]?null:run(a),hint:got[a.id]||!a.hint?'':a.hint(c)})))}
 
-  {id:'pr-1',g:'records',tier:1,icon:'up',t:'New best',d:'Log a heavier weight on a move than you have used for it before.',check:c=>hit(c.wtPR.length,1,c.wtPR[0]&&c.wtPR[0].ts)},
-  {id:'pr-10',g:'records',tier:2,icon:'up',t:'Climbing',d:'Set ten weight records.',check:c=>hit(c.wtPR.length,10,c.wtPR[9]&&c.wtPR[9].ts)},
-  {id:'pr-25',g:'records',tier:3,icon:'up',t:'Iron rising',d:'Set twenty-five weight records.',check:c=>hit(c.wtPR.length,25,c.wtPR[24]&&c.wtPR[24].ts)},
-  {id:'rep-pr',g:'records',tier:2,icon:'up',t:'Beat your count',d:'Beat your best AMRAP rounds, ladder rungs or cards drawn for the same length of workout.',check:c=>hit(c.cntPR.length,1,c.cntPR[0]&&c.cntPR[0].ts)},
-  {id:'long-60',g:'records',tier:2,icon:'clock',t:'Long haul',d:'Log a single session of 60 minutes or more.',check:c=>{const l=c.logs.find(x=>x.minutes>=60);return hit(c.longest?c.longest.minutes:0,60,l&&l.ts)}},
-  {id:'week-180',g:'records',tier:2,icon:'clock',t:'Big week',d:'Train 180 minutes in one week (Monday to Sunday).',check:c=>hit(c.bigWeek?c.bigWeek.minutes:0,180)});
-[[1,'First session',1],[10,'Ten sessions',1],[25,'Twenty-five',2],[50,'Fifty strong',2],[100,'Century',3]].forEach(([n,t,tier])=>ACH.push({id:'w-'+n,g:'steady',tier,icon:'count',t,d:n===1?'Log your first workout.':`Log ${n} workouts.`,check:c=>hit(c.logs.length,n,c.logs[n-1]&&c.logs[n-1].ts)}));
-[[10,1],[50,2],[100,3]].forEach(([h,tier])=>ACH.push({id:'h-'+h,g:'steady',tier,icon:'clock',t:h+' hours',d:`Train ${h} hours in total.`,unit:'min',check:c=>hit(Math.floor(c.minutes),h*60,c.hourAt[h])}));
-[[4,1],[8,1],[12,2],[26,2],[52,3]].forEach(([n,tier])=>ACH.push({id:'st-'+n,g:'steady',tier,icon:'flame',t:n===52?'A full year':n+'-week streak',d:`Reach your weekly goal ${n} weeks in a row.`,hint:c=>c.hasGoal?'':'Set a weekly goal above to start a streak.',check:c=>hit(c.goalBest,n)}));
-ACH.push(
-  {id:'tools-3',g:'variety',tier:2,icon:'tools',t:'Three tools',d:'Log workouts with a kettlebell, a steel mace and a steel club.',check:c=>hit(['kb','mace','club'].filter(e=>c.eqs.has(e)).length,3)},
-  {id:'styles',g:'variety',tier:2,icon:'grid',t:'Every style',d:'Log one of each workout style: intervals, EMOM, Tabata, AMRAP, ladder and deck of cards.',check:c=>hit(STYLE_KINDS.filter(k=>c.kinds.has(k)).length,STYLE_KINDS.length)},
-  {id:'flows-5',g:'variety',tier:1,icon:'wave',t:'Flow learner',d:'Log five different flows.',check:c=>hit(FLOWS.filter(f=>c.flows.has(f.name)).length,5)},
-  {id:'flows-all',g:'variety',tier:3,icon:'wave',t:'Flow library',d:'Log every flow in the library.',check:c=>hit(FLOWS.filter(f=>c.flows.has(f.name)).length,FLOWS.length)},
-
-  {id:'ci-5',g:'habits',tier:1,icon:'leaf',t:'Checking in',d:'Save five recovery check-ins.',check:c=>hit(c.checks.length,5,c.checks[4]&&c.checks[4].ts)},
-  {id:'ci-25',g:'habits',tier:2,icon:'leaf',t:'Body aware',d:'Save twenty-five recovery check-ins.',check:c=>hit(c.checks.length,25,c.checks[24]&&c.checks[24].ts)},
-  {id:'rest-flow',g:'habits',tier:2,icon:'leaf',t:'Listened to your body',d:'On a day the Recovery tab says a muscle group needs rest, log a Flow & mobility session instead of pushing it.',check:c=>hit(c.restFlow?1:0,1,c.restFlow)});
-
-let achRetro=0,achQueue=[];
+let achQueue=[];
 function evalAch(){
   const st=Store.state,first=!st.ach||!!st.achQuiet;if(!st.ach)st.ach={};delete st.achQuiet;
   const c=achCtx(),fresh=[];
   ACH.forEach(a=>{if(st.ach[a.id])return;let r;try{r=a.check(c)}catch(e){return}if(r&&r.got){st.ach[a.id]=r.at||Date.now();fresh.push(a)}});
   if(first||fresh.length)Store.saveState();
-  if(first){achRetro=fresh.length;return []}
+  if(first)return [];
   return fresh;
 }
 /* Ending a plan clears Store.state.week, so its days leave the schedule and the Continue tab. Logged workouts, finished
@@ -5306,21 +5086,14 @@ function badgeSVG(a,earned){
     <circle cx="32" cy="32" r="23.5" class="b-dash"/><g transform="translate(20 20)" class="b-ico">${ACH_ICON[a.icon]||ACH_ICON.flag}</g></svg>`;
 }
 const fmtLong=ts=>new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
-function achProgressText(a,r){if(a.unit==='min')return `${Math.floor(r.cur/60)} of ${r.max/60} hours`;return `${r.cur} of ${r.max}`}
 function renderAch(){
   const box=$('ach');if(!box)return;
   const fresh=evalAch();if(fresh.length){achQueue.push(...fresh);showToast()}
-  const st=Store.state,got=st.ach||{},c=achCtx(),n=ACH.filter(a=>got[a.id]).length;
-  $('achSum').innerHTML=`<b>${n} of ${ACH.length}</b> earned.`+(achRetro?` ${achRetro===1?'One was':achRetro+' were'} credited from training you had already logged.`:'')+' Each badge is iron, steel or copper, from easier to harder.';
-  const recent=ACH.filter(a=>got[a.id]).sort((a,b)=>got[b.id]-got[a.id]).slice(0,4);
-  $('achRecent').innerHTML=recent.length?`<div class="eyebrow">Latest</div><div class="ach-recent">${recent.map(a=>`<div class="ach-mini">${badgeSVG(a,true)}<span><b>${esc(a.t)}</b><small>${fmtDate(got[a.id])}</small></span></div>`).join('')}</div>`:'';
-  box.innerHTML=ACH_GROUPS.map(([g,label])=>{const list=ACH.filter(a=>a.g===g&&(!a.legacy||got[a.id])),have=list.filter(a=>got[a.id]).length;
-    const open=(S.achOpen||{})[g];
-    return `<details class="ach-g" data-g="${g}"${open?' open':''}><summary><span>${label}</span><span class="ach-ct">${have} of ${list.length}</span></summary><ul class="ach-list">${list.map(a=>{
-      const e=got[a.id];let r=null;if(!e){try{r=a.check(c)}catch(x){r={cur:0,max:1}}}
-      const hint=!e&&a.hint?a.hint(c):'';
-      return `<li class="${e?'got':''}">${badgeSVG(a,!!e)}<div><b>${esc(a.t)}</b> <span class="tier">${TIERS[a.tier]}</span><p>${esc(a.d)}</p>${e?`<small class="when">Earned ${fmtLong(e)}</small>`:`${r.max>1?`<div class="meter" aria-hidden="true"><i style="width:${Math.round(r.cur/r.max*100)}%"></i></div>`:''}<small>${r.max>1?achProgressText(a,r):'Not yet'}${hint?' · '+esc(hint):''}</small>`}</div></li>`}).join('')}</ul></details>`}).join('');
-  box.querySelectorAll('details.ach-g').forEach(d=>d.ontoggle=()=>{S.achOpen=Object.assign({},S.achOpen,{[d.dataset.g]:d.open});save()});
+  const got=Store.state.ach||{},c=achCtx(),l=achShow(c),n=l.filter(b=>b.at).length,old=Object.keys(ACH_OLD).filter(k=>got[k]).sort((a,b)=>got[b]-got[a]);
+  $('achSum').innerHTML=`<b>${n} of ${l.length}</b> earned.`;
+  box.innerHTML=`<ul class="ach-list">${l.slice().sort((a,b)=>!!b.at-!!a.at).map(b=>{const r=b.r,p=r&&r.max>1?`<div class="meter" aria-hidden="true"><i style="width:${Math.round(r.cur/r.max*100)}%"></i></div><small>${b.sub?b.sub+': ':''}${r.cur} of ${r.max}${b.hint?' · '+esc(b.hint):''}</small>`:'';
+      return `<li class="${b.at?'got':''}" data-ach="${b.id}">${badgeSVG(b,!!b.at)}<div><b>${esc(b.t)}</b><p>${esc(b.d)}</p>${b.at?`<small class="when">Earned ${fmtLong(b.at)}</small>`:p?'':'<small>Not yet</small>'}${p}</div></li>`}).join('')}</ul>
+    ${old.length?`<details class="moreopt" id="achOld"><summary>Earned earlier (${old.length})</summary><ul class="reclist">${old.map(k=>`<li><span>${esc(ACH_OLD[k])}</span><small>${fmtLong(got[k])}</small></li>`).join('')}</ul></details>`:''}`;
   // personal records
   const cnt=Object.values(c.cbest).sort((a,b)=>(a.kind+a.min).localeCompare(b.kind+b.min));
   $('records').innerHTML=c.logs.length?`<div class="stats">${[
@@ -5336,7 +5109,7 @@ let toastT=null;
 function showToast(){
   const el=$('toast');if(!el||toastT||!achQueue.length)return;
   const a=achQueue.shift();
-  el.innerHTML=`${badgeSVG(a,true)}<div><div class="eyebrow">Achievement earned · ${TIERS[a.tier]}</div><b>${esc(a.t)}</b><small>${esc(a.d)}</small></div><button class="link" type="button" aria-label="Close">✕</button>`;
+  el.innerHTML=`${badgeSVG(a,true)}<div><div class="eyebrow">Achievement earned</div><b>${esc(a.t)}</b><small>${esc(a.d)}</small></div><button class="link" type="button" aria-label="Close">✕</button>`;
   el.hidden=false;requestAnimationFrame(()=>el.classList.add('on'));
   el.onclick=e=>{if(e.target.closest('button')){hideToast();return}hideToast();go('progress');setTimeout(()=>{const d=$('ps-ach');if(d)d.open=true;const s=$('ach-h');if(s)s.scrollIntoView({block:'start'})},50)};
   toastT=setTimeout(hideToast,6000);
@@ -5420,7 +5193,7 @@ function recommend(alt){
   const eqs=activeEq();if(!eqs.length)return null;
   alt=alt||0;const now=Date.now(),today=todayStr(),logs=Store.logs.slice().sort((a,b)=>b.ts-a.ts);
   const since=pred=>{const l=logs.find(pred);return l?Math.max(0,Math.floor((now-l.ts)/DAY)):null};
-  const rest=S.recov!==false?restingGroups():[],why=[];let type=null,minutes=S.minutes;
+  const rest=SMART.rest?restingGroups():[],why=[];let type=null,minutes=S.minutes;
   const doneToday=logs[0]&&logDay(logs[0])===today;
   if(doneToday&&!alt){type='flow';minutes=Math.min(S.minutes,20);why.push('You already trained today, so this is a short, easy flow session if you want more.')}
   else if(rest.length>=2&&!alt){type='flow';why.push(`Your ${listJoin(rest.map(g=>GROUPS[g].toLowerCase()))} still need rest, so today is a flow and mobility day.`)}
@@ -5461,7 +5234,7 @@ function recommend(alt){
   return{w,type,format,eqs:focus,minutes,why:why.slice(0,4),day:today,alt};
 }
 function toSettings(){const d=$('bs-set');d.open=true;d.scrollIntoView({block:'start'})}
-function recSig(alt){return ['1.4',todayStr(),upcoming(2).map(u=>u.date+u.label).join(','),Store.logs.length,S.level,activeEq().join(),S.minutes,progOn(),deloadActive(),S.recov!==false,alt||0].join('|')}
+function recSig(alt){return ['1.5',todayStr(),upcoming(2).map(u=>u.date+u.label).join(','),Store.logs.length,S.level,activeEq().join(),S.minutes,progOn(),deloadActive(),alt||0].join('|')}
 function renderRec(force){
   const box=$('recBox');if(!box)return;renderCoach();
   const st=Store.state;let r=st.rec;const alt=r&&r.day===todayStr()?r.alt||0:0;
@@ -5557,7 +5330,7 @@ function renderTrack(){
     :'<p class="empty">Weights show up here once you log a built workout. When a move moves up a weight, it gets a ▲.</p>';
   // body stats
   try{renderBody(W,H)}catch(e){console.error(e)}
-  {let mv=null;try{mv=renderMuscle()}catch(e){console.error(e)}try{progLabels(mv)}catch(e){console.error(e)}}
+  try{progLabels()}catch(e){console.error(e)}
   // recovery
   const rs=recoveryState();
   $('musc').innerHTML=Object.entries(GROUPS).map(([g,l])=>{const r=rs[g],[lab,cls]=LVL[r.lvl];

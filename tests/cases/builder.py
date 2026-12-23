@@ -84,7 +84,7 @@ def _(app):
     app.open(h); r = app.js("(rows)=>{" + GEAR + """S.useSkills=false;S.level=2;let hit=0,said=0;for(let i=0;i<30;i++){const w=buildWorkout('strength',['kb','mace','club'],30);
       const got=w.blocks.some(b=>(b.moves||[]).some(m=>rows.includes(m.name)));hit+=got;if(/pulling/i.test(balNote(w))){said++;if(!got)return 'claimed a pull that is not there'}}return[hit,said]}""", rows)
     assert r[0] == 30 and r[1] == 30, r
-    off = app.js("(rows)=>{S.balance=false;let hit=0;for(let i=0;i<30;i++){const w=buildWorkout('strength',['kb','mace','club'],30);if(w.bal)return -1;hit+=w.blocks.some(b=>(b.moves||[]).some(m=>rows.includes(m.name)))}return hit}", rows)
+    off = app.js("(rows)=>{SMART.balance=0;let hit=0;for(let i=0;i<30;i++){const w=buildWorkout('strength',['kb','mace','club'],30);if(w.bal)return -1;hit+=w.blocks.some(b=>(b.moves||[]).some(m=>rows.includes(m.name)))}return hit}", rows)
     assert 0 <= off < 25, f'turning it off changed nothing ({off})'
 
 @test('With only the Basics done, workouts still include a press and a row')
@@ -128,8 +128,8 @@ def _(app):
 
 @test('Workouts use approved pairs, mix gear and say why; off means off')
 def _(app):
-    r = app.open().js("()=>{" + PAIR_KIT + """const go=()=>{let n=0,ok=0,mix=0;for(let i=0;i<60;i++)buildWorkout('strength',activeEq(),30).blocks.forEach(b=>{if(b.kind!=='Strength')return;n++;const s=S.pairs;S.pairs=true;if(pairsIn(b).length)ok++;S.pairs=s;next(b).forEach(([a,c])=>mix+=a.eq!==c.eq);if(s!==false&&pairsIn(b).length&&!pairHTML(b).includes(pairsIn(b)[0].v.why.slice(0,12)))throw new Error('no reason shown')});return[ok/n,mix/n]};
-      const on=go();S.pairs=false;return[on,go()]}""")
+    r = app.open().js("()=>{" + PAIR_KIT + """const go=()=>{let n=0,ok=0,mix=0;for(let i=0;i<60;i++)buildWorkout('strength',activeEq(),30).blocks.forEach(b=>{if(b.kind!=='Strength')return;n++;const s=SMART.pairs;SMART.pairs=1;if(pairsIn(b).length)ok++;SMART.pairs=s;next(b).forEach(([a,c])=>mix+=a.eq!==c.eq);if(s&&pairsIn(b).length&&!pairHTML(b).includes(pairsIn(b)[0].v.why.slice(0,12)))throw new Error('no reason shown')});return[ok/n,mix/n]};
+      const on=go();SMART.pairs=0;return[on,go()]}""")
     assert r[0][0] >= .4 and r[1][0] < .15 and r[0][1] > .3, r
 
 @test('After a 360 the four options take turns, and the hang is short')
@@ -157,3 +157,8 @@ def _(app):
     r = app.open().js("()=>{" + PAIR_KIT + """Store.logs=[{id:'t1',ts:Date.now()-864e5*30,date:'2026-11-23',type:'conditioning',minutes:20,moves:[],pairs:[]}];for(const a of ['mace:360','mace:10-to-2'])for(const b of ['kb:Goblet squat','kb:Halo','kb:Bent-over row'])Store.logs[0].pairs.push({a,b,r:'o'});
       const c={};many(150,b=>{if(b.kind==='Tabata')return;next(b).forEach(([x,y])=>{if(x.name==='360'||x.name==='10-to-2')c[y.name]=(c[y.name]||0)+1})});return c}""")
     rest = [r.get(k, 0) for k in ('Goblet squat', 'Halo', 'Bent-over row')]; assert r.get('Arch hang', 0) > 1.5 * max(rest), r
+
+@test('Switches a phone turned off before 1.5.0 no longer hold the builder back')
+def _(app):
+    h = history(); h['ironflow'].update({'pairs': False, 'balance': False, 'fresh': False, 'recov': False})
+    assert app.open(h).js("pairsOn()&&balOn()&&freshOn()&&!!SMART.rest")
