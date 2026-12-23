@@ -44,3 +44,15 @@ def _(app):
     v = app.open().js('APP_VERSION'); assert v in app.page.inner_text('#appFoot')
     top = re.search(r'^## (\d+\.\d+\.\d+)', open(os.path.join(ROOT, 'CHANGELOG.md'), encoding='utf-8').read(), re.M).group(1)
     assert v == top, f'app says {v}, CHANGELOG.md says {top}'
+
+@test('Icons on a workout stay icon-sized')
+def _(app):
+    r = app.open(history(), tab='build').js("()=>{S.goal='mixed';generate(true);document.querySelectorAll('details').forEach(d=>d.open=true);return[...document.querySelectorAll('#out .need svg, #out .eqb svg, #out .tag svg')].map(e=>Math.round(e.getBoundingClientRect().width))}")
+    assert r and 8 <= min(r) and max(r) <= 40, r
+
+@test('Build my own and Tweak it open the workout settings')
+def _(app):
+    app.open(history(), tab='build')
+    for k in ('own', 'tweak'):
+        app.js("()=>{document.getElementById('bs-rec').open=true;document.getElementById('bs-set').open=false}"); app.click(f'[data-r={k}]'); app.settle(200)
+        y = app.js("[document.getElementById('bs-set').open,document.getElementById('bs-set').getBoundingClientRect().top]"); assert y[0] and -10 < y[1] < 400, (k, y)

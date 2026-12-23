@@ -5,6 +5,34 @@ Results of every full test run are in [tests/TEST-LOG.md](tests/TEST-LOG.md).
 
 **Version numbers:** the last number goes up for fixes, the middle one for new features, the first for a change so big that old habits or data work differently. The number shows at the bottom of every tab in the app.
 
+## 1.4.0 · 2026-12-23
+
+**Removed** (Chris's call: it was too much)
+- Cardio before and after workouts: on the workout, in guided mode and on the log form.
+- The built-in warm-up and cool-down, their two settings and the Skip / Add it back controls.
+
+**Added**
+- A short warm-up and cool-down reminder above Start on every workout, and one line on the recommended workout.
+
+**Changed**
+- The time you pick is all training now. A new 30 minute workout holds 30 minutes of work; before, it was about 22 plus a warm-up and cool-down.
+- Programs, and any plan already running, keep the same amount of work, so their sessions show fewer minutes (a 20 minute program day now says 15).
+- Workouts already built lose their warm-up, cool-down and cardio when opened. A half-done one from before this version starts again from its first move.
+- Path practice opens on the first step.
+
+**Kept**
+- Cardio already logged still shows in the history and still counts in minutes, recovery and Apple Health calories. The warm-up drills are still in the Movement library.
+
+**Fixed** (both older than today)
+- Gear icons under You'll need filled the screen.
+- Build my own did nothing, and Tweak it didn't take you to the settings.
+
+**Known issues**
+- The reminder is general. It doesn't change with the workout or your movement limits, and nothing checks that you warmed up.
+- Path practice started from its card goes straight in, without the reminder.
+
+**Tests:** full set, 55 of 55. The two tests that covered the removed cardio feature were replaced with tests that it is gone, that old logs keep theirs, and that saves from before this version convert cleanly. Caught before release: a leftover that saved a workout and then said it did not save. Not tested on a real iPhone.
+
 ## 1.3.0 · 2026-12-23
 
 **Added**

@@ -10,18 +10,17 @@ def run_guided(app, limit=120):
         app.page.clock.run_for(30000)
     return False
 
-@test('Build, follow a whole guided workout with cardio, log it')
+@test('Build, follow a whole guided workout, log it')
 def _(app):
     app.open(history()); app.js("()=>{S.goal='conditioning';S.format='intervals';S.minutes=20;generate(true)}")
-    app.click('details.cardio[data-cwhen=pre] summary'); app.click('[data-cx="0|pre|k|row"]'); app.click('[data-start]')
-    assert app.page.is_visible('#guide') and app.js("G.steps[0].kind") == 'Cardio'
+    n = app.page.inner_text('#out .prepnote'); assert 'Warm up first' in n and 'cool down' in n, n
+    app.click('[data-start]'); assert app.page.is_visible('#guide') and app.js("G.steps[0].name===current.single.blocks[0].moves[0].name"), 'it should open on the first move'
     assert run_guided(app), 'the workout never finished'
     app.click('#gDone'); assert app.page.is_visible('#lgSave')
-    m = int(app.page.input_value('#lgMin')); assert 15 <= m <= 35, m
+    m = int(app.page.input_value('#lgMin')); assert 12 <= m <= 30, m
     app.click('#lgSave'); l = app.saved('ironflow-logs')[-1]
-    assert len(app.saved('ironflow-logs')) == 13 and l['guided'] and l['minutes'] == m + l['cardio'][0]['min'], l
-    assert 'Cardio' not in l['kinds'], 'cardio counted as a workout style'
-    assert l['cardio'][0]['k'] == 'row' and l['cardio'][0]['min'] in (5, 6), l['cardio']
+    assert len(app.saved('ironflow-logs')) == 13 and l['guided'] and l['minutes'] == m and 'cardio' not in l, l
+    said = app.page.inner_text('#lgMsg'); assert 'Saved' in said or 'goal met' in said, said
 
 @test('Every workout style runs to the end in guided mode')
 def _(app):
@@ -45,6 +44,7 @@ def _(app):
 def _(app):
     app.open(history(), tab='log'); app.page.fill('#lgDate', '2026-12-22'); app.page.fill('#lgMin', '42'); app.page.fill('#lgNotes', '<b>hi</b> & "bye"'); app.click('#lgSave')
     l = app.saved('ironflow-logs')[-1]; assert l['date'] == '2026-12-22' and l['minutes'] == 42 and 'cardio' not in l
+    said = app.page.inner_text('#lgMsg'); assert 'did not save' not in said and 'Saved' in said, said
     assert app.js("!document.querySelector('#history small b')"), 'notes were read as page code'
 
 @test('A program session is ticked off when logged')
@@ -80,3 +80,9 @@ def _(app):
     P = "([a,b])=>{const f=k=>({eq:k.split(':')[0],name:k.split(':')[1]});return(pairOf(f(a),f(b))||{}).k}"
     assert app.js(P, [a, b]) == 'no'; app.js("()=>{go('build');document.getElementById('bs-set').open=true}")
     app.click('[data-pok]'); assert app.js(P, [a, b]) == 'try'; app.reload(); assert app.js(P, [a, b]) == 'try'
+
+@test('Cardio logged before it was removed still shows and still counts')
+def _(app):
+    h = history(); h['ironflow-logs'][-1].update({'minutes': 35, 'cardio': [{'when': 'post', 'k': 'row', 'min': 10, 'style': 'steady', 'dist': 2000, 'du': 'm'}]})
+    app.open(h, tab='log'); t = app.js("document.getElementById('v-log').textContent"); assert 'After: Row, steady, 10 min, 2000 m' in t and '35 min' in t, t[-600:]
+    assert app.js("()=>Store.logs.reduce((a,l)=>a+cardioMin(l),0)") == 10 and app.saved('ironflow-logs')[-1]['cardio'][0]['k'] == 'row'

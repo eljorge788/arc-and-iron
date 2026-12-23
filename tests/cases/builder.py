@@ -57,13 +57,21 @@ def _(app):
     assert nxt('r') == ['20kg', 'up'], nxt('r')
     assert nxt('h')[0] == '16kg', nxt('h')
 
-@test('Cardio parts add up, and sprints are never offered before')
+@test('No warm-up, cool-down or cardio is built, and the time is all training')
 def _(app):
-    r = app.open().js("""()=>{const bad=[];for(const lv of [1,2,3]){S.level=lv;for(const w of ['pre','post'])for(const k in CARDIO)for(const m of cMins(k,w))for(const st in CSTYLE){
-      const c=cNorm({k,min:m,style:st},w);if(!c){if(!(w==='pre'&&k==='sprint'))bad.push(k);continue}
-      const ph=cardioPhases(c,w);if(ph.reduce((a,x)=>a+x.secs,0)!==c.min*60||ph.some(x=>!(x.secs>0)))bad.push([lv,w,k,m,st].join())}}
-      if(cNorm({k:'sprint',min:10},'pre'))bad.push('sprint before');return bad}""")
-    assert not r, r[:8]
+    r = app.open().js("""()=>{const bad=[],ok=['Flow','Strength','Intervals','EMOM','Tabata','AMRAP','Ladder','Deck of cards'];
+      const see=(id,w)=>{const o=w.blocks.map(b=>b.kind).filter(k=>!ok.includes(k)),n=w.blocks.reduce((a,b)=>a+b.min,0);if(o.length)bad.push(id+': '+o);if(w.cardio)bad.push(id+': cardio');if(Math.abs(n-w.minutes)>2)bad.push(id+': '+n+' min of work in '+w.minutes)};
+      for(const m of [10,20,30,45,60])for(const t in GOALS)for(let i=0;i<5;i++)see(t+m,buildWorkout(t,['kb','mace','club'],m));
+      const p=buildPractice('kb');if(p.blocks.length!==1||p.blocks[0].min!==p.minutes)bad.push('practice');return bad}""")
+    assert not r, r[:5]
+
+@test('Program sessions keep the amount of work they had with a warm-up and cool-down')
+def _(app):
+    # worked out by hand from version 1.3.0: a 20 minute day was 3 + 15 + 2, a 30 minute day 5 + 22 + 3, and so on
+    was = {20: 15, 25: 18, 30: 22, 35: 26, 40: 30, 45: 33}
+    r = app.open().js("()=>{const o=id=>{const p=PROGRAMS.find(x=>x.id===id);return Array.from({length:p.weeks},(_,w)=>Array.from({length:p.days},(_,d)=>p.day(w+1,d+1).min))};return[o('mace-found'),o('hybrid')]}")
+    assert r[0] == [[was[m]] * 3 for m in (20, 20, 25, 25, 30, 30)], r[0]
+    assert r[1][0] == [was[35], was[25], was[30], was[30]], r[1][0]
 
 GEAR = "S.level=1;for(const k of ['kb','mace','club']){S.eq[k].on=true;S.eq[k].w=['10lb','20lb']}"
 

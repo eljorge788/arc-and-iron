@@ -125,3 +125,25 @@ def _(app):
     app.js("setStep('kb:goblet-squat',true)"); assert app.page.is_visible('.sf-bar') and 'NOT saved' in app.page.inner_text('.sf-bar')
     app.js('()=>{Storage.prototype.setItem=window.__s}'); app.click('[data-safe=retry]')
     assert not app.page.is_visible('.sf-bar') and 'kb:goblet-squat' in app.saved('ironflow-state')['path']
+
+@test('A plan, saved workouts and a half-done workout from before 1.4.0 lose only the warm-up, cool-down and cardio')
+def _(app):
+    warm = {'kind': 'Warm-up', 'title': 'Warm-up', 'min': 5, 'fmt': '', 'moves': [{'name': 'Hip circles', 'dose': '30 s'}]}
+    cool = {'kind': 'Cool-down', 'title': 'Cool-down', 'min': 3, 'fmt': '', 'moves': [{'name': 'Thread the needle', 'dose': '45 s'}]}
+    app.open(history()); new = app.js("()=>JSON.parse(JSON.stringify(buildWorkout('conditioning',['kb'],22,{format:'intervals'})))")
+    def old(i, **k): return {**new, 'id': i, 'minutes': 30, 'blocks': [warm, *new['blocks'], cool], 'cardio': {'pre': {'k': 'row', 'min': 5, 'style': 'easy'}}, **k}
+    ref = lambda d, w: {'weekRef': {'id': 'p1', 'day': d, 'wk': w}, 'day': d}
+    stub = lambda d, w: {**ref(d, w), 'type': 'conditioning', 'eqs': ['kb'], 'minutes': 30, 'stub': 1, 'fullMin': 30}
+    h = history(); st = h['ironflow-state']
+    st['week'] = {'id': 'p1', 'created': new['built'], 'goal': 'mixed', 'weeks': 2, 'phases': ['learn', 'build'], 'done': {'1:Mon': new['built']}, 'skip': {},
+                  'plan': [{'days': [old('a', **ref('Mon', 1)), old('b', **ref('Wed', 1))]}, {'days': [stub('Mon', 2), stub('Wed', 2)]}]}
+    st['saved'] = [old('c'), old('d', tweak={'base': old('e'), 'min': 30, 'eqs': ['kb'], 'type': 'conditioning'})]; st['lastBuilt'] = old('c')
+    h['ironflow-resume'] = {'w': old('f'), 'i': 9, 'left': 10, 'elapsed': 400, 'total': 40, 'name': 'x', 'ts': new['built']}
+    look = """()=>{const p=planNorm(),d=[...p.plan[0].days,...savedList()],T=savedList()[1].tweak;return{kinds:[...d,T.base].map(w=>w.blocks.map(b=>b.kind).join()),mins:[...d,T.base].map(w=>w.minutes),t:T.min,
+      stubs:p.plan[1].days.map(x=>[x.stub,x.minutes,x.fullMin]),done:Object.keys(p.done),r:[readResume().w.blocks.map(b=>b.kind).join(),readResume().i],extra:[...d].some(w=>w.cardio)}}"""
+    app.open(h); r = app.js(look); want = ','.join(b['kind'] for b in new['blocks'])
+    assert r['kinds'] == [want] * 5 and r['mins'] == [22] * 5 and r['t'] == 22 and not r['extra'], r
+    assert r['stubs'] == [[1, 22, 22]] * 2 and r['done'] == ['1:Mon'] and r['r'] == [want, 0], r
+    app.js("Store.saveState()"); app.reload(); assert app.js(look) == r, 'a second open took more minutes off'
+    app.js("go('continue')"); app.click('[data-c=resume]'); assert app.js("G.i===0&&G.w.blocks.length") == len(new['blocks'])
+    assert app.js("ensureBuilt(1,0).minutes") == 22
