@@ -5,11 +5,12 @@ TABS = ('continue', 'build', 'programs', 'log', 'progress', 'recovery')
 
 @test('All tabs draw and nothing runs off the side (small and large phones)')
 def _(app):
-    for w in (320, 390, 430):
-        app.open(history(), width=w); app.js("()=>{generate(true);document.querySelectorAll('details').forEach(d=>{d.open=true})}"); app.settle(400)
+    # the second round uses a wide font, as on a phone where the app's own fonts haven't loaded
+    for w, wide in [(w, f) for f in (False, True) for w in (320, 390, 430)]:
+        app.open(history(), width=w); wide and app.page.add_style_tag(content="*{font-family:'DejaVu Sans',Verdana!important}"); app.js("()=>{generate(true);document.querySelectorAll('details').forEach(d=>{d.open=true})}"); app.settle(400)
         for t in TABS:
             app.js('t=>go(t)', t); app.settle(100); assert app.page.is_visible('#v-' + t)
-            sw = app.js('document.documentElement.scrollWidth'); assert sw <= w, f'{t} is {sw} wide on a {w} phone'
+            sw = app.js('document.documentElement.scrollWidth'); assert sw <= w, f'{t} is {sw} wide on a {w} phone' + (' (wide font)' if wide else '')
 
 @test('Every theme, light and dark')
 def _(app):

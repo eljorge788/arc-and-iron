@@ -15,6 +15,8 @@ Results of every full test run are in [tests/TEST-LOG.md](tests/TEST-LOG.md).
 **Fixed**
 - Restoring an old backup file no longer replaces newer settings, skill steps, badges, goals, programs or your own flows. The phone's win and the file only adds what's missing. A new phone still takes everything from the file. (Known issue from 1.1.0.)
 
+- On the smallest phones, Build ran 20 pixels off the side when the app's fonts hadn't loaded. Found by the first GitHub run, which failed 38 of 39 for this reason; the layout test now also checks a wide font.
+
 **Sister apps, same day:** Iron Canteen and Iron Soul never handled a refused save honestly (Canteen said nothing; Soul's journal said "Saved on this phone"), and both could overwrite damaged data on the next save. Both now have the same bar and set damaged data aside. Iron Canteen's backup restore also keeps newer settings now.
 
 **Known issues**

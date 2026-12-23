@@ -347,6 +347,8 @@ button.steplink{font:inherit;font-weight:700;background:none;border:0;padding:0;
 .ccard .art{height:110px}
 @media (max-width:480px){.art{height:110px}.vart{height:118px}}
 @media (max-width:360px){.vart{right:-12px}}
+/* smallest phones, or a wide fallback font: less padding inside the equipment boxes, and let the head row wrap */
+@media (max-width:360px){.bsec>section,.bsec>div{padding-left:10px;padding-right:10px}.gearbox{padding:10px 8px}.implement{padding:10px}.imp-head{flex-wrap:wrap}}
 .setupseg,.seg{background:var(--surface)}
 /* theme picker */
 .skins{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
