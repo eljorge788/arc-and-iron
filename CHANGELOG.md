@@ -5,6 +5,25 @@ Results of every full test run are in [tests/TEST-LOG.md](tests/TEST-LOG.md).
 
 **Version numbers:** the last number goes up for fixes, the middle one for new features, the first for a change so big that old habits or data work differently. The number shows at the bottom of every tab in the app.
 
+## 1.2.0 · 2026-12-23
+
+**Added**
+- **Balance my week** (Session settings, on by default): new workouts count pushing, pulling, hinging, squats and lunges, and rotation and swings over the last 7 days of the log, bring in what's behind, and say so on the workout.
+- With only the Basics done, workouts can now include a press and a row, even when neither is in the next six moves on the path.
+
+**Changed**
+- Skill paths: Overhead press, Offset press and Two-hand torch press moved up to fifth on the kettlebell, mace and club paths. Step ids are the same, so progress is untouched.
+- The "pull" slot in a workout now holds only moves that really work the back. Club casts, cleans and curls used to fill it.
+
+**Measured** (50 simulated weeks per setup, kettlebell + mace + club, Beginner and Intermediate learned): real pulling went from 5% to 16% of the work; weeks with no push or no pull at all went from 14 to 0. With only the Basics done: pulling from 0% to 15%, and from 50 such weeks to 0.
+
+**Known issues**
+- Weekly plans give each strength day one tool, and the club has no true pull (the mace has no hinge), so a short plan can still come up short on one.
+- "Equal shares" across the five families is a sensible default, not a proven target. Flow steps count half, which is a judgment call.
+- Doesn't yet pair opposites inside a workout; a draft list is waiting for Chris's corrections (project doc `claude/pairings-draft.md`).
+
+**Tests:** full set, 43 of 43, four of them new. Not tested on a real iPhone.
+
 ## 1.1.1 · 2026-12-23
 
 **Added**

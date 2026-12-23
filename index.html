@@ -847,6 +847,7 @@ html.guiding,html.guiding body{overflow:hidden}
         <div class="range vol"><span class="unit">Volume</span><input type="range" id="voiceVol" min="10" max="100" step="10" aria-label="Voice volume"><output id="voiceVolOut"></output><button class="btn ghost small" id="voiceTest" type="button">Test</button></div></div>
       <div class="prepset"><label class="pairrow check"><input type="checkbox" id="warmSet"> Include a warm-up</label><label class="pairrow check"><input type="checkbox" id="coolSet"> Include a cool-down</label><span class="hint">When one is off, its minutes go to the main workout. You can also skip either on any single workout.</span></div>
       <label class="pairrow check"><input type="checkbox" id="recov"> Work around muscles that need rest (from your Recovery tab)</label>
+      <label class="pairrow check"><input type="checkbox" id="balSet"> Balance my week</label><span class="hint">New workouts look at the last 7 days of your log and bring in whatever is behind: pushing, pulling, hinging, squats and lunges, or rotation and swings. Programs keep their set moves.</span>
       <label class="pairrow check"><input type="checkbox" id="freshSet"> Keep workouts fresh</label><span class="hint">New workouts lean toward moves, flows and workout styles you haven't done lately, mix up the warm-up and vary interval timing. Weekly plans keep each day's main lifts from week to week (so you can add weight) and swap the rest; programs keep their set moves.</span>
       <div class="field"><span>Movement limits</span><div id="limBox"></div></div>
       <div class="field"><span>Pause between sections (guided)</span><div class="seg" id="prepSeg"></div><span class="hint">Time to read the next section and set up your equipment. Sections themselves are never split.</span></div>
@@ -1388,6 +1389,7 @@ const IronNews=(()=>{
 // What's new: add an entry at the top whenever a change users will notice ships (plain words, one line per change)
 IronNews.init({app:'arc-and-iron',label:'Arc & Iron',mount:'newsPanel',btn:'btn ghost small',used:()=>{for(let i=0;i<localStorage.length;i++)if(/^ironflow/.test(localStorage.key(i)))return true;return false},
  list:[
+ {"id":"2026-12-23d","items":["Balance my week (Session settings on Build, on by default): new workouts check your last 7 days and bring in whatever is behind, such as pulling when you've mostly pressed. The workout tells you when it does.","Skill paths: the first kettlebell, mace and club presses now come earlier, and workouts for newer lifters now include a press and a row. Nothing you've mastered changes."]},
  {"id":"2026-12-23c","items":["Restoring an old backup file (Back up your data, bottom of any tab) no longer replaces newer settings, skill steps or program progress. It only adds what's missing.","If your phone refuses to save anything at all, a red bar now stays up until it works, with a Try again button."]},
  {"id":"2026-12-23b","items":["If your phone is too full to save a workout or check-in, the app now says it was not saved and keeps what you typed. Before, it said Saved.","If one piece of saved data is ever damaged, the rest is no longer affected, and Continue shows how to roll back to an automatic copy.","The version number now shows at the very bottom of every tab."]},
  {"id":"2026-12-23","items":["Cardio before or after any workout (open a workout on Build): jog, bike, row machine or jump rope, with speed or weighted ropes, plus sprints after. Guided mode runs it with timed parts and voice cues. It is off until you add it.","Log tab: Cardio before or after records the type, minutes, pace, distance or rope weight, even if you did it without the app. It counts in your minutes, your recovery map and the calories sent to Apple Health."]},
@@ -1658,6 +1660,13 @@ IronTour.init({app:'arc-and-iron',label:"Arc & Iron",tabSel:".tabs button[data-v
 "x": "On any workout, open Cardio before or Cardio after to add a jog, bike, row machine or jump rope, or sprints after. It adds to the workout time. Tick Add this to every new workout to keep it.",
 "tab": "build",
 "sel": "#bs-out",
+"open": true
+},
+{
+"t": "Balance my week",
+"x": "New workouts look at the last 7 days of your log and bring in whatever is behind: pushing, pulling, hinging, squats and lunges, or rotation and swings. The workout says when it does.",
+"tab": "build",
+"sel": "#balSet",
 "open": true
 },
 {
@@ -2314,7 +2323,7 @@ const WEEK=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const DAYTYPES={flow:['flow','strength','flow','conditioning','flow','mixed'],conditioning:['conditioning','strength','conditioning','flow','conditioning','mixed'],strength:['strength','flow','strength','conditioning','strength','mixed'],mixed:['strength','flow','conditioning','mixed','flow','strength']};
 
 // the app's version: raise it with every push and add the same number to the top of CHANGELOG.md (a test checks they match)
-const APP_VERSION='1.1.1';
+const APP_VERSION='1.2.0';
 // saved data that couldn't be read is set aside, never thrown away (ironflow…-damaged); Continue then says how to roll back
 function keepDamaged(k,raw){try{if(raw)localStorage.setItem(k+'-damaged',raw)}catch(e){}}
 const damagedKeys=()=>{const o=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^ironflow.*-damaged$/.test(k))o.push(k)}}catch(e){}return o};
@@ -2629,6 +2638,7 @@ function renderSettings(){
   $('warmSet').checked=S.warm!==false;$('warmSet').onchange=e=>{S.warm=e.target.checked;save()};
   $('coolSet').checked=S.cool!==false;$('coolSet').onchange=e=>{S.cool=e.target.checked;save()};
   $('recov').checked=S.recov!==false;$('recov').onchange=e=>{S.recov=e.target.checked;save()};
+  $('balSet').checked=balOn();$('balSet').onchange=e=>{S.balance=e.target.checked;save();renderRec(true)};
   $('freshSet').checked=S.fresh!==false;$('freshSet').onchange=e=>{S.fresh=e.target.checked;save()};
   if(S.prep==null)S.prep=30;
   seg('prepSeg',[[0,'Off'],[15,'15 s'],[30,'30 s'],[45,'45 s'],[60,'60 s']],'prep');
@@ -2914,7 +2924,7 @@ const fScore=(o,k)=>{const F=BUILD_CTX&&BUILD_CTX.fresh;return F&&F[o]?F[o][k]||
 // weighted random pick: weight 0 is never chosen unless everything is 0
 function wPick(a,wf){const ws=a.map(wf),t=ws.reduce((x,y)=>x+y,0);if(!(t>0))return rnd(a);let r=Math.random()*t;for(let i=0;i<a.length;i++){r-=ws[i];if(r<=0)return a[i]}return a[a.length-1]}
 // pattern order: earlier patterns still come first most of the time, but ones you've hammered lately drift back
-function freshOrder(order){const L=order.length,left=order.map((p,i)=>({p,w:(L-i)/(1+fScore('pat',p))})),out=[];
+function freshOrder(order){const C=BUILD_CTX&&BUILD_CTX.fam,L=order.length,left=order.map((p,i)=>({p,w:(L-i)/(1+fScore('pat',p))*(C&&PAT_FAM[p]?famNeed(C,PAT_FAM[p]):1)})),out=[];
   while(left.length){const it=wPick(left,x=>x.w);out.push(it.p);left.splice(left.indexOf(it),1)}return out}
 function pickFmt(exclude,only){const opts=(only||['intervals','emom','tabata','amrap','ladder','deck']).filter(x=>!(exclude||[]).includes(x));
   return freshOn()?wPick(opts,f=>1/(1+2*fScore('kind',FMT_KIND[f]))):rnd(opts)}
@@ -2923,26 +2933,63 @@ function pool(eqs,maxLvl,noGate){
   let p;
   if(!noGate&&followPaths()){const ok=x=>eqs.includes(x.eq)&&(!x.d||hasPair(x.eq))&&xOk(x)&&!limitedX(x);
     // mastered moves plus the next few you are learning; open a few more steps if that is too few to build from
-    for(const n of [WORK_WIN,10,16]){p=X.filter(x=>ok(x)&&!skillLocked(x,n));if(p.length>=3)break}}
+    for(const n of [WORK_WIN,10,16]){p=X.filter(x=>ok(x)&&!skillLocked(x,n));if(p.length>=3)break}
+    // early on, the next few moves can lack a whole family (no row, no press): add its first Beginner move on the path
+    if(balOn())['push','pull','hinge','squat'].forEach(f=>{if(p.some(x=>famOf(x)[f]===1))return;
+      const c=X.filter(x=>x.lvl===1&&ok(x)&&famOf(x)[f]===1).map(x=>({x,i:pSteps(x.eq).findIndex(t=>t.m===x.name)})).filter(o=>o.i>=0).sort((a,b)=>(a.x.load==='light')-(b.x.load==='light')||a.i-b.i)[0];if(c)p.push(c.x)})}
   if(!p||p.length<3)p=X.filter(x=>base(x)&&!limitedX(x));
   if(p.length<3&&!myLimits().length)p=X.filter(base);
   const ctx=BUILD_CTX;
   if(ctx&&ctx.rest.length){const q=p.filter(x=>!ctx.rest.some(g=>mainG(moveMuscles(x),g)));if(q.length>=5&&q.length<p.length){ctx.avoided=true;p=q}}
   return p;
 }
+/* ---------- weekly balance ----------
+   Five families, by what a move really works rather than its pattern name (a horn curl is no back exercise, a club arm cast is an
+   overhead swing, a clean is a hinge): push, pull, hinge, squat (squats and lunges), rotate (rotation and mace/club swings).
+   Counts come from the last 7 days of logged moves (a flow step counts half), the days already built for the same plan, and what
+   this workout holds so far. famNeed() > 1 = behind the others. pickBalanced() leans toward families that are behind and puts one
+   that is far behind (famLow()) first. Movement limits, rest and skill paths filter the moves before any of this. S.balance, default on. */
+const FAMS={push:'pushing',pull:'pulling',hinge:'hinging',squat:'squats and lunges',rotate:'rotation and swings'};
+const balOn=()=>S.balance!==false;
+const famMemo=new Map();
+function famOf(x){const k=x.eq+':'+x.name;if(famMemo.has(k))return famMemo.get(k);const m=moveMuscles(x),o={},p=x.pat;
+  if(p==='press'){o.push=1;if(/clean/i.test(x.name))o.hinge=.5}
+  else if(p==='squat'||p==='lunge'){o.squat=1;if(/press|thruster/i.test(x.name))o.push=.5;if(/cast|360/i.test(x.name))o.rotate=.5}
+  else if(p==='hinge')o.hinge=1;
+  else if(p==='pull'){if((m.back||0)>=3)o.pull=1;else if((m.glutes||0)>=2)o.hinge=1;else if((m.shoulders||0)>=3)o.rotate=1}
+  else if(p==='swing'||p==='rotate')o.rotate=1;
+  famMemo.set(k,o);return o}
+function famAdd(c,name,eq,flow,w){const f=flow&&allFlows().find(z=>z.name===name&&z.eq===eq);
+  if(f){f.steps.forEach(t=>{const b=String(t).replace(/\s*\(.*$/,'').trim();famAdd(c,(typeof FLOW_ALIAS!=='undefined'&&FLOW_ALIAS[eq+':'+b])||b,eq,false,w*.5)});return}
+  const n=(RENAMED[eq+'|'+name]||name),x=X.find(z=>z.name===n&&z.eq===eq);if(x){const o=famOf(x);for(const k in o)c[k]+=o[k]*w}}
+const famZero=()=>({push:0,pull:0,hinge:0,squat:0,rotate:0});
+function famWeek(){const c=famZero(),now=Date.now();(Store.logs||[]).forEach(l=>{const d=(now-l.ts)/864e5;if(d>=0&&d<7)(l.moves||[]).forEach(m=>famAdd(c,m.name,m.eq,m.flow,1))});return c}
+function famCount(c,w){(w.blocks||[]).forEach(b=>{if(b.kind==='Warm-up'||b.kind==='Cool-down')return;if(b.flow)famAdd(c,b.flow.name,b.flow.eq,true,1);else(b.moves||[]).forEach(m=>famAdd(c,m.name,m.eq,false,1))})}
+let PLAN_FAM=null;   // counts of the plan days built so far, while a weekly plan is being built
+const famAvg=c=>Object.values(c).reduce((a,b)=>a+b,0)/5;
+const famNeed=(c,f)=>Math.max(.35,Math.min(3,(famAvg(c)+1)/(c[f]+1)));
+const famLow=c=>famAvg(c)<1.2?[]:Object.keys(FAMS).filter(f=>c[f]<famAvg(c)*.6).sort((a,b)=>c[a]-c[b]);
+const PAT_FAM={press:'push',pull:'pull',hinge:'hinge',squat:'squat',lunge:'squat',swing:'rotate',rotate:'rotate'};
+// the slot a move fills: "pull" is kept for real back work; cleans go with hinges, club casts with swings, curls with the extras
+const slotOf=x=>{if(x.pat!=='pull')return x.pat;const o=famOf(x);return o.pull?'pull':o.hinge?'hinge':o.rotate?'swing':'core'};
+function balNote(w){const b=w&&w.bal;if(!b||!b.got.length)return '';const t=listJoin(b.got.map(f=>FAMS[f]));return `${t[0].toUpperCase()+t.slice(1)} ${b.got.length>1||b.got[0]==='squat'||b.got[0]==='rotate'?'have':'has'} been light over the last 7 days, so this workout brings ${b.got.length>1||b.got[0]==='squat'||b.got[0]==='rotate'?'them':'it'} in.`}
+
 function pickBalanced(p,n,order){
   const used=new Set(),out=[];let guard=0;
   order=order||['hinge','squat','press','pull','swing','lunge','rotate','core'];
-  const fresh=freshOn()&&BUILD_CTX&&BUILD_CTX.fresh;if(fresh)order=freshOrder(order);
+  const fresh=freshOn()&&BUILD_CTX&&BUILD_CTX.fresh,C=BUILD_CTX&&BUILD_CTX.fam;if(fresh||C)order=freshOrder(order);
+  // a family far behind this week takes the first slots, if there is a move for it
+  const first=C?famLow(C).filter(f=>p.some(x=>famOf(x)[f]===1)).slice(0,2):[];
   while(out.length<n&&guard<60){
-    const pat=order[out.length%order.length];
-    let c=p.filter(x=>x.pat===pat&&!used.has(x.name));
+    const lead=first[out.length],pat=order[out.length%order.length];
+    let c=lead?p.filter(x=>famOf(x)[lead]===1&&!used.has(x.name)):p.filter(x=>(C?slotOf(x):x.pat)===pat&&!used.has(x.name));
     if(!c.length)c=p.filter(x=>!used.has(x.name));
     if(!c.length)break;
+    const need=x=>{if(!C)return 1;const o=famOf(x),k=Object.keys(o);return k.length?k.reduce((a,f)=>a+o[f]*famNeed(C,f),0)/k.reduce((a,f)=>a+o[f],0):.6};
     let ch;
-    if(fresh)ch=wPick(c,x=>(x.lvl===S.level?1.5:1)/(1+2.5*fScore('mv',x.name+'|'+x.eq)));
+    if(fresh||C)ch=wPick(c,x=>(x.lvl===S.level?1.5:1)/(1+2.5*fScore('mv',x.name+'|'+x.eq))*need(x));
     else{const top=c.filter(x=>x.lvl===S.level);ch=(top.length&&Math.random()<.5)?rnd(top):rnd(c)}
-    used.add(ch.name);out.push(ch);guard++;
+    used.add(ch.name);out.push(ch);guard++;if(C)famAdd(C,ch.name,ch.eq,false,1);
   }
   return out;
 }
@@ -3009,7 +3056,7 @@ function flowBlock(eqs,min,used,pref){
     if(freshOn()&&BUILD_CTX&&BUILD_CTX.fresh)f=wPick(opts,x=>(x.lvl===S.level?1.6:1)/(1+2.5*fScore('mv',x.name+'|'+x.eq)));
     else{const top=opts.filter(x=>x.lvl===S.level);f=(top.length&&Math.random()<.6)?rnd(top):rnd(opts)}
   }
-  used.add(f.name);
+  used.add(f.name);if(BUILD_CTX&&BUILD_CTX.fam)famAdd(BUILD_CTX.fam,f.name,f.eq,true,1);
   const rl=rackList(f.eq);let wt=rl.length?wLab(midItem(rl)):'',up;
   const pp=progPick(f.name,f.eq,false);let need;if(pp){wt=wLab(pp.wt);if(pp.dir!=='hold')up={from:pp.from,dir:pp.dir};need=pp.need}
   const work=S.level===1?45:60,rest=30;const rounds=Math.max(2,Math.floor((min*60-120)/(work+rest)));
@@ -3095,6 +3142,7 @@ function buildWorkout(type,eqs,minutes,opts){
   opts=opts||{};
   const rRest=S.recov!==false?restingGroups():[],rest=rRest.concat(opts.around?opts.around.groups:[]).filter((g,i,a)=>a.indexOf(g)===i);
   BUILD_CTX={rest,avoided:false,noProg:!!opts.noProg,light:!!(opts.light||(opts.around&&opts.around.light)),fresh:freshOn()?freshScores():null};
+  if(balOn()){const c=famWeek();if(PLAN_FAM)for(const k in c)c[k]+=PLAN_FAM[k];BUILD_CTX.fam=c;BUILD_CTX.low=famLow(c)}
   const p=pool(eqs,S.level);
   const useWarm=S.warm!==false,useCool=S.cool!==false;
   const warm=useWarm?Math.max(3,Math.min(8,Math.round(minutes*.15))):0,cool=useCool?Math.max(2,Math.min(6,Math.round(minutes*.1))):0;
@@ -3118,7 +3166,9 @@ function buildWorkout(type,eqs,minutes,opts){
   }
   if(useCool)blocks.push(coolBlock(cool));
   const ctx=BUILD_CTX;BUILD_CTX=null;
-  return{id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),type,eqs,minutes,blocks,opts,avoided:ctx.avoided?rRest:[],built:Date.now(),deload:!opts.noProg&&(opts.light||(opts.around&&opts.around.light)?progOn():deloadActive())};
+  // only claim what the finished workout really holds
+  let bal=null;if(ctx.low&&ctx.low.length){const h=famZero();famCount(h,{blocks});const got=ctx.low.filter(f=>h[f]>=1);if(got.length)bal={got}}
+  return{bal,id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),type,eqs,minutes,blocks,opts,avoided:ctx.avoided?rRest:[],built:Date.now(),deload:!opts.noProg&&(opts.light||(opts.around&&opts.around.light)?progOn():deloadActive())};
 }
 
 {const _bw=buildWorkout;buildWorkout=function(){const w=_bw.apply(this,arguments);try{fitAdjust(w)}catch(e){}try{noteGear(w)}catch(e){}freshNote(w);w.cardio=cardioDef();return w}}
@@ -3141,15 +3191,15 @@ function generate(jump){
       const rank={strength:3,mixed:2,conditioning:1,flow:0};const sortedT=types.slice().sort((a,b)=>rank[b]-rank[a]);
       const byLen=names.map((d,i)=>[d,i]).sort((a,b)=>S.week[b[0]]-S.week[a[0]]);byLen.forEach(([,i],j)=>types[i]=sortedT[j]);
     }
-    const planId='p'+Date.now().toString(36),phases=planPhases(S.planWeeks||4);
+    PLAN_FAM=famZero();const planId='p'+Date.now().toString(36),phases=planPhases(S.planWeeks||4);
     // week 1 is built now; later weeks are built when you reach them so they use your latest logged weights
     const plan=phases.map((ph,k)=>({days:names.map((d,i)=>{
       const t=types[i];const focus=(t==='mixed'||eqs.length===1)?eqs:[eqs[i%eqs.length]];const ref={id:planId,day:d,wk:k+1};
-      if(k===0)return Object.assign(buildWorkout(t,focus,S.week[d]),{day:d,weekRef:ref});
+      if(k===0){let dw;try{dw=buildWorkout(t,focus,S.week[d])}catch(e){PLAN_FAM=null;throw e}famCount(PLAN_FAM,dw);return Object.assign(dw,{day:d,weekRef:ref})}
       const full=S.week[d],light=ph==='light';
       return Object.assign({day:d,type:t,eqs:focus,minutes:light?Math.min(full,Math.max(10,Math.round(full*.7/5)*5)):full,weekRef:ref,stub:1,fullMin:full},light?{light:1}:{});
     })}));
-    archivePlan();Store.state.week={id:planId,created:Date.now(),goal:S.goal,setup:activeSetup().name,weeks:phases.length,phases,plan,done:{},skip:{}};
+    PLAN_FAM=null;archivePlan();Store.state.week={id:planId,created:Date.now(),goal:S.goal,setup:activeSetup().name,weeks:phases.length,phases,plan,done:{},skip:{}};
     current={week:plan[0].days};selWk=0;selDay=0;
   }
   render();
@@ -3299,7 +3349,7 @@ function workoutHTML(w,wi,heading){const K=wKind(w);
     <div class="tags"><span class="tag">${esc(activeSetup().name)}</span><span class="tag">${LEVELS[S.level-1]}</span>${w.eqs.map(k=>`<span class="tag tag-eq eq-${k}">${EQ_ICON[k]}${EQ[k].name}</span>`).join('')}</div></div>
     ${adjustHTML(w,wi)}${needHTML(w)}
     <button class="btn startbtn" data-start="${wi}">▶ Start workout</button>
-    ${coachHTML(w,wi)}${progOn()&&!(w.opts&&w.opts.noProg)?gearHTML(w,wi):''}${aroundNote(w)}${avoidedNote(w)}${recoveryTip(w)}
+    ${coachHTML(w,wi)}${progOn()&&!(w.opts&&w.opts.noProg)?gearHTML(w,wi):''}${balNote(w)?`<p class="tip good"><b>Balancing your week:</b> ${esc(balNote(w))}</p>`:''}${aroundNote(w)}${avoidedNote(w)}${recoveryTip(w)}
     <div class="foldbar"><button class="link" data-foldall="0" type="button">Collapse all</button><button class="link" data-foldall="1" type="button">Expand all</button></div>
     ${cardioHTML(w,wi,'pre')}${skippedHTML(w,wi,'warm')}${w.blocks.map((b,bi)=>(b.kind==='Cool-down'&&bi===w.blocks.length-1?cardioHTML(w,wi,'post'):'')+blockHTML(b,bi,wi)).join('')}${w.blocks.length&&w.blocks[w.blocks.length-1].kind==='Cool-down'?'':cardioHTML(w,wi,'post')}${skippedHTML(w,wi,'cool')}
     <div class="go"><button class="btn" id="logThis">Log this workout</button><button class="btn ghost" id="reroll">Build a different ${S.mode==='week'&&!current.single?'version of this day':'workout'}</button></div></div>`;
@@ -3949,7 +3999,7 @@ const PATH_DEF={
     {k:'rack',t:'Rack position',demo:'Rack pickup',goal:'Two hands up to the rack, one hand down: fingers to the sky, wrist flat, the web of your hand deep in the corner of the handle, thumb at your collarbone, elbow on your hip bone. Lower with a straight arm, thumb back. 5 each side.'},
     {k:'overhead',t:'Overhead hold',demo:'Overhead hold',goal:'From the rack, press to a locked arm with the bell behind the wrist and the biceps by your ear. Hold 10 seconds each side, then bring it back to the rack with control. Use a light bell.'}],
    levels:[
-    ['Two-hand deadlift','Suitcase deadlift','Farmer carry','Two-hand swing','Around-the-world','Halo','Goblet squat','Horn curl','Pullover','Tricep press','Bent-over row','Rack reverse lunge','Overhead press','Alternating halo','Thrusters','Halo Flow'],
+    ['Two-hand deadlift','Suitcase deadlift','Farmer carry','Two-hand swing','Overhead press','Around-the-world','Halo','Goblet squat','Horn curl','Pullover','Tricep press','Bent-over row','Rack reverse lunge','Alternating halo','Thrusters','Halo Flow'],
     ['Figure-8','Figure 8 back to front','One-arm swing','Hand-to-hand swing','Single-leg deadlift','Front squat','Clean','High pull','Clean & press','Push press','Swing–Clean–Press–Squat','Crush press','Gorilla row','Double swing','Double front squat','Turkish get-up','Windmill','Clean & Press Windmill Chain'],
     ['Snatch','Snatch–Windmill Chain']]},
   mace:{name:'Steel mace',basics:[
@@ -3960,7 +4010,7 @@ const PATH_DEF={
     {k:'row',t:'Row position',demo:'Paddle',goal:'Split hold: base hand at the base, lead hand at or near the head. Let the mace hang level at your side on long, straight arms, head behind you. Hold 15 seconds each side.'},
     {k:'shoulder',t:'Shouldered position',demo:'Shouldered reverse lunge',goal:'Rest the shaft on one shoulder with the head behind you, hands stacked low on the shaft, standing tall without leaning. Hold 20 seconds each side.'}],
    levels:[
-    ['Pendulum swing','Prayer switch','Mace front squat','Barbarian squat','Shouldered reverse lunge','10-to-2','Foundation Flow','Offset press','Gravedigger','Gravedigger Flow','Lateral lunge','Shield press','Archer hold','Offset bent-over row','Paddle','Sword switch','Plank pull-through'],
+    ['Pendulum swing','Prayer switch','Mace front squat','Barbarian squat','Offset press','Shouldered reverse lunge','10-to-2','Foundation Flow','Gravedigger','Gravedigger Flow','Lateral lunge','Shield press','Archer hold','Offset bent-over row','Paddle','Sword switch','Plank pull-through'],
     ['360','Squat · Lunge · 360','Uppercut','360 Uppercut Flow','Switch curl','Ballistic curl 360','Curl & Step Flow','Offset march'],
     ['Lunge to 360','Warrior Flow']]},
   club:{name:'Steel club',basics:[
@@ -3970,7 +4020,7 @@ const PATH_DEF={
     {k:'lead',t:'Lead side and hand switch',goal:'Your lead side is your top hand; a two-hand club is held on that side. From side order, bring the club to the center and change which hand is on top, then settle into side order on the other side. 10 slow switches.'},
     {k:'rocker',t:'Side rocker',demo:'Side rocker',goal:'Both hands on the handle, club hanging in front, knees soft. Rock it side to side across your shins, shifting your weight toward it. 30 seconds of easy, even rocking.'}],
    levels:[
-    ['Two-hand side swing','Two-hand clean','Order-position squat','Two-hand arm cast','Club barbarian squat','Two-hand shield cast','Two-hand torch press','Two-hand clean to torch press','Two-hand flag press','Two-hand arm cast to flag press','Two-hand swing squat','H2H clean','Club Foundations','Two-hand reverse lunge arm cast','Two-hand forward lunge flag press','Two-Hand Lunge Cast & Flag','Lateral swing','Arm cast','Swipe','One-hand 180','Inside circle','Outside circle'],
+    ['Two-hand side swing','Two-hand clean','Order-position squat','Two-hand arm cast','Two-hand torch press','Club barbarian squat','Two-hand shield cast','Two-hand clean to torch press','Two-hand flag press','Two-hand arm cast to flag press','Two-hand swing squat','H2H clean','Club Foundations','Two-hand reverse lunge arm cast','Two-hand forward lunge flag press','Two-Hand Lunge Cast & Flag','Lateral swing','Arm cast','Swipe','One-hand 180','Inside circle','Outside circle'],
     ['Single-arm side swing','Side swipe','One-arm shield cast','Switch shield cast','Torch press','Flag press','Front lever hold','Side lever hold','Rotational torch press','Mill','Reverse mill','Three-Club Mini Flow','Switch 180','Single-Arm Foundations','Rotational Torch Press to Half Reverse Mill','Reverse lunge arm cast','Forward lunge flag press','Lunge Cast & Flag','Gamma cast','Side clean','Two-hand clock squat','Double swipe'],
     ['Switch reverse mill','Bullwhip','Clock squat','Double mill']]},
   bw:{name:'Bodyweight',basics:[
@@ -5439,7 +5489,7 @@ function recommend(alt){
   if(due.length&&!alt){minutes=Math.min(minutes,20);why.unshift(`You have ${due.length===1?'a session':due.length+' sessions'} scheduled today (shown above). Do ${due.length===1?'that':'those'} first; this is an optional extra.`)}
   const ar=schedAround();if(ar&&ar.groups.length)why.push(`It goes easy on your ${listJoin(ar.groups.map(g=>GROUPS[g].toLowerCase()))} for ${listJoin(ar.why)}.`);
   const o=Object.assign(format?{format}:{},ar?{around:ar}:{});
-  const w=buildWorkout(type,focus,minutes,o);
+  const w=buildWorkout(type,focus,minutes,o);if(balNote(w))why.splice(1,0,balNote(w));
   return{w,type,format,eqs:focus,minutes,why:why.slice(0,4),day:today,alt};
 }
 function recSig(alt){return [todayStr(),upcoming(2).map(u=>u.date+u.label).join(','),Store.logs.length,S.level,activeEq().join(),S.minutes,progOn(),deloadActive(),S.recov!==false,alt||0].join('|')}

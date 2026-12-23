@@ -64,3 +64,38 @@ def _(app):
       const ph=cardioPhases(c,w);if(ph.reduce((a,x)=>a+x.secs,0)!==c.min*60||ph.some(x=>!(x.secs>0)))bad.push([lv,w,k,m,st].join())}}
       if(cNorm({k:'sprint',min:10},'pre'))bad.push('sprint before');return bad}""")
     assert not r, r[:8]
+
+GEAR = "S.level=1;for(const k of ['kb','mace','club']){S.eq[k].on=true;S.eq[k].w=['10lb','20lb']}"
+
+@test('A week of only pressing: the next workouts bring in a real pull')
+def _(app):
+    from harness import log
+    h = history(); mv = [{'name': n, 'eq': 'kb', 'wt': 16, 'unit': 'kg'} for n in ('Overhead press', 'Push press', 'Clean & press', 'Goblet squat', 'Two-hand deadlift')]
+    h['ironflow-logs'] = [log(n, moves=mv, muscles={}) for n in (5, 3, 1)]
+    rows = ['Pullover', 'Bent-over row', 'Gorilla row', 'High pull', 'Offset bent-over row']      # by hand, not from the app's own sorting
+    app.open(h); r = app.js("(rows)=>{" + GEAR + """S.useSkills=false;S.level=2;let hit=0,said=0;for(let i=0;i<30;i++){const w=buildWorkout('strength',['kb','mace','club'],30);
+      const got=w.blocks.some(b=>(b.moves||[]).some(m=>rows.includes(m.name)));hit+=got;if(/pulling/i.test(balNote(w))){said++;if(!got)return 'claimed a pull that is not there'}}return[hit,said]}""", rows)
+    assert r[0] == 30 and r[1] == 30, r
+    off = app.js("(rows)=>{S.balance=false;let hit=0;for(let i=0;i<30;i++){const w=buildWorkout('strength',['kb','mace','club'],30);if(w.bal)return -1;hit+=w.blocks.some(b=>(b.moves||[]).some(m=>rows.includes(m.name)))}return hit}", rows)
+    assert 0 <= off < 25, f'turning it off changed nothing ({off})'
+
+@test('With only the Basics done, workouts still include a press and a row')
+def _(app):
+    r = app.open().js("()=>{" + GEAR + """const p={};for(const e in PATHS)PATHS[e].steps.forEach(x=>{if(x.lvl===0)p[x.id]=1});Store.state.path=p;S.useSkills=true;const seen=new Set();
+      for(let i=0;i<25;i++)buildWorkout('strength',['kb','mace','club'],30).blocks.forEach(b=>(b.moves||[]).forEach(m=>seen.add(m.name)));return[...seen]}""")
+    assert {'Overhead press', 'Offset press', 'Two-hand torch press'} & set(r) and {'Bent-over row', 'Offset bent-over row'} & set(r), r
+    hard = {'Snatch', 'Windmill', '360', 'Mill', 'Turkish get-up', 'Clean & press'} & set(r); assert not hard, hard
+
+@test('Over six weeks of training no movement family is left out')
+def _(app):
+    r = app.open().js("()=>{" + GEAR + """const p={};for(const e in PATHS)PATHS[e].steps.forEach(x=>{if(x.lvl<=1)p[x.id]=1});Store.state.path=p;S.useSkills=true;const real=Date.now,t0=real()-60*864e5,bad=[];Store.logs=[];
+      for(let w=0;w<6;w++){const c=famZero();['strength','conditioning','mixed','strength'].forEach((t,i)=>{const now=t0+(w*7+[0,2,4,5][i])*864e5;Date.now=()=>now;const x=buildWorkout(t,activeEq(),30);famCount(c,x);
+        const mv=workoutMoves(x).map(m=>({name:m.name,eq:m.eq,flow:!!m.flow}));Store.logs.push({id:'s'+w+i,ts:now,type:t,minutes:30,rpe:6,moves:mv,muscles:musclesFor(mv,t)})});Date.now=real;
+        for(const k in c)if(w&&c[k]<1)bad.push('week '+w+' '+k+' '+c[k])}return bad}""")
+    assert not r, r
+
+@test('A new weekly plan spreads the families across its days')
+def _(app):
+    # strength days use one tool each and the club has no true pull, so a pull is wanted in most plans, not all
+    r = app.open().js("()=>{" + GEAR + "S.pathLock=false;S.useSkills=false;S.level=2;S.mode='week';S.goal='strength';S.week={Mon:30,Tue:0,Wed:30,Thu:0,Fri:30,Sat:0,Sun:0};let lo=9,pulls=0;for(let i=0;i<20;i++){generate(true);const c=famZero();planNorm().plan[0].days.forEach(d=>famCount(c,d));lo=Math.min(lo,c.push,c.hinge,c.squat);pulls+=c.pull>=.5}return[lo,pulls,PLAN_FAM]}")
+    assert r[0] >= 1 and r[1] >= 12 and r[2] is None, r

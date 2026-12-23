@@ -8,3 +8,4 @@ Every full run of `python3 tests/run.py` adds a row by itself, newest at the bot
 | 2026-12-23 11:28 | 1.1.0 | 3beccc1 + changes | PASS 35/35 | builder 6/6, data 10/10, library 4/4, screens 6/6, training 9/9 | - |
 | 2026-12-23 11:41 | 1.1.1 | ba901c8 + changes | PASS 39/39 | builder 6/6, data 14/14, library 4/4, screens 6/6, training 9/9 | - |
 | 2026-12-23 11:47 | 1.1.1 | e9273dd + changes | PASS 39/39 | builder 6/6, data 14/14, library 4/4, screens 6/6, training 9/9 | - |
+| 2026-12-23 13:03 | 1.2.0 | 5c1818e + changes | PASS 43/43 | builder 10/10, data 14/14, library 4/4, screens 6/6, training 9/9 | - |
