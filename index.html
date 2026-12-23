@@ -175,6 +175,8 @@ details.block[open] .chev{transform:rotate(45deg)}
 .bh-peek{grid-column:1/-1;font-size:.82rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 details.block[open] .bh-peek{display:none}
 .block-body{display:grid;gap:8px;margin-top:8px}
+.cardio .cxrow{display:flex;flex-wrap:wrap;gap:8px}.cardio .cxrow .seg{flex:1 1 200px}
+.lcrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.lcrow input,.lcrow select{width:100%;min-width:0;box-sizing:border-box}.lcd{display:grid;grid-template-columns:1fr 64px;gap:6px}
 .foldbar{display:flex;gap:14px;justify-content:flex-end}
 .skipped{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border:1px dashed var(--line);border-radius:8px;padding:8px 12px;color:var(--muted);font-size:.9rem}
 .skipped b{color:var(--ink)}
@@ -898,6 +900,8 @@ html.guiding,html.guiding body{overflow:hidden}
         <div class="field"><span>How hard was it? <small class="unit" id="rpeOut"></small></span>
           <div class="range"><input type="range" id="lgRpe" min="1" max="10" step="1" value="6" aria-label="Effort from 1 to 10"></div>
           <span class="hint">1 = easy walk, 5 = steady work, 8 = hard but clean form, 10 = nothing left.</span></div>
+        <details class="scalebox" id="lgCardio"><summary>Cardio before or after <span class="hint" id="lgCardS">none</span></summary>
+          <div id="lgCardBox"></div><p class="hint" id="lgCardT"></p></details>
         <div class="field" id="lgWtField"><span>Weights you used</span><div id="lgWts"></div>
           <span class="hint">Used a different weight than planned? Change it here with − and + (or type it). The coach starts next time from what you log.</span></div>
         <div class="field" id="lgEqField" hidden><span>Equipment used</span><div class="seg" id="lgEq"></div></div>
@@ -1352,6 +1356,7 @@ const IronNews=(()=>{
 // What's new: add an entry at the top whenever a change users will notice ships (plain words, one line per change)
 IronNews.init({app:'arc-and-iron',label:'Arc & Iron',mount:'newsPanel',btn:'btn ghost small',used:()=>{for(let i=0;i<localStorage.length;i++)if(/^ironflow/.test(localStorage.key(i)))return true;return false},
  list:[
+ {"id":"2026-12-23","items":["Cardio before or after any workout (open a workout on Build): jog, bike, row machine or jump rope, with speed or weighted ropes, plus sprints after. Guided mode runs it with timed parts and voice cues. It is off until you add it.","Log tab: Cardio before or after records the type, minutes, pace, distance or rope weight, even if you did it without the app. It counts in your minutes, your recovery map and the calories sent to Apple Health."]},
  {"id":"2026-12-20","items":["Logging: a workout you finish but haven't logged yet now survives the app being closed or reloaded, so it still counts toward its plan day or program session.","Log tab: when you log a workout by hand, Was this a scheduled session? lets you pick the plan day or program session it was, so it's marked done."]},
  {"id":"2026-12-18","items":["Fresher workouts: new workouts now lean toward moves, flows and workout styles you haven't done in the last few weeks, the warm-up changes each time, and interval timing varies. Reroll gives something new too. Turn it off with Keep workouts fresh in Session settings on Build.","Skill-path workouts now draw on the next 6 moves you're learning instead of 3, so there's more to rotate.","Weekly plans: later weeks keep each day's main lifts so the weight can keep going up, and swap the warm-up, finishers and cool-down for fresh ones."]},
  {"id":"2026-12-17","items":["Guided mode: the voice coach is voice only now, no beeps (beeps come back if you turn the voice off). It says Go to start and Rest when a rest begins, and leaves a short pause after Go so the next prompt never starts clipped.","Apple Health weigh-ins: the shortcut steps in Your profile are updated so the weight comes through, and Paste from Health now shows what it found if it can't read a weight."]},
@@ -1615,6 +1620,13 @@ IronTour.init({app:'arc-and-iron',label:"Arc & Iron",tabSel:".tabs button[data-v
 "open": true
 },
 {
+"t": "Cardio before or after",
+"x": "On any workout, open Cardio before or Cardio after to add a jog, bike, row machine or jump rope, or sprints after. It adds to the workout time. Tick Add this to every new workout to keep it.",
+"tab": "build",
+"sel": "#bs-out",
+"open": true
+},
+{
 "t": "Keep workouts fresh",
 "x": "On by default: new workouts lean toward moves, flows and styles you haven't done lately, mix up the warm-up and vary interval timing. Later weeks of a weekly plan keep each day's main lifts and swap the rest.",
 "tab": "build",
@@ -1718,6 +1730,13 @@ IronTour.init({app:'arc-and-iron',label:"Arc & Iron",tabSel:".tabs button[data-v
 "x": "Date, minutes, effort and the weights you used. Finished plan days and program sessions are ticked off.",
 "tab": "log",
 "sel": "#v-log .form",
+"open": true
+},
+{
+"t": "Log your cardio",
+"x": "Record cardio you did before or after the workout: type, minutes, pace, and distance or rope weight. Its minutes are added to the workout's.",
+"tab": "log",
+"sel": "#lgCardio",
 "open": true
 },
 {
@@ -2172,6 +2191,87 @@ const WARM={
 };
 const WDOSE={'Two-hand deadlift practice':'10 slow reps'};   // warm-up items that aren't timed by seconds
 const COOL=['Child\'s pose with side reach','Thread the needle','Hip flexor stretch','Thoracic open book','Forearm and wrist stretch','Slow nasal breathing'];
+
+/* ---------- cardio before and after a workout ----------
+   Optional, off unless chosen. w.cardio = {pre,post}, each {k (CARDIO key), min, style:'easy'|'steady'|'intervals', rope}.
+   It sits on top of the workout's own minutes and is kept out of w.blocks, so the builder, plans and coach never see it:
+   withCardio(w) makes the copy guided mode runs, with a 'Cardio' block first and/or just before the cool-down.
+   Logs keep cardio:[{when,k,min,style,rope,dist,du}] and their minutes include it. Sprints are never offered before. */
+const CARDIO={
+  run:{n:'Run or jog',s:'Jog',mus:{quads:.3,glutes:.3,calves:.3,hips:.1},met:{easy:6,steady:8,intervals:8.5},get:'Shoes on, somewhere clear to run.'},
+  bike:{n:'Bike',s:'Bike',mus:{quads:.55,glutes:.3,calves:.15},met:{easy:4,steady:6,intervals:7},get:'Get on the bike, seat at hip height.'},
+  row:{n:'Row machine',s:'Row',mus:{back:.3,glutes:.25,quads:.25,arms:.1,grip:.1},met:{easy:5,steady:6.5,intervals:7.5},get:'Get on the rower and strap your feet in.'},
+  rope:{n:'Jump rope',s:'Jump rope',mus:{calves:.6,quads:.15,grip:.15,shoulders:.1},met:{easy:7,steady:8.3,intervals:8.3},get:'Grab your rope and clear some room.'},
+  sprint:{n:'Sprints',s:'Sprints',post:true,mus:{glutes:.4,quads:.25,calves:.2,hips:.15},met:{easy:8,steady:8,intervals:8},get:'Shoes on, a flat clear stretch to run.'}};
+const ROPES=['Speed rope','1/4 lb','1/2 lb','1 lb','2 lb','3 lb'];
+const CSTYLE={easy:'Easy',steady:'Steady',intervals:'Intervals'};
+const cMins=(k,when)=>k==='sprint'?[10,15]:when==='pre'?[3,5,8,10]:[5,10,15,20];
+const heavyRope=c=>!!c&&c.k==='rope'&&/^[123] lb$/.test(c.rope||'');
+const cMus=c=>heavyRope(c)?{calves:.45,shoulders:.25,grip:.2,quads:.1}:(CARDIO[c.k]||CARDIO.run).mus;
+const cLabel=c=>CARDIO[c.k]?CARDIO[c.k].s+(c.k==='sprint'?'':', '+(CSTYLE[c.style]||'Easy').toLowerCase())+(c.k==='rope'&&c.rope?', '+c.rope.toLowerCase()+(/lb/.test(c.rope)?' rope':''):''):'Cardio';
+const cList=l=>Array.isArray(l&&l.cardio)?l.cardio.filter(c=>c&&CARDIO[c.k]&&c.min>0):[];
+const cardioMin=l=>cList(l).reduce((a,c)=>a+c.min,0);
+function cNorm(c,when){if(!c||!CARDIO[c.k]||(when==='pre'&&c.k==='sprint'))return null;const ms=cMins(c.k,when);
+  const o={k:c.k,min:ms.includes(c.min)?c.min:when==='pre'?5:10,style:c.k==='sprint'?'intervals':when==='pre'?'easy':CSTYLE[c.style]?c.style:'steady'};
+  if(c.k==='rope')o.rope=ROPES.includes(c.rope)?c.rope:ROPES[0];return o}
+const cardioOf=(w,when)=>cNorm(((w&&w.cardio)||{})[when],when);
+/* the timed parts of one cardio piece; they always add up to c.min minutes */
+function cardioPhases(c,when){const T=c.min*60,out=[],add=(name,detail,secs,rest)=>out.push({name,detail,secs,rest:!!rest}),five=x=>Math.round(x/5)*5;
+  const thirds=(a,b,d)=>{const x=five(T*.25),y=five(T*.45);add(a[0],a[1],x);add(b[0],b[1],y);add(d[0],d[1],T-x-y)};
+  if(c.k==='sprint'){const w=[10,12,15][S.level-1]||10,r=90-w,n=Math.floor((T-180)/90);
+    add('Easy jog','Loosen the legs back up',60);add('Build-ups','Three or four short strides, each a little faster. Walk between them',60);
+    for(let i=0;i<n;i++){add('Sprint',`${i+1} of ${n} · fast and relaxed, not flat out`,w);if(i<n-1)add('Walk back','Walk it off, breathe all the way down',r,true)}
+    add('Walk it out','Easy walk until your breathing settles',T-120-n*w-(n-1)*r);return out}
+  if(c.k==='rope'){
+    if(when==='pre'||c.style==='easy'){for(let i=0;i<c.min;i++){const last=i===c.min-1;add(i<c.min/2?'Easy bounce':'Alternate feet',i<c.min/2?'Low jumps, soft knees, turn the rope from the wrists':'Light jog step over the rope',40);
+        if(last)add('Shake it out','Walk and loosen your calves and forearms',20);else add('Rest','Breathe and reset',20,true)}return out}
+    const w=c.style==='intervals'?30:45,r=60-w,n=c.min-1;
+    for(let i=0;i<n;i++){add(c.style==='intervals'?'Fast rope':'Steady rope',`${i+1} of ${n} · ${c.style==='intervals'?'quick feet, low jumps':'a pace you can hold every round'}`,w);if(i<n-1)add('Rest','Breathe and reset',r,true)}
+    add('Walk it out','Easy walk, loosen your calves',T-n*w-(n-1)*r);return out}
+  const D={run:{pre:[['Brisk walk','Swing your arms, tall posture'],['Easy jog','Short, light steps'],['Steady jog','You should still be able to talk']],easy:'Easy jog',steady:'Steady run',hard:'Fast run',off:'Walk or slow jog',cue:'quick but controlled',end:'Easy walk',iv:[60,60]},
+    bike:{pre:[['Easy spin','Light gear, loosen up'],['Steady spin','Add a little resistance'],['Brisk spin','Breathing harder, still able to talk']],easy:'Easy spin',steady:'Steady ride',hard:'Hard ride',off:'Easy spin',cue:'more resistance, stay seated',end:'Easy spin',iv:[30,60]},
+    row:{pre:[['Arms and body','Legs straight, short easy strokes'],['Easy strokes','Full slide: legs, then body, then arms'],['Steady strokes','Push harder with the legs, same slow rate']],easy:'Easy row',steady:'Steady row',hard:'Hard row',off:'Easy row',cue:'drive with the legs, back flat',end:'Easy strokes',iv:[60,60]}}[c.k];
+  if(when==='pre'){thirds(...D.pre);return out}
+  if(c.style==='intervals'){const [w,r]=D.iv,n=Math.max(1,Math.floor((T-120+r)/(w+r)));add(D.easy,'Ease in',60);
+    for(let i=0;i<n;i++){add(D.hard,`${i+1} of ${n} · ${D.cue}`,w);if(i<n-1)add(D.off,'Recover, keep moving',r,true)}
+    add(D.end,'Bring your breathing down',T-60-n*w-(n-1)*r);return out}
+  add(D.easy,'Ease in',60);add(c.style==='easy'?D.easy:D.steady,c.style==='easy'?'Comfortable: you could hold a conversation':'Working, but you could go longer',T-120);add(D.end,'Bring your breathing down',60);return out}
+function cardioBlock(c,when){const ph=cardioPhases(c,when);
+  return{kind:'Cardio',when,title:'Cardio: '+cLabel(c),min:c.min,c,ph,getset:(when==='post'?'Put the weights down safely first. ':'')+CARDIO[c.k].get,fmt:when==='pre'?'Easy pace the whole way. You are warming up, not training yet.':'Take it easier if your legs or grip are done.',moves:cSummary(ph).map(x=>({name:x.name,dose:x.dose}))}}
+// phases as a short list: repeated parts are counted once
+function cSummary(ph){const m=[];ph.forEach(p=>{const e=m.find(x=>x.name===p.name&&x.secs===p.secs);if(e)e.n++;else m.push({name:p.name,secs:p.secs,n:1,detail:p.detail})});
+  const t=x=>x<60||x%60&&x<120?x+' s':x%60?Math.floor(x/60)+' min '+x%60+' s':x/60+' min';return m.map(x=>({name:x.name,detail:x.n>1?x.detail.replace(/^\d+ of \d+ · /,''):x.detail,dose:(x.n>1?x.n+' × ':'')+t(x.secs)}))}
+function withCardio(w){if(!w||w.cardioIn||w.practice)return w;const a=cardioOf(w,'pre'),z=cardioOf(w,'post');if(!a&&!z)return w;
+  const bl=w.blocks.slice();if(z){const i=bl.length&&bl[bl.length-1].kind==='Cool-down'?bl.length-1:bl.length;bl.splice(i,0,cardioBlock(z,'post'))}
+  if(a)bl.unshift(cardioBlock(a,'pre'));return Object.assign({},w,{blocks:bl,cardioIn:1})}
+const cExtra=w=>['pre','post'].reduce((n,k)=>{const c=w&&!w.practice&&cardioOf(w,k);return n+(c?c.min:0)},0);
+const cardioDef=()=>JSON.parse(JSON.stringify(S.cardioDef||{}));
+let cOpen={};
+const segHTML=(wi,when,key,opts,cur,lab)=>`<div class="seg" role="group" aria-label="${esc(lab)}">${opts.map(([v,l])=>`<button type="button" data-cx="${esc([wi,when,key,v].join('|'))}" aria-pressed="${v===cur}">${esc(l)}</button>`).join('')}</div>`;
+function cardioHTML(w,wi,when){if(w.practice)return '';const c=cardioOf(w,when),pre=when==='pre',t=pre?'Cardio before':'Cardio after';
+  const ks=Object.keys(CARDIO).filter(k=>!(pre&&CARDIO[k].post)),notes=[];
+  if(c){const top=w.eqs.some(k=>k==='mace'||k==='club');
+    if(pre&&heavyRope(c))notes.push(`A ${c.rope} rope tires your grip and shoulders${top?', and this workout needs both for the '+esc(eqLabel(w.eqs.filter(k=>k==='mace'||k==='club')).toLowerCase()):''}. A speed rope or 1/4 lb is the better warm-up; save this one for after.`);
+    if(c.k==='run'||c.k==='sprint')notes.push('Voice cues only work while the app is open with the screen on, so keep the phone in your hand or an armband. There is no GPS: type your distance on the log.');
+    if(c.k==='sprint')notes.push('Skip these if your legs are already cooked, or if you have not sprinted in months. Start with a few weeks of steady running instead.');
+    if(!pre&&c.k==='row'&&w.eqs.includes('kb'))notes.push('Rowing works the same back and grip as swings and cleans. If your lower back is tired, take the bike.')}
+  return `<details class="block cardio" data-cwhen="${when}" ${cOpen[when]?'open':''}><summary class="block-head"><span class="bh-t"><span class="chev" aria-hidden="true"></span><h3>${t}<small>${c?c.min+' min':'optional'}</small></h3></span>
+    <span class="bh-a">${c?`<button class="btn ghost small" data-cgo="${wi}:${when}" type="button">Start here</button>`:''}</span><span class="bh-peek">${c?esc(cLabel(c)):'None. Tap to add some'}</span></summary>
+    <div class="block-body">${segHTML(wi,when,'k',[['','None']].concat(ks.map(k=>[k,CARDIO[k].n])),c?c.k:'',t)}
+    ${c?`<div class="cxrow">${segHTML(wi,when,'min',cMins(c.k,when).map(m=>[m,m+' min']),c.min,'Minutes')}${!pre&&c.k!=='sprint'?segHTML(wi,when,'style',Object.entries(CSTYLE),c.style,'Pace'):''}</div>
+    ${c.k==='rope'?`<div class="field"><span>Rope weight</span>${segHTML(wi,when,'rope',ROPES.map(r=>[r,r]),c.rope,'Rope weight')}</div>`:''}
+    <ol class="moves">${cSummary(cardioPhases(c,when)).map(p=>`<li><span class="mv-name">${esc(p.name)}</span><span class="mv-dose">${esc(p.dose)}</span><span class="mv-cue">${esc(p.detail)}</span></li>`).join('')}</ol>${notes.map(n=>`<p class="tip">${n}</p>`).join('')}`:''}
+    <p class="hint">${pre?'Adds to the workout time. It warms the body up; it does not replace the shoulder and grip drills in the warm-up. Sprints are only offered after.':'Adds to the workout time and runs before the cool-down stretches.'}</p>
+    <label class="pairrow check"><input type="checkbox" data-cdef="${wi}:${when}" ${JSON.stringify(cNorm((S.cardioDef||{})[when],when))===JSON.stringify(c)&&c?'checked':''} ${c?'':'disabled'}> Add this to every new workout</label></div></details>`}
+function cardioWire(out,after){
+  out.querySelectorAll('details.cardio').forEach(d=>d.addEventListener('toggle',()=>{cOpen[d.dataset.cwhen]=d.open}));
+  out.querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>{const[wi,when,key,v]=b.dataset.cx.split('|'),w=wkAt(+wi),cur=cardioOf(w,when)||{};
+    const n=key==='k'?(v?cNorm(Object.assign({rope:S.ropeLast},cur,{k:v}),when):null):cNorm(Object.assign({},cur,{[key]:key==='min'?+v:v}),when);
+    if(key==='rope'){S.ropeLast=v;save()}
+    w.cardio=Object.assign({},w.cardio,{[when]:n});cOpen[when]=true;after()});
+  out.querySelectorAll('[data-cdef]').forEach(b=>b.onchange=()=>{const[wi,when]=b.dataset.cdef.split(':');S.cardioDef=Object.assign({},S.cardioDef,{[when]:b.checked?cardioOf(wkAt(+wi),when):null});save()});
+  out.querySelectorAll('[data-cgo]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();const[wi,when]=b.dataset.cgo.split(':');startGuided(wkAt(+wi),when)});
+}
 
 const LEVELS=['Beginner','Intermediate','Advanced'];
 const GOALS={flow:'Flow & mobility',conditioning:'Conditioning',strength:'Strength',mixed:'Mixed'};
@@ -2981,7 +3081,7 @@ function buildWorkout(type,eqs,minutes,opts){
   return{id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),type,eqs,minutes,blocks,opts,avoided:ctx.avoided?rRest:[],built:Date.now(),deload:!opts.noProg&&(opts.light||(opts.around&&opts.around.light)?progOn():deloadActive())};
 }
 
-{const _bw=buildWorkout;buildWorkout=function(){const w=_bw.apply(this,arguments);try{fitAdjust(w)}catch(e){}try{noteGear(w)}catch(e){}freshNote(w);return w}}
+{const _bw=buildWorkout;buildWorkout=function(){const w=_bw.apply(this,arguments);try{fitAdjust(w)}catch(e){}try{noteGear(w)}catch(e){}freshNote(w);w.cardio=cardioDef();return w}}
 {const _rw=refreshWorkout;refreshWorkout=function(){const w=_rw.apply(this,arguments);try{fitAdjust(w)}catch(e){}return w}}
 let current=null,selDay=0,selWk=0;
 function generate(jump){
@@ -3155,13 +3255,13 @@ function plateNeed(w){const loads={},start={},peak={},order=[];
 function needHTML(w){const l=needList(w);if(!l.length)return '';const pn=plateNeed(w);
   return `<div class="need"><div class="eyebrow">You'll need</div><ul>${l.map(n=>`<li class="eq-${n.eq}"><b>${EQ_ICON[n.eq]}${EQ[n.eq].name}</b>${n.rows.map(r=>`<span class="need-r">${r.label?`<span class="need-l">${esc(r.label)}</span>${r.speed?`<i class="tg-sp tg-${r.speed}">${r.speed==='slow'?'Slow change':'Quick change'}</i>`:''} `:''}${esc(r.txt)}${r.plate&&pn.start[r.pid]?`<span class="need-st">Start with ${esc(pn.start[r.pid])} on it</span>`:''}</span>`).join('')}</li>`).join('')}${pn.piles.length?`<li class="need-pl"><b>Plates to have out</b>${pn.piles.map(x=>`<span class="need-r"><span class="need-l">${esc(x.name)}</span> ${esc(x.txt)}</span>`).join('')}</li>`:''}</ul></div>`}
 function workoutHTML(w,wi,heading){const K=wKind(w);
-  return `<div class="sheet"><div class="sheet-head"><div><div class="wkind wk-${K.k}"><b>${K.t}</b><span>${esc(K.name)}${K.when?' · '+esc(K.when):''}</span></div><h2>${GOALS[w.type]} · ${w.minutes} min</h2></div>
+  return `<div class="sheet"><div class="sheet-head"><div><div class="wkind wk-${K.k}"><b>${K.t}</b><span>${esc(K.name)}${K.when?' · '+esc(K.when):''}</span></div><h2>${GOALS[w.type]} · ${w.minutes} min${cExtra(w)?` + ${cExtra(w)} cardio`:''}</h2></div>
     <div class="tags"><span class="tag">${esc(activeSetup().name)}</span><span class="tag">${LEVELS[S.level-1]}</span>${w.eqs.map(k=>`<span class="tag tag-eq eq-${k}">${EQ_ICON[k]}${EQ[k].name}</span>`).join('')}</div></div>
     ${adjustHTML(w,wi)}${needHTML(w)}
     <button class="btn startbtn" data-start="${wi}">▶ Start workout</button>
     ${coachHTML(w,wi)}${progOn()&&!(w.opts&&w.opts.noProg)?gearHTML(w,wi):''}${aroundNote(w)}${avoidedNote(w)}${recoveryTip(w)}
     <div class="foldbar"><button class="link" data-foldall="0" type="button">Collapse all</button><button class="link" data-foldall="1" type="button">Expand all</button></div>
-    ${skippedHTML(w,wi,'warm')}${w.blocks.map((b,bi)=>blockHTML(b,bi,wi)).join('')}${skippedHTML(w,wi,'cool')}
+    ${cardioHTML(w,wi,'pre')}${skippedHTML(w,wi,'warm')}${w.blocks.map((b,bi)=>(b.kind==='Cool-down'&&bi===w.blocks.length-1?cardioHTML(w,wi,'post'):'')+blockHTML(b,bi,wi)).join('')}${w.blocks.length&&w.blocks[w.blocks.length-1].kind==='Cool-down'?'':cardioHTML(w,wi,'post')}${skippedHTML(w,wi,'cool')}
     <div class="go"><button class="btn" id="logThis">Log this workout</button><button class="btn ghost" id="reroll">Build a different ${S.mode==='week'&&!current.single?'version of this day':'workout'}</button></div></div>`;
 }
 /* ---- adjust one plan or program session ----
@@ -3186,7 +3286,7 @@ function adjustHTML(w,wi){if(!sesKey(w)||w.practice)return'';const A=adjInit(w),
     <div class="go"><button class="btn small" type="button" data-adj="apply:${wi}">Update this session</button>${T?`<button class="link" type="button" data-adj="reset:${wi}">Back to the ${src}'s version</button>`:''}</div>
     <p class="hint">Only this ${plan?'day':'session'} changes; the rest of the ${src} stays as it is.${plan?'':' It still counts as this program session when you log it.'}${w.opts&&w.opts.light?' This is a lighter week, so the lighter loads stay.':''}</p>
   </div></details>`}
-function adjCarry(nw,w){['day','weekRef','program','label'].forEach(k=>{if(w[k]!=null)nw[k]=w[k]});return nw}
+function adjCarry(nw,w){['day','weekRef','program','label','cardio'].forEach(k=>{if(w[k]!=null)nw[k]=w[k]});return nw}
 function adjStore(nw,wi){if(current.single){current.single=nw;keepBuilt()}else{current.week[wi]=nw;Store.saveState()}ADJ=null;try{renderContinue()}catch(e){}render();showOut()}
 function adjWire(out){
   out.querySelectorAll('details.adjbox').forEach(d=>d.addEventListener('toggle',()=>{if(ADJ)ADJ.open=d.open}));
@@ -3275,7 +3375,7 @@ function render(){
   $('logThis').onclick=()=>{prefillLog(current.single||current.week[selDay]);go('log')};
   $('reroll').onclick=()=>{
     const w=current.single||current.week[selDay];
-    let nw;NO_TODAY=!!(w.weekRef||w.program);try{nw=Object.assign(buildWorkout(w.type,w.eqs,w.minutes,w.opts),w.day?{day:w.day}:{},w.program?{program:w.program}:{},w.weekRef?{weekRef:w.weekRef}:{},w.tweak?{tweak:w.tweak}:{})}finally{NO_TODAY=false}
+    let nw;NO_TODAY=!!(w.weekRef||w.program);try{nw=Object.assign(buildWorkout(w.type,w.eqs,w.minutes,w.opts),w.day?{day:w.day}:{},{cardio:w.cardio||{}},w.program?{program:w.program}:{},w.weekRef?{weekRef:w.weekRef}:{},w.tweak?{tweak:w.tweak}:{})}finally{NO_TODAY=false}
     if(current.single){current.single=nw;keepBuilt()}else current.week[selDay]=nw;
     render();
   };
@@ -3289,9 +3389,10 @@ function render(){
     if(stepWt(o,eq,d)){if(bl.kind==='Tabata'&&bl.timer)bl.timer.phases=tabataPhases(bl.moves);after()}else{b.disabled=true;b.title=d>0?'Heaviest in your rack':'Lightest in your rack'}});
   out.querySelectorAll('[data-skip]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();const[wi,bi]=b.dataset.skip.split(':').map(Number);skipPrep(wkAt(wi),bi);after()});
   out.querySelectorAll('[data-unskip]').forEach(b=>b.onclick=()=>{const[wi,key]=b.dataset.unskip.split(':');unskipPrep(wkAt(+wi),key);after()});
-  out.querySelectorAll('details.block').forEach(d=>d.addEventListener('toggle',()=>{S.fold=Object.assign({},S.fold);if(d.open)delete S.fold[d.dataset.kind];else S.fold[d.dataset.kind]=true;save()}));
-  out.querySelectorAll('[data-foldall]').forEach(b=>b.onclick=()=>{const open=b.dataset.foldall==='1';out.querySelectorAll('details.block').forEach(d=>{d.open=open})});
-  out.querySelectorAll('[data-t]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();const[wi,bi]=b.dataset.t.split(':').map(Number);startGuided(wkAt(wi),bi)});
+  cardioWire(out,after);
+  out.querySelectorAll('details.block[data-kind]').forEach(d=>d.addEventListener('toggle',()=>{S.fold=Object.assign({},S.fold);if(d.open)delete S.fold[d.dataset.kind];else S.fold[d.dataset.kind]=true;save()}));
+  out.querySelectorAll('[data-foldall]').forEach(b=>b.onclick=()=>{const open=b.dataset.foldall==='1';out.querySelectorAll('details.block[data-kind]').forEach(d=>{d.open=open})});
+  out.querySelectorAll('[data-t]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();const[wi,bi]=b.dataset.t.split(':').map(Number);startGuided(wkAt(wi),bi,null,true)});
   out.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>startGuided(wkAt(+b.dataset.start),0));
   out.querySelectorAll('[data-addwt]').forEach(b=>b.onclick=()=>{const[wi,eq,v]=b.dataset.addwt.split(':'),np=wP(v),w=wkAt(+wi),st=S.eq[eq];if(!np)return;
     if(st&&!st.w.includes(np.key)){st.w.push(np.key);sortRack(st);save();renderRack();renderSetupBar()}
@@ -3301,10 +3402,10 @@ function render(){
   out.querySelectorAll('[data-prog]').forEach(b=>b.onclick=()=>{const[k,wi]=b.dataset.prog.split(':'),w=wkAt(+wi);
     if(k==='undo')undoProg(w);
     if(k==='off'){S.prog=false;save();undoProg(w);const c=$('progSet');if(c)c.checked=false;renderRec()}
-    if(k==='skipdl'&&w.opts&&w.opts.light){const o=Object.assign({},w.opts,{light:false,noProg:false});current.week[+wi]=Object.assign(buildWorkout(w.type,w.eqs,w.opts.fullMin||w.minutes,o),{day:w.day,weekRef:w.weekRef})}
+    if(k==='skipdl'&&w.opts&&w.opts.light){const o=Object.assign({},w.opts,{light:false,noProg:false});current.week[+wi]=Object.assign(buildWorkout(w.type,w.eqs,w.opts.fullMin||w.minutes,o),{day:w.day,weekRef:w.weekRef,cardio:w.cardio||{}})}
     else if(k==='skipdl'){const c=Store.state.coach||{};c.skipDeload=c.deload;c.deload=null;Store.state.coach=c;Store.saveState();undoProg(w);w.opts=Object.assign({},w.opts,{noProg:false});
-      const nw=Object.assign(buildWorkout(w.type,w.eqs,w.minutes,w.opts),w.day?{day:w.day}:{},w.program?{program:w.program}:{},w.weekRef?{weekRef:w.weekRef}:{});if(current.single)current.single=nw;else current.week[+wi]=nw;renderCoach();renderRec()}
-    if(k==='again'){const o=Object.assign({},w.opts);delete o.noProg;const nw=Object.assign(buildWorkout(w.type,w.eqs,w.minutes,o),w.day?{day:w.day}:{},w.program?{program:w.program}:{},w.weekRef?{weekRef:w.weekRef}:{});if(current.single)current.single=nw;else current.week[+wi]=nw}
+      const nw=Object.assign(buildWorkout(w.type,w.eqs,w.minutes,w.opts),w.day?{day:w.day}:{},{cardio:w.cardio||{}},w.program?{program:w.program}:{},w.weekRef?{weekRef:w.weekRef}:{});if(current.single)current.single=nw;else current.week[+wi]=nw;renderCoach();renderRec()}
+    if(k==='again'){const o=Object.assign({},w.opts);delete o.noProg;const nw=Object.assign(buildWorkout(w.type,w.eqs,w.minutes,o),w.day?{day:w.day}:{},{cardio:w.cardio||{}},w.program?{program:w.program}:{},w.weekRef?{weekRef:w.weekRef}:{});if(current.single)current.single=nw;else current.week[+wi]=nw}
     if(current.single)keepBuilt();render()});
 }
 const LIB_EQ=['kb','mace','club','bw'];
@@ -3354,10 +3455,11 @@ function renderLib(){
 
 /* ---------- copy ---------- */
 function workoutText(w,head){
+  w=withCardio(w);
   let t=`${head?head+' — ':''}${GOALS[w.type]} · ${w.minutes} min · ${eqLabel(w.eqs)}\n`;
   w.blocks.forEach(b=>{t+=`\n${b.title.toUpperCase()} (${b.min} min)\n${b.fmt}\n`;
     if(b.flow)t+=b.flow.steps.join(' → ')+`  [${wTxt(b.wt,b.flow.eq)}]\n`;
-    else b.moves.forEach(m=>t+=`- ${m.tag?m.tag+' ':''}${m.name}: ${m.dose}${m.wt?' ['+wTxt(m.wt,m.eq)+']':''}\n`)});
+    else (b.moves||[]).forEach(m=>t+=`- ${m.tag?m.tag+' ':''}${m.name}: ${m.dose}${m.wt?' ['+wTxt(m.wt,m.eq)+']':''}\n`)});
   return t;
 }
 $('copy').onclick=async()=>{
@@ -3397,7 +3499,8 @@ function guidedSteps(w){
   w.blocks.forEach((b,bi)=>{
     const base={bi,block:b.title,kind:b.kind};
     if(bi>0&&gap>0){const cool=b.kind==='Cool-down';
-      steps.push(Object.assign({},base,{name:'Get ready: '+b.title,detail:cool?'Set the equipment down. Stretches next.':`${b.kind}${b.min?' · '+b.min+' min':''}. Look over the moves and set up your equipment.`,rest:true,prep:true,secs:cool?Math.min(gap,10):gap}))}
+      steps.push(Object.assign({},base,{name:'Get ready: '+b.title,detail:cool?'Set the equipment down. Stretches next.':b.kind==='Cardio'?b.getset:`${b.kind}${b.min?' · '+b.min+' min':''}. Look over the moves and set up your equipment.`,rest:true,prep:true,secs:cool?Math.min(gap,10):gap}))}
+    if(b.kind==='Cardio'){b.ph.forEach(p=>steps.push(Object.assign({},base,{name:p.name,detail:p.detail,secs:p.secs,rest:p.rest,card:b.when,cue:p.rest||b.c.k!=='rope'?'':(b.c.rope||'')+(/lb/.test(b.c.rope||'')?' rope':'')})));return}
     if(b.kind==='Warm-up'||b.kind==='Cool-down'){
       const s=b.kind==='Warm-up'?40:50;
       b.moves.forEach((m,i)=>{const h=b.kind==='Warm-up'&&sided(m);
@@ -3441,7 +3544,7 @@ function guidedSteps(w){
   return steps;
 }
 // what one working step is called in each kind of section
-function setWord(kind,n){const w=kind==='Warm-up'||kind==='Cool-down'?'move':kind==='Flow'?'round':kind==='EMOM'?'minute':'set';return n===1?w:w+'s'}
+function setWord(kind,n){const w=kind==='Warm-up'||kind==='Cool-down'?'move':kind==='Flow'?'round':kind==='EMOM'?'minute':kind==='Cardio'?'part':'set';return n===1?w:w+'s'}
 function gSetsHTML(){const s=G.steps[G.i],bi=s.prep?(G.steps[G.i+1]||s).bi:s.bi,b=G.w.blocks[bi];if(!b)return '';
   const tot=G.steps.filter(x=>x.bi===bi&&!x.rest&&!x.prep&&!x.nocount).length;if(tot<2)return '';
   const done=G.steps.filter((x,j)=>j<G.i&&x.bi===bi&&!x.rest&&!x.prep&&!x.nocount).length,cur=!s.rest&&!s.prep&&!s.nocount;
@@ -3587,27 +3690,31 @@ function stepEnd(s){
 /* ---------- resume an unfinished workout ---------- */
 const RESUME_KEY='ironflow-resume';
 function readResume(){try{const r=JSON.parse(localStorage.getItem(RESUME_KEY)||'null');if(r&&r.w&&Date.now()-r.ts<4*864e5)return r}catch(e){}return null}
-function snapGuided(){if(!G||G.done)return;try{localStorage.setItem(RESUME_KEY,JSON.stringify({w:G.w,i:G.i,left:G.left,elapsed:G.elapsed,counts:G.counts,rung:G.rung,total:G.steps.length,name:G.steps[G.i].name,ts:Date.now()}))}catch(e){}}
+function snapGuided(){if(!G||G.done)return;try{localStorage.setItem(RESUME_KEY,JSON.stringify({w:G.w,i:G.i,left:G.left,elapsed:G.elapsed,counts:G.counts,rung:G.rung,cel:G.cel,total:G.steps.length,name:G.steps[G.i].name,ts:Date.now()}))}catch(e){}}
 function clearResume(){try{localStorage.removeItem(RESUME_KEY)}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')snapGuided()});
 window.addEventListener('pagehide',snapGuided);
 
-function startGuided(w,fromBlock,resume){
+function startGuided(w,fromBlock,resume,exact){
+  const w0=w;w=withCardio(w);   // fromBlock counts the workout's own sections, or names a cardio piece ('pre'/'post')
+  if(typeof fromBlock==='string'){fromBlock=Math.max(0,w.blocks.findIndex(b=>b.kind==='Cardio'&&b.when===fromBlock));exact=true}
+  else if((exact||fromBlock)&&w!==w0)fromBlock=Math.max(0,w.blocks.indexOf(w0.blocks[fromBlock]));
   try{actx=actx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
   keepOn();
   if(G)clearInterval(G.iv);
   const steps=guidedSteps(w);let i=0;
   if(fromBlock){i=steps.findIndex(s=>s.bi===fromBlock);if(i<0)i=0}
-  G={w,steps,i,left:steps[i].secs||0,run:true,elapsed:0,counts:{},rung:{},deck:{},card:{},armed:false,done:false};
-  if(resume){G.i=Math.min(resume.i,steps.length-1);G.left=resume.left>0?resume.left:(steps[G.i].secs||0);G.elapsed=resume.elapsed||0;G.counts=resume.counts||{};G.rung=resume.rung||{}}
+  G={w,steps,i,left:steps[i].secs||0,run:true,elapsed:0,counts:{},rung:{},deck:{},card:{},cel:{},armed:false,done:false};
+  if(resume){G.i=Math.min(resume.i,steps.length-1);G.left=resume.left>0?resume.left:(steps[G.i].secs||0);G.elapsed=resume.elapsed||0;G.counts=resume.counts||{};G.rung=resume.rung||{};G.cel=resume.cel||{}}
   snapGuided();
   $('guide').hidden=false;document.documentElement.classList.add('guiding');
   G.iv=setInterval(gTick,1000);gDraw();beep(880,.15);
-  G.pre=null;announceStep(resume?'Picking up '+(w.label||GOALS[w.type])+'.':'Starting '+(w.label||GOALS[w.type])+', '+w.minutes+' minutes.');
+  G.pre=null;announceStep(resume?'Picking up '+(w.label||GOALS[w.type])+'.':'Starting '+(w.label||GOALS[w.type])+', '+w.minutes+' minutes'+(cExtra(w)?' plus '+cExtra(w)+' of cardio':'')+'.');
   try{$('gDone').focus()}catch(e){}
 }
 function gTick(){
   if(!G||!G.run||G.done)return;G.elapsed++;
+  {const c=G.steps[G.i].card;if(c)G.cel[c]=(G.cel[c]||0)+1}   // cardio time actually done, for the log
   if(G.lead){if(G.lead.phase==='count')leadNum();else gClock();return}
   if(G.flash)G.flash--;
   const s=G.steps[G.i];if(!s.secs){gClock();return}
@@ -3709,7 +3816,8 @@ function gDraw(){
 function gClose(){if(!G)return;$('gVoicePanel').hidden=true;$('gVoice').setAttribute('aria-expanded','false');clearInterval(G.iv);G=null;hush();$('guide').hidden=true;document.documentElement.classList.remove('guiding');if(window.Awake)Awake.off();awakeChip('off')}
 function gCounts(){const out=[],add=(bi,n)=>{const b=G.w.blocks[bi];if(b&&n>0)out.push(Object.assign({kind:b.kind,title:b.title,min:b.min,n},b.rungs?{top:b.rungs[b.rungs.length-1]}:{}))};
   Object.keys(G.counts).forEach(bi=>add(bi,G.counts[bi]));Object.keys(G.rung).forEach(bi=>add(bi,G.rung[bi]));Object.keys(G.deck).forEach(bi=>add(bi,52-G.deck[bi].length));return out}
-$('gDone').onclick=()=>{if(!G)return;if(G.done){const w=G.w,mins=Math.max(1,Math.round(G.elapsed/60)),notes=gNotes(),counts=gCounts();gClose();prefillLog(w,{minutes:mins,notes,counts,guided:true});go('log');return}
+$('gDone').onclick=()=>{if(!G)return;if(G.done){const w=G.w,cs=Object.values(G.cel).reduce((a,b)=>a+b,0),mins=Math.max(1,Math.round((G.elapsed-cs)/60)),notes=gNotes(),counts=gCounts(),cardio={};
+  ['pre','post'].forEach(k=>{const c=cardioOf(w,k);if(c&&(G.cel[k]||0)>=30)cardio[k]=Object.assign(c,{min:Math.max(1,Math.round(G.cel[k]/60))})});gClose();prefillLog(w,{minutes:mins,notes,counts,cardio,guided:true});go('log');return}
   if(G.lead){G.lead=null;goSignal(G.steps[G.i]);gDraw();return}   // Start now: skip the countdown
   gGo(1)};
 $('gBack').onclick=()=>gGo(-1);
@@ -4478,7 +4586,8 @@ function recoveryState(){
   const now=Date.now(),f={},last={},sore={};
   for(const g in GROUPS){f[g]=0;last[g]=null;sore[g]=0}
   Store.logs.forEach(l=>{const h=(now-l.ts)/36e5;if(h<0||h>24*10)return;
-    const L=(l.rpe||6)/10*Math.min(2,(l.minutes||30)/30)*4;
+    const L=(l.rpe||6)/10*Math.min(2,Math.max(0,(l.minutes||30)-cardioMin(l))/30)*4;
+    cList(l).forEach(c=>{const C=({easy:4,steady:6,intervals:9}[c.style]||5)/10*Math.min(2,c.min/30)*4,mu=cMus(c);for(const g in mu){if(!(g in f))continue;f[g]+=C*mu[g]*Math.exp(-h/30);if(!last[g]||l.ts>last[g])last[g]=l.ts}});
     for(const g in (l.muscles||{})){if(!(g in f))continue;f[g]+=L*l.muscles[g]*Math.exp(-h/30);if(!last[g]||l.ts>last[g])last[g]=l.ts}});
   Store.checks.forEach(c=>{const h=(now-c.ts)/36e5;if(h<0||h>40||!c.soreness)return;for(const g in c.soreness)if(g in sore)sore[g]=Math.max(sore[g],c.soreness[g]||0)});
   const out={};
@@ -4545,7 +4654,7 @@ function workoutMoves(w){
   w.blocks.forEach(b=>{
     const pw=(wt,eq)=>{const p=wP(wt,unitOf(eq));return p?{wt:p.v,unit:p.u}:{wt:NaN,unit:unitOf(eq)}};
     if(b.flow){out.push(Object.assign({name:b.flow.name,eq:b.flow.eq,flow:true},pw(b.wt,b.flow.eq)));return}
-    if(b.kind==='Warm-up'||b.kind==='Cool-down')return;
+    if(b.kind==='Warm-up'||b.kind==='Cool-down'||b.kind==='Cardio')return;
     if(b.kind==='Practice'){b.moves.forEach(m=>{if(!m.basic)out.push(Object.assign({name:m.fl||m.name,eq:m.eq,flow:!!m.fl},pw(m.wt,m.eq)))});return}
     b.moves.forEach(m=>{if(m.eq&&!out.find(o=>o.name===m.name&&o.eq===m.eq))out.push(Object.assign({name:m.name,eq:m.eq,dbl:/^2 ×/.test(m.wt)},pw(m.wt,m.eq)))});
   });
@@ -4553,13 +4662,36 @@ function workoutMoves(w){
 }
 function prefillLog(w,extra){
   extra=extra||{};
-  pendingLog=w?{type:w.type,eqs:w.eqs.slice(),minutes:extra.minutes||w.minutes,moves:workoutMoves(w),kinds:[...new Set(w.blocks.map(b=>b.kind).filter(k=>k&&k!=='Warm-up'&&k!=='Cool-down'))],emom:(w.blocks.find(b=>b.kind==='EMOM')||{}).repBase||null,counts:extra.counts||[],guided:!!extra.guided,program:w.program||null,wid:w.id||null,weekRef:w.weekRef||null,practice:w.practice||null,title:w.program?w.program.label:w.label?w.label:`${GOALS[w.type]} · ${w.minutes} min${w.day?(w.weekRef&&w.weekRef.wk&&planNorm()&&planNorm().plan.length>1?' (Week '+w.weekRef.wk+' · '+w.day+')':' ('+w.day+' plan)'):''}`}:null;
+  pendingLog=w?{type:w.type,eqs:w.eqs.slice(),minutes:extra.minutes||w.minutes,moves:workoutMoves(w),kinds:[...new Set(w.blocks.map(b=>b.kind).filter(k=>k&&k!=='Warm-up'&&k!=='Cool-down'&&k!=='Cardio'))],cardio:extra.cardio||(w.practice?{}:{pre:cardioOf(w,'pre'),post:cardioOf(w,'post')}),emom:(w.blocks.find(b=>b.kind==='EMOM')||{}).repBase||null,counts:extra.counts||[],guided:!!extra.guided,program:w.program||null,wid:w.id||null,weekRef:w.weekRef||null,practice:w.practice||null,title:w.program?w.program.label:w.label?w.label:`${GOALS[w.type]} · ${w.minutes} min${w.day?(w.weekRef&&w.weekRef.wk&&planNorm()&&planNorm().plan.length>1?' (Week '+w.weekRef.wk+' · '+w.day+')':' ('+w.day+' plan)'):''}`}:null;
   lgFeel={};lgPrac={};
   if(extra.notes)$('lgNotes').value=extra.notes;
   $('lgMin').value='';keepPending();
   renderLogForm();
 }
 let lgEqSel=[],lgFeel={},lgPrac={};
+/* cardio on the log form: kept on pendingLog when a workout is waiting (so a reload keeps it), else in lgCard */
+let lgCard={};
+const lcAll=()=>pendingLog?(pendingLog.cardio||(pendingLog.cardio={})):lgCard;
+const cUnit=k=>k==='row'?'m':S.cardioDu||'mi';
+function logCardio(){const a=lcAll();return ['pre','post'].filter(w=>a[w]&&CARDIO[a[w].k]&&a[w].min>0).map(w=>{const c=a[w],o={when:w,k:c.k,min:Math.round(c.min),style:c.k==='sprint'?'intervals':c.style||'easy'};
+  if(c.k==='rope')o.rope=c.rope||ROPES[0];else if(c.dist>0){o.dist=c.dist;o.du=c.du||cUnit(c.k)}return o})}
+function lcSum(){const el=$('lgCardS'),l=logCardio(),n=l.reduce((a,c)=>a+c.min,0),m=+$('lgMin').value||0;if(el)el.textContent=l.length?l.map(cLabel).join(' + ')+' · '+n+' min':'none';
+  $('lgCardT').textContent=n?`Added on top of the minutes above: ${m} + ${n} = ${m+n} min in your history.`:'Minutes here are added on top of the minutes above.'}
+function renderLogCardio(){const box=$('lgCardBox');if(!box)return;const a=lcAll();
+  const sel=(w,f,opts,cur,lab)=>`<select data-lc="${w}:${f}" aria-label="${lab}">${opts.map(([v,l])=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+  box.innerHTML=[['pre','Before'],['post','After']].map(([w,l])=>{const c=a[w];return `<div class="lcrow"><label class="field"><span>${l}</span>${sel(w,'k',[['','None']].concat(Object.entries(CARDIO).map(([k,x])=>[k,x.n])),c?c.k:'',l+' the workout')}</label>
+    ${c?`<label class="field"><span>Minutes</span><input type="number" min="1" max="240" inputmode="numeric" data-lc="${w}:min" value="${c.min||''}"></label>
+    ${c.k==='sprint'?'':`<label class="field"><span>Pace</span>${sel(w,'style',Object.entries(CSTYLE),c.style||'easy','Pace')}</label>`}
+    ${c.k==='rope'?`<label class="field"><span>Rope</span>${sel(w,'rope',ROPES.map(r=>[r,r]),c.rope||ROPES[0],'Rope weight')}</label>`
+      :`<label class="field"><span>Distance (optional)</span><span class="lcd"><input type="number" min="0" step="any" inputmode="decimal" data-lc="${w}:dist" value="${c.dist||''}" aria-label="Distance">${sel(w,'du',[['mi','mi'],['km','km'],['m','m']],c.du||cUnit(c.k),'Distance unit')}</span></label>`}`:''}</div>`}).join('');
+  box.querySelectorAll('[data-lc]').forEach(el=>{const[w,f]=el.dataset.lc.split(':');const on=()=>{const A=lcAll();
+      if(f==='k'){A[w]=el.value?Object.assign({min:w==='pre'?5:10,style:w==='pre'?'easy':'steady',rope:S.ropeLast||ROPES[0]},A[w],{k:el.value,dist:null,du:cUnit(el.value)}):null;renderLogCardio()}
+      else if(f==='min'||f==='dist')A[w][f]=parseFloat(el.value)||0;
+      else{A[w][f]=el.value;if(f==='rope'){S.ropeLast=el.value;save()}if(f==='du'&&el.value!=='m'){S.cardioDu=el.value;save()}}
+      lcSum();if(pendingLog)keepPending()};
+    if(el.tagName==='SELECT')el.onchange=on;else el.oninput=on});
+  lcSum()}
+const cardioLine=l=>cList(l).map(c=>`${c.when==='pre'?'Before':'After'}: ${cLabel(c)}, ${c.min} min${c.dist?', '+c.dist+' '+c.du:''}`).join(' · ');
 function renderLogForm(){
   $('lgDate').value=$('lgDate').value||todayStr();try{renderLogFor()}catch(e){}
   $('lgType').innerHTML=Object.entries(GOALS).map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
@@ -4598,10 +4730,12 @@ function renderLogForm(){
       b.onclick=()=>{const i=lgEqSel.indexOf(k);i<0?lgEqSel.push(k):lgEqSel.splice(i,1);renderLogForm()};el.appendChild(b)});
   }
   $('rpeOut').textContent=$('lgRpe').value+'/10';
+  if(logCardio().length)$('lgCardio').open=true;renderLogCardio();
   hkForm();
 }
+$('lgMin').addEventListener('input',lcSum);
 $('lgRpe').oninput=()=>{$('rpeOut').textContent=$('lgRpe').value+'/10'};
-$('lgClear').onclick=()=>{pendingLog=null;keepPending();lgFeel={};$('lgNotes').value='';$('lgMin').value='';$('lgDate').value='';$('lgRpe').value=6;renderLogForm()};
+$('lgClear').onclick=()=>{pendingLog=null;lgCard={};keepPending();lgFeel={};$('lgNotes').value='';$('lgMin').value='';$('lgDate').value='';$('lgRpe').value=6;renderLogForm()};
 async function saveLog(hk){
   const msg=$('lgMsg');const date=$('lgDate').value||todayStr();const minutes=+$('lgMin').value;
   if(!minutes||minutes<1){msg.textContent='Enter how many minutes you trained.';msg.hidden=false;return}
@@ -4609,8 +4743,10 @@ async function saveLog(hk){
   const type=$('lgType').value;
   const moves=pendingLog?pendingLog.moves.map((m,i)=>{const v=parseFloat($('lgw-'+i).value);const o={name:m.name,eq:m.eq,wt:isNaN(v)?null:v,unit:m.unit,flow:!!m.flow,dbl:!!m.dbl};if(lgFeel[i])o.feel=lgFeel[i];return o}):[];
   const ts=date===todayStr()?Date.now():new Date(date+'T12:00').getTime();
-  const rec={date,ts,type,minutes,rpe:+$('lgRpe').value,eqs:pendingLog?pendingLog.eqs:lgEqSel.slice(),moves,muscles:musclesFor(moves,type),notes:$('lgNotes').value.trim().slice(0,1000),program:pendingLog&&pendingLog.program?pendingLog.program.key:null,title:pendingLog?pendingLog.title:GOALS[type]+' · '+minutes+' min'};
+  const card=logCardio(),cmin=card.reduce((a,c)=>a+c.min,0);
+  const rec={date,ts,type,minutes:minutes+cmin,rpe:+$('lgRpe').value,eqs:pendingLog?pendingLog.eqs:lgEqSel.slice(),moves,muscles:musclesFor(moves,type),notes:$('lgNotes').value.trim().slice(0,1000),program:pendingLog&&pendingLog.program?pendingLog.program.key:null,title:pendingLog?pendingLog.title:GOALS[type]+' · '+minutes+' min'};
   if(pendingLog){if(pendingLog.kinds.length)rec.kinds=pendingLog.kinds;if(pendingLog.counts.length)rec.counts=pendingLog.counts;if(pendingLog.guided)rec.guided=true;if(pendingLog.emom)rec.emom=pendingLog.emom}
+  if(card.length)rec.cardio=card;
   if(type==='flow'&&date===todayStr()&&restingGroups().length)rec.restFlow=true;
   $('lgSave').disabled=true;$('lgSaveHk').disabled=true;
   let prg=pendingLog&&pendingLog.program,wref=pendingLog&&pendingLog.weekRef;
@@ -4624,7 +4760,7 @@ async function saveLog(hk){
   const gBefore=goalStats(),gAfter=goalStats([rec]),gHit=gBefore&&mondayOf(date)===gAfter.mon&&!gBefore.met&&gAfter.met;
   const recs=recordsIn(rec),recMsg=(recs.list.length?` <b>New best:</b> ${esc(recs.list.join(', '))}.${recs.list.some(x=>/ (kg|lb)$/.test(x))?' Keep every rep clean as the weight climbs.':''}`:'')+(recs.longest?` Your longest session yet.`:'');
   try{await Store.add('log',rec);calSel=date;calMonth=date.slice(0,7);const pFin=prg?markProgDay(prg.id,prg.key,true):false,pNm=pFin&&(PROGRAMS.find(x=>x.id===prg.id)||{}).name;finishedWorkout(wid,wref);const pMast=prac?applyPractice(prac,pmap,date):[];lgFeel={};lgPrac={};if(prac){renderPrograms();renderContinue()}
-    msg.innerHTML=(pMast.length?`<b>Mastered: ${esc(listJoin(pMast))}.</b> `:'')+(pFin?`<b>Program complete: ${esc(pNm)}.</b> Its days are free on your schedule for a new program or plan. `:'')+(gHit?`<b>Weekly goal met.</b> ${gAfter.streak>1?gAfter.streak+'-week streak. ':''}`:'Saved. Nice work. ')+(recMsg?recMsg+' ':'')+(hk?'Sending it to Apple Health: tap ◀ Arc &amp; Iron at the top left to come back. ':'')+'<button class="link" type="button" onclick="go(\'progress\')">See your progress</button>';pendingLog=null;keepPending();$('lgFor').value='';$('lgNotes').value='';$('lgMin').value='';renderLogForm();if(hk)sendHK(rec)}
+    msg.innerHTML=(pMast.length?`<b>Mastered: ${esc(listJoin(pMast))}.</b> `:'')+(pFin?`<b>Program complete: ${esc(pNm)}.</b> Its days are free on your schedule for a new program or plan. `:'')+(gHit?`<b>Weekly goal met.</b> ${gAfter.streak>1?gAfter.streak+'-week streak. ':''}`:'Saved. Nice work. ')+(recMsg?recMsg+' ':'')+(hk?'Sending it to Apple Health: tap ◀ Arc &amp; Iron at the top left to come back. ':'')+'<button class="link" type="button" onclick="go(\'progress\')">See your progress</button>';pendingLog=null;lgCard={};$('lgCardio').open=false;keepPending();$('lgFor').value='';$('lgNotes').value='';$('lgMin').value='';renderLogForm();if(hk)sendHK(rec)}
   catch(e){msg.textContent=e&&e.code==='quota_exceeded'?'Your log is full. Delete a few old entries, then save again.':'That did not save. Check your connection and try again.'}
   $('lgSave').disabled=false;$('lgSaveHk').disabled=false;msg.hidden=false;setTimeout(()=>msg.hidden=true,hk?15000:8000);
 }
@@ -4638,7 +4774,7 @@ const HK_NAME='Arc & Iron workout';
 function isIOS(){return /iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
 function hkOn(){return isIOS()||!!S.hkReady}
 function hkKcal(l){const ws=weighIns(),kg=ws.length?ws[ws.length-1].bodyweight*0.4536:80,r=l.rpe||6,
-  met=r<=3?3:r<=5?4.5:r<=7?6:r<=8?7:8;return Math.max(1,Math.round((met-1)*3.5*kg/200*l.minutes))}
+  met=r<=3?3:r<=5?4.5:r<=7?6:r<=8?7:8;return Math.max(1,Math.round(3.5*kg/200*((met-1)*Math.max(0,l.minutes-cardioMin(l))+cList(l).reduce((a,c)=>a+((CARDIO[c.k].met[c.style]||6)-1)*c.min,0))))}
 function hkStart(l){const d=new Date(l.ts),noon=d.getHours()===12&&d.getMinutes()===0&&d.getSeconds()===0&&d.getMilliseconds()===0;
   const st=new Date(noon?l.ts:l.ts-l.minutes*60000),h=st.getHours(),M=['January','February','March','April','May','June','July','August','September','October','November','December'];
   // plain English so Shortcuts' Get Dates from Input reads it on any iPhone
@@ -5287,7 +5423,7 @@ function renderRec(force){
 }
 /* ---- log calendar: a month grid with every logged workout on its day, and planned sessions ahead ---- */
 let calMonth=null,calSel=null;
-function logLine(l){return `<li><span class="d">${fmtDate(l.ts)}</span><span class="n"><b>${esc(l.title||GOALS[l.type])}</b><small>${l.minutes} min · effort ${l.rpe}/10${l.eqs&&l.eqs.length?' · '+esc(l.eqs.map(k=>EQ[k]?EQ[k].name:k).join(', ')):''}</small>${(l.moves||[]).some(m=>m.wt!=null)?`<small>${esc(l.moves.filter(m=>m.wt!=null).map(m=>`${m.name} ${m.dbl?'2 × ':''}${EQ[m.eq]?wTxt(m.wt+' '+(m.unit||''),m.eq):m.wt+' '+(m.unit||'')}`).join(' · '))}</small>`:''}${l.notes?`<small>${esc(l.notes)}</small>`:''}${hkLink(l)}</span><button class="link" data-del="${esc(l.id)}">Delete</button></li>`}
+function logLine(l){return `<li><span class="d">${fmtDate(l.ts)}</span><span class="n"><b>${esc(l.title||GOALS[l.type])}</b><small>${l.minutes} min · effort ${l.rpe}/10${l.eqs&&l.eqs.length?' · '+esc(l.eqs.map(k=>EQ[k]?EQ[k].name:k).join(', ')):''}</small>${(l.moves||[]).some(m=>m.wt!=null)?`<small>${esc(l.moves.filter(m=>m.wt!=null).map(m=>`${m.name} ${m.dbl?'2 × ':''}${EQ[m.eq]?wTxt(m.wt+' '+(m.unit||''),m.eq):m.wt+' '+(m.unit||'')}`).join(' · '))}</small>`:''}${cardioMin(l)?`<small>${esc(cardioLine(l))}</small>`:''}${l.notes?`<small>${esc(l.notes)}</small>`:''}${hkLink(l)}</span><button class="link" data-del="${esc(l.id)}">Delete</button></li>`}
 function renderCal(){
   const box=$('cal');if(!box)return;const t=todayStr();calMonth=calMonth||t.slice(0,7);calSel=calSel||t;
   const [y,m]=calMonth.split('-').map(Number),first=`${calMonth}-01`,lead=(new Date(first+'T12:00').getDay()+6)%7,dim=new Date(y,m,0).getDate();
@@ -5312,7 +5448,7 @@ function renderCal(){
     <div class="go">${ds<=t?`<button class="btn ghost small" type="button" data-ca="log">${ls.length?'Log another workout for this day':'Log a workout for this day'}</button>`:''}${ds===t?`<button class="btn ghost small" type="button" data-ca="build">${ls.length||pl.length?'Add another workout today':'Build a workout'}</button>`:''}</div>`;
   $('calDay').querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>openDue(pl[+b.dataset.cp]));
   $('calDay').querySelectorAll('[data-ca]').forEach(b=>b.onclick=()=>{
-    if(b.dataset.ca==='log'){pendingLog=null;keepPending();lgFeel={};$('lgNotes').value='';$('lgMin').value='';$('lgDate').value=ds;renderLogForm();try{$('log-h').scrollIntoView({block:'start'})}catch(e){}}
+    if(b.dataset.ca==='log'){pendingLog=null;lgCard={};keepPending();lgFeel={};$('lgNotes').value='';$('lgMin').value='';$('lgDate').value=ds;renderLogForm();try{$('log-h').scrollIntoView({block:'start'})}catch(e){}}
     else{go('build');renderRec(true);try{$('recBox').scrollIntoView({block:'start'})}catch(e){}}});
   wireHK($('calDay'));
   $('calDay').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
@@ -5335,7 +5471,7 @@ function renderTrack(){
   const thisWeek=logs.filter(l=>l.ts>=ws);
   let streak=0;{let w=ws;if(!thisWeek.length)w-=7*DAY;while(logs.some(l=>l.ts>=w&&l.ts<w+7*DAY)){streak++;w-=7*DAY}}
   renderGoal();renderAch();
-  $('stats').innerHTML=[[thisWeek.length,'sessions this week'],[thisWeek.reduce((a,l)=>a+(l.minutes||0),0),'minutes this week']].concat(Store.state.goal?[]:[[streak,'week streak']]).concat([[logs.length,'sessions logged']])
+  $('stats').innerHTML=[[thisWeek.length,'sessions this week'],[thisWeek.reduce((a,l)=>a+(l.minutes||0),0),'minutes this week']].concat(thisWeek.some(cardioMin)?[[thisWeek.reduce((a,l)=>a+cardioMin(l),0),'of them cardio']]:[]).concat(Store.state.goal?[]:[[streak,'week streak']]).concat([[logs.length,'sessions logged']])
     .map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
   // weekly chart
   const weeks=[];for(let i=7;i>=0;i--){const s=ws-i*7*DAY;weeks.push({s,m:logs.filter(l=>l.ts>=s&&l.ts<s+7*DAY).reduce((a,l)=>a+(l.minutes||0),0)})}
@@ -5468,7 +5604,7 @@ function planRotate(w,d){if(!freshOn())return w;
   const o=Object.assign({},w.opts);delete o.noProg;delete o.light;
   const nw=buildWorkout(d.type,d.eqs,d.minutes,o),ni=planMain(nw,d.type);if(ni<0)return w;
   nw.blocks[ni]=w.blocks[mi];try{fitAdjust(nw)}catch(e){}
-  return Object.assign(nw,{opts:w.opts,deload:w.deload})}
+  return Object.assign(nw,{opts:w.opts,deload:w.deload,cardio:w.cardio||{}})}
 /* ---- schedule: what is planned on which date ----
    The weekly plan's days carry weekday names; each program has the weekdays you chose (st.days). upcoming(n) walks the
    next n days from today and places each unfinished session, in order, on the next date with its weekday. The log
