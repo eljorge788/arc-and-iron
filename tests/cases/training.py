@@ -70,3 +70,13 @@ def _(app):
     r = app.open(history()).js("""()=>{const l=Object.assign({},Store.logs[0],{minutes:35,cardio:[{when:'pre',k:'row',min:5,style:'easy'}]});
       const j=JSON.parse(decodeURIComponent(hkURL(l).split('text=')[2]||hkURL(l).split('&text=')[1]));return[j.minutes,j.kcal,j.start]}""")
     assert r[0] == 35 and 100 < r[1] < 400 and r[2].endswith('AM'), r
+
+@test('Rating a pairing: Not for me stops it until allowed again')
+def _(app):
+    app.open(history()); app.js("""()=>{for(const k of ['kb','mace']){S.eq[k].on=true;S.eq[k].w=['10lb','20lb']}S.useSkills=false;S.level=2;let w;for(let i=0;i<200;i++){w=buildWorkout('conditioning',['kb','mace'],30,{format:'intervals'});if(w.blocks.some(b=>pairsIn(b).some(p=>p.v.k==='try')))break}current={single:w};keepBuilt();prefillLog(w);go('log')}""")
+    a, b = app.js("[pendingLog.pairs[0].a,pendingLog.pairs[0].b]"); assert app.js("pendingLog.pairs[0].t") == 1, 'the one being tried should be asked about first'
+    app.click('[data-pf="0:n"]'); app.reload(); app.js("go('log')"); assert app.js("pendingLog.pairs[0].r") == 'n', 'the rating was lost in a reload'
+    app.click('#lgSave'); assert app.saved('ironflow-logs')[-1]['pairs'] == [{'a': a, 'b': b, 'r': 'n'}]
+    P = "([a,b])=>{const f=k=>({eq:k.split(':')[0],name:k.split(':')[1]});return(pairOf(f(a),f(b))||{}).k}"
+    assert app.js(P, [a, b]) == 'no'; app.js("()=>{go('build');document.getElementById('bs-set').open=true}")
+    app.click('[data-pok]'); assert app.js(P, [a, b]) == 'try'; app.reload(); assert app.js(P, [a, b]) == 'try'

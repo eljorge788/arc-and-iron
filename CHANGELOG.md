@@ -5,6 +5,25 @@ Results of every full test run are in [tests/TEST-LOG.md](tests/TEST-LOG.md).
 
 **Version numbers:** the last number goes up for fixes, the middle one for new features, the first for a change so big that old habits or data work differently. The number shows at the bottom of every tab in the app.
 
+## 1.3.0 · 2026-12-23
+
+**Added**
+- **Pairings** (Session settings, on by default): workouts put moves back to back that rest each other, and the workout says why. All 14 pairs and all 6 keep-apart rules are from Chris's approved list, widened only to other versions of the same move.
+- **Trying out:** after mace 360s and 10-to-2s in circuits, the app takes turns with a short hang (needs a bar), a row, a goblet squat and a halo.
+- **Rate a pairing** on the Log tab: Great, Fine or Not for me. Not for me stops it; Session settings lists those with Allow again.
+
+**Changed**
+- New weekly plans and recommended strength days use two tools, not one, so pairs can mix gear. This also closes the known issue from 1.2.0 where a club day had no pull. Plans already running keep their days.
+
+**Measured** (720 thirty-minute workouts, all three tools, Intermediate): strength sections with an approved pair went from about 2% to about 52%; sections with a clashing pair from 6% to 0%. Weekly balance is unchanged (pulling 16%).
+
+**Known issues**
+- About half of strength sections still have no approved pair, because the list doesn't cover every move yet.
+- Programs keep their own moves and order, so pairings don't apply to those parts. Deck of cards is random, so it isn't paired.
+- With slow-to-change adjustable gear, saving a weight change comes before pairing.
+
+**Tests:** full set, 50 of 50, seven of them new. Known bugs put back on purpose: all seven caught, after three got past the first draft of the tests. One of those three was a real fault, fixed before release: goblet squat was offered after a 360 almost five times as often as the other options. Not tested on a real iPhone.
+
 ## 1.2.0 · 2026-12-23
 
 **Added**

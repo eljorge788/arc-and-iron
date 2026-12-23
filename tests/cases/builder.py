@@ -96,6 +96,56 @@ def _(app):
 
 @test('A new weekly plan spreads the families across its days')
 def _(app):
-    # strength days use one tool each and the club has no true pull, so a pull is wanted in most plans, not all
+    # strength days use two tools since 1.3.0, so nearly every plan should hold a pull
     r = app.open().js("()=>{" + GEAR + "S.pathLock=false;S.useSkills=false;S.level=2;S.mode='week';S.goal='strength';S.week={Mon:30,Tue:0,Wed:30,Thu:0,Fri:30,Sat:0,Sun:0};let lo=9,pulls=0;for(let i=0;i<20;i++){generate(true);const c=famZero();planNorm().plan[0].days.forEach(d=>famCount(c,d));lo=Math.min(lo,c.push,c.hinge,c.squat);pulls+=c.pull>=.5}return[lo,pulls,PLAN_FAM]}")
-    assert r[0] >= 1 and r[1] >= 12 and r[2] is None, r
+    assert r[0] >= 1 and r[1] >= 18 and r[2] is None, r
+
+PAIR_KIT = """S.useSkills=false;S.level=2;for(const k of ['kb','mace','club']){S.eq[k].on=true;S.eq[k].w=['10lb','20lb']}S.eq.bw.on=true;S.eq.bw.ext=['home','bar','dip'];
+  const next=b=>{const o=[];if(b.flow||!b.moves)return o;const n=b.moves.length;if(b.kind==='Strength'||b.kind==='Tabata')for(let i=0;i+1<n;i+=2)o.push([b.moves[i],b.moves[i+1]]);else if(['Intervals','EMOM','AMRAP','Ladder'].includes(b.kind)&&n>1)for(let i=0;i<n;i++)o.push([b.moves[i],b.moves[(i+1)%n]]);return o};
+  const many=(n,f)=>{for(let i=0;i<n;i++)for(const [t,s] of [['strength','auto'],['conditioning','intervals'],['conditioning','amrap'],['conditioning','tabata'],['conditioning','emom'],['conditioning','ladder']])buildWorkout(t,activeEq(),30,{format:s}).blocks.forEach(f)};"""
+# Chris's approved list, copied by hand from project doc pairings.md, not read from the app
+APART = [('360', 'Snatch'), ('360', 'One-arm swing'), ('360', 'Farmer carry'), ('10-to-2', 'Farmer carry'), ('Mill', 'One-arm swing'), ('360', 'Pull-up'), ('Mill', 'Chin-up'),
+         ('Bent-over row', 'Two-hand deadlift'), ('Bent-over row', 'Two-hand swing'), ('Offset bent-over row', 'Suitcase deadlift'), ('Overhead press', '360'), ('Overhead press', 'Mill'),
+         ('Turkish get-up', 'Overhead press'), ('Windmill', '360'), ('Forward lunge flag press', 'Thrusters')]
+GOOD = [('Overhead press', 'Bent-over row'), ('Offset press', 'Offset bent-over row'), ('Shield press', 'Gorilla row'), ('Two-hand torch press', 'Pullover'), ('Push-up', 'Inverted row'), ('Dip', 'Pull-up'),
+        ('Mill', 'Goblet squat'), ('Two-hand shield cast', 'Suitcase deadlift'), ('Gravedigger', 'Plank'), ('Two-hand swing', 'Mace front squat'), ('Two-hand swing', 'Push-up'), ('Barbarian squat', 'Single-leg deadlift'),
+        ('Uppercut', 'Halo'), ('360', 'Arch hang'), ('360', 'Bent-over row'), ('360', 'Goblet squat'), ('360', 'Halo')]
+
+@test('Every approved pairing is known, and clashing moves never land side by side')
+def _(app):
+    r = app.open().js("(l)=>{" + PAIR_KIT + """const f=n=>X.find(x=>x.name===n),bad=[];l.good.forEach(([a,b])=>{if(!['ok','try'].includes((pairOf(f(a),f(b))||{}).k))bad.push('not paired: '+a+' + '+b)});
+      l.apart.forEach(([a,b])=>{if(!f(a)||!f(b)||(pairOf(f(a),f(b))||{}).k!=='bad')bad.push('not kept apart: '+a+' + '+b)});
+      const no=new Set(l.apart.flatMap(([a,b])=>[a+'|'+b,b+'|'+a]));let n=0;many(40,b=>next(b).forEach(([x,y])=>{n++;if(no.has(x.name+'|'+y.name)||(pairOf(x,y)||{}).k==='bad')bad.push(b.kind+': '+x.name+' next to '+y.name)}));return[n,bad.slice(0,8)]}""", {'good': GOOD, 'apart': APART})
+    assert r[0] > 500 and not r[1], r
+
+@test('Workouts use approved pairs, mix gear and say why; off means off')
+def _(app):
+    r = app.open().js("()=>{" + PAIR_KIT + """const go=()=>{let n=0,ok=0,mix=0;for(let i=0;i<60;i++)buildWorkout('strength',activeEq(),30).blocks.forEach(b=>{if(b.kind!=='Strength')return;n++;const s=S.pairs;S.pairs=true;if(pairsIn(b).length)ok++;S.pairs=s;next(b).forEach(([a,c])=>mix+=a.eq!==c.eq);if(s!==false&&pairsIn(b).length&&!pairHTML(b).includes(pairsIn(b)[0].v.why.slice(0,12)))throw new Error('no reason shown')});return[ok/n,mix/n]};
+      const on=go();S.pairs=false;return[on,go()]}""")
+    assert r[0][0] >= .4 and r[1][0] < .15 and r[0][1] > .3, r
+
+@test('After a 360 the four options take turns, and the hang is short')
+def _(app):
+    r = app.open().js("()=>{" + PAIR_KIT + """const c={},bad=[];many(400,b=>next(b).forEach(([x,y])=>{if(x.name==='360'||x.name==='10-to-2'){c[y.name]=(c[y.name]||0)+1;if(y.name==='Arch hang'&&!/10.15 s/.test(y.dose))bad.push(b.kind+' '+y.dose)}}));return[c,bad]}""")
+    assert not r[1], r[1]
+    n = {k: r[0].get(k, 0) for k in ('Arch hang', 'Bent-over row', 'Goblet squat', 'Halo')}
+    assert min(n.values()) >= 25 and max(n.values()) <= 2.5 * min(n.values()), n
+
+@test('Program sessions keep their set moves in their set order')
+def _(app):
+    r = app.open().js("()=>{" + PAIR_KIT + """const bad=[];PROGRAMS.forEach(p=>{for(let w=1;w<=p.weeks;w++)for(let d=1;d<=p.days;d++){const s=p.day(w,d);if(!s.force)continue;const mk=()=>buildWorkout(s.type,progEqs(p,s),s.min,{flow:s.flow,format:s.format,force:s.force,reps:s.reps}).blocks.filter(b=>b.moves&&b.moves.some(m=>s.force.includes(m.name))&&!['Warm-up','Strength'].includes(b.kind)).map(b=>b.kind+':'+b.moves.map(m=>m.name)).join(' / ');
+      const want=s.force.filter(n=>{const x=X.find(z=>z.name===n);return x&&activeEq().includes(x.eq)&&xOk(x)}).join();if(!mk().includes(want))bad.push(p.id+w+d+': '+mk()+' wanted '+want)}});return bad}""")
+    assert not r, r[:4]
+
+@test('The last check splits up a clash the picker missed, but leaves program sections alone')
+def _(app):
+    r = app.open().js("()=>{" + PAIR_KIT + """const mk=o=>({opts:o,blocks:[{kind:'Intervals',moves:['360','Snatch','Goblet squat','Two-hand swing','Push-up'].map(n=>mv(X.find(x=>x.name===n),'40 s'))}]});
+      return [{},{force:['360']}].map(o=>{const w=mk(o);pairOrder(w);return w.blocks[0].moves.map(m=>m.name)})}""")
+    ring = r[0] + r[0][:1]; assert not any({'360', 'Snatch'} == set(ring[i:i + 2]) for i in range(5)), r[0]
+    assert r[1] == ['360', 'Snatch', 'Goblet squat', 'Two-hand swing', 'Push-up'], r[1]
+
+@test('Partners you have already rated step back until the rest have had a turn')
+def _(app):
+    r = app.open().js("()=>{" + PAIR_KIT + """Store.logs=[{id:'t1',ts:Date.now()-864e5*30,date:'2026-11-23',type:'conditioning',minutes:20,moves:[],pairs:[]}];for(const a of ['mace:360','mace:10-to-2'])for(const b of ['kb:Goblet squat','kb:Halo','kb:Bent-over row'])Store.logs[0].pairs.push({a,b,r:'o'});
+      const c={};many(150,b=>{if(b.kind==='Tabata')return;next(b).forEach(([x,y])=>{if(x.name==='360'||x.name==='10-to-2')c[y.name]=(c[y.name]||0)+1})});return c}""")
+    rest = [r.get(k, 0) for k in ('Goblet squat', 'Halo', 'Bent-over row')]; assert r.get('Arch hang', 0) > 1.5 * max(rest), r

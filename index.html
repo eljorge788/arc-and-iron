@@ -177,6 +177,7 @@ details.block[open] .bh-peek{display:none}
 .block-body{display:grid;gap:8px;margin-top:8px}
 .cardio .cxrow{display:flex;flex-wrap:wrap;gap:8px}.cardio .cxrow .seg{flex:1 1 200px}
 .lcrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.lcrow input,.lcrow select{width:100%;min-width:0;box-sizing:border-box}.lcd{display:grid;grid-template-columns:1fr 64px;gap:6px}
+.pairs{list-style:none;margin:0;padding:8px 12px;border-left:3px solid var(--good);font-size:.86rem;color:var(--muted);display:grid;gap:4px}.pairs b{color:var(--ink)}#pairOff:empty{display:none}#pairOff{display:grid}
 .foldbar{display:flex;gap:14px;justify-content:flex-end}
 .skipped{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border:1px dashed var(--line);border-radius:8px;padding:8px 12px;color:var(--muted);font-size:.9rem}
 .skipped b{color:var(--ink)}
@@ -848,6 +849,7 @@ html.guiding,html.guiding body{overflow:hidden}
       <div class="prepset"><label class="pairrow check"><input type="checkbox" id="warmSet"> Include a warm-up</label><label class="pairrow check"><input type="checkbox" id="coolSet"> Include a cool-down</label><span class="hint">When one is off, its minutes go to the main workout. You can also skip either on any single workout.</span></div>
       <label class="pairrow check"><input type="checkbox" id="recov"> Work around muscles that need rest (from your Recovery tab)</label>
       <label class="pairrow check"><input type="checkbox" id="balSet"> Balance my week</label><span class="hint">New workouts look at the last 7 days of your log and bring in whatever is behind: pushing, pulling, hinging, squats and lunges, or rotation and swings. Programs keep their set moves.</span>
+      <label class="pairrow check"><input type="checkbox" id="pairSet"> Pair moves that offset each other</label><span class="hint">Puts moves back to back that rest each other, such as a press and a row, mixes gear, and keeps clashing moves apart. Rate a pairing when you log it: Not for me stops it coming back.</span><div id="pairOff"></div>
       <label class="pairrow check"><input type="checkbox" id="freshSet"> Keep workouts fresh</label><span class="hint">New workouts lean toward moves, flows and workout styles you haven't done lately, mix up the warm-up and vary interval timing. Weekly plans keep each day's main lifts from week to week (so you can add weight) and swap the rest; programs keep their set moves.</span>
       <div class="field"><span>Movement limits</span><div id="limBox"></div></div>
       <div class="field"><span>Pause between sections (guided)</span><div class="seg" id="prepSeg"></div><span class="hint">Time to read the next section and set up your equipment. Sections themselves are never split.</span></div>
@@ -908,6 +910,7 @@ html.guiding,html.guiding body{overflow:hidden}
           <div id="lgCardBox"></div><p class="hint" id="lgCardT"></p></details>
         <div class="field" id="lgWtField"><span>Weights you used</span><div id="lgWts"></div>
           <span class="hint">Used a different weight than planned? Change it here with − and + (or type it). The coach starts next time from what you log.</span></div>
+        <div class="field" id="lgPairs" hidden></div>
         <div class="field" id="lgEqField" hidden><span>Equipment used</span><div class="seg" id="lgEq"></div></div>
         <label class="field"><span>Notes</span><textarea id="lgNotes" placeholder="How the 360s felt, anything that pinched, what to try next time"></textarea></label>
         <div class="go"><button class="btn" id="lgSaveHk" hidden>Save + send to Health</button><button class="btn" id="lgSave">Save to log</button><button class="btn ghost" id="lgClear">Clear form</button></div>
@@ -1389,6 +1392,7 @@ const IronNews=(()=>{
 // What's new: add an entry at the top whenever a change users will notice ships (plain words, one line per change)
 IronNews.init({app:'arc-and-iron',label:'Arc & Iron',mount:'newsPanel',btn:'btn ghost small',used:()=>{for(let i=0;i<localStorage.length;i++)if(/^ironflow/.test(localStorage.key(i)))return true;return false},
  list:[
+ {"id":"2026-12-23e","items":["Pairings: workouts now put moves back to back that rest each other, such as a press and a row, mix gear while they do it, and keep clashing moves apart. Each workout says why (Session settings on Build to turn it off).","Being tried out: a short hang, a row, a squat or a halo right after mace 360s and 10-to-2s. Rate any pairing on the Log tab: Great brings it back, Not for me stops it.","New weekly plans: strength days use two tools instead of one."]},
  {"id":"2026-12-23d","items":["Balance my week (Session settings on Build, on by default): new workouts check your last 7 days and bring in whatever is behind, such as pulling when you've mostly pressed. The workout tells you when it does.","Skill paths: the first kettlebell, mace and club presses now come earlier, and workouts for newer lifters now include a press and a row. Nothing you've mastered changes."]},
  {"id":"2026-12-23c","items":["Restoring an old backup file (Back up your data, bottom of any tab) no longer replaces newer settings, skill steps or program progress. It only adds what's missing.","If your phone refuses to save anything at all, a red bar now stays up until it works, with a Try again button."]},
  {"id":"2026-12-23b","items":["If your phone is too full to save a workout or check-in, the app now says it was not saved and keeps what you typed. Before, it said Saved.","If one piece of saved data is ever damaged, the rest is no longer affected, and Continue shows how to roll back to an automatic copy.","The version number now shows at the very bottom of every tab."]},
@@ -1667,6 +1671,13 @@ IronTour.init({app:'arc-and-iron',label:"Arc & Iron",tabSel:".tabs button[data-v
 "x": "New workouts look at the last 7 days of your log and bring in whatever is behind: pushing, pulling, hinging, squats and lunges, or rotation and swings. The workout says when it does.",
 "tab": "build",
 "sel": "#balSet",
+"open": true
+},
+{
+"t": "Pair moves that offset each other",
+"x": "Moves that rest each other go back to back, such as a press and a row, often on different gear. Rate a pairing when you log it: Great brings it back, Not for me stops it. Turned-down ones are listed here.",
+"tab": "build",
+"sel": "#pairSet",
 "open": true
 },
 {
@@ -2323,7 +2334,7 @@ const WEEK=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const DAYTYPES={flow:['flow','strength','flow','conditioning','flow','mixed'],conditioning:['conditioning','strength','conditioning','flow','conditioning','mixed'],strength:['strength','flow','strength','conditioning','strength','mixed'],mixed:['strength','flow','conditioning','mixed','flow','strength']};
 
 // the app's version: raise it with every push and add the same number to the top of CHANGELOG.md (a test checks they match)
-const APP_VERSION='1.2.0';
+const APP_VERSION='1.3.0';
 // saved data that couldn't be read is set aside, never thrown away (ironflow…-damaged); Continue then says how to roll back
 function keepDamaged(k,raw){try{if(raw)localStorage.setItem(k+'-damaged',raw)}catch(e){}}
 const damagedKeys=()=>{const o=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^ironflow.*-damaged$/.test(k))o.push(k)}}catch(e){}return o};
@@ -2638,6 +2649,7 @@ function renderSettings(){
   $('warmSet').checked=S.warm!==false;$('warmSet').onchange=e=>{S.warm=e.target.checked;save()};
   $('coolSet').checked=S.cool!==false;$('coolSet').onchange=e=>{S.cool=e.target.checked;save()};
   $('recov').checked=S.recov!==false;$('recov').onchange=e=>{S.recov=e.target.checked;save()};
+  $('pairSet').checked=pairsOn();$('pairSet').onchange=e=>{S.pairs=e.target.checked;save();renderRec(true)};renderPairOff();
   $('balSet').checked=balOn();$('balSet').onchange=e=>{S.balance=e.target.checked;save();renderRec(true)};
   $('freshSet').checked=S.fresh!==false;$('freshSet').onchange=e=>{S.fresh=e.target.checked;save()};
   if(S.prep==null)S.prep=30;
@@ -2974,7 +2986,83 @@ const PAT_FAM={press:'push',pull:'pull',hinge:'hinge',squat:'squat',lunge:'squat
 const slotOf=x=>{if(x.pat!=='pull')return x.pat;const o=famOf(x);return o.pull?'pull':o.hinge?'hinge':o.rotate?'swing':'core'};
 function balNote(w){const b=w&&w.bal;if(!b||!b.got.length)return '';const t=listJoin(b.got.map(f=>FAMS[f]));return `${t[0].toUpperCase()+t.slice(1)} ${b.got.length>1||b.got[0]==='squat'||b.got[0]==='rotate'?'have':'has'} been light over the last 7 days, so this workout brings ${b.got.length>1||b.got[0]==='squat'||b.got[0]==='rotate'?'them':'it'} in.`}
 
-function pickBalanced(p,n,order){
+/* ---------- pairings ----------
+   Which moves offset each other when done back to back. PAIR_OK and PAIR_APART are Chris's approved list (Dec 23 2026, project doc
+   pairings.md), widened only to other versions of the same move. try:1 = being tried out after mace 360s and 10-to-2s (first → second).
+   pairOf(a,b) = {k:'ok'|'try'|'bad'|'no',why}: 'no' is one the user turned down on the log ("Not for me"), avoided like 'bad'.
+   A log keeps ratings as pairs:[{a,b,r:'g'|'o'|'n'}]; the latest rating counts; S.pairOk[key] = time a turned-down one was allowed again.
+   Strength and Tabata pair moves two by two; intervals, EMOM, AMRAP and ladders go round in a ring; the deck is random, so not paired.
+   Moves a program sets are never changed or reordered. S.pairs, default on. */
+const PUSHUPS=['bw:Incline push-up','bw:Push-up','bw:Close push-up','bw:Decline push-up','bw:Archer push-up'],BEHIND=['mace:360','mace:10-to-2'],
+  MILLS=['club:Mill','club:Reverse mill','club:Switch mill','club:Switch reverse mill','club:Double mill'];
+const PAIR_OK=[
+  [['kb:Overhead press','kb:Push press'],['kb:Bent-over row'],'Press, then row: your shoulders rest while your back works.'],
+  [['mace:Offset press'],['mace:Offset bent-over row'],'Press, then pull, on the same mace.'],
+  [['mace:Shield press'],['kb:Gorilla row'],'Front of the shoulders and chest, then the upper back.'],
+  [['club:Two-hand torch press','club:Torch press'],['kb:Pullover'],'Drive up, then pull down with your lats.'],
+  [PUSHUPS,['bw:Inverted row','bw:Strap row','bw:Strap single-arm row','bw:Door towel row'],'Chest, then back.'],
+  [['bw:Dip','bw:Negative dip','bw:Ring dip'],['bw:Pull-up','bw:Chin-up','bw:Negative pull-up'],'Press down, then pull up.'],
+  [['club:Mill','club:Reverse mill'],['kb:Goblet squat'],'Shoulders and grip rest while your legs work.'],
+  [['club:Two-hand shield cast'],['kb:Suitcase deadlift'],'Light and turning, then heavy and not allowed to turn.'],
+  [['mace:Gravedigger'],['bw:Plank'],'Turn hard, then resist turning.'],
+  [['kb:Two-hand swing'],['mace:Mace front squat'],'Hinge, then squat: your low back gets a break.'],
+  [['kb:Two-hand swing'],PUSHUPS,'Back of the body, then the front.'],
+  [['mace:Barbarian squat','club:Club barbarian squat'],['kb:Single-leg deadlift'],'Squat with a reach, then a slow hinge.'],
+  [['mace:Uppercut'],['kb:Halo'],'Power from the hips, then slow shoulder control.'],
+  [BEHIND,['bw:Arch hang'],'Trying it out: a short hang opens the shoulders after the mace has been behind you.',1],
+  [BEHIND,['kb:Bent-over row'],'Trying it out: does a row settle the shoulders after the mace?',1],
+  [BEHIND,['kb:Goblet squat'],'Trying it out: does a squat give your shoulders and grip a real rest?',1],
+  [BEHIND,['kb:Halo'],'Trying it out: does a slow halo loosen things up after the mace?',1]];
+const PAIR_APART=[
+  [[...BEHIND,...MILLS],['kb:One-arm swing','kb:Hand-to-hand swing','kb:Double swing','kb:One-arm swing ladder','kb:Snatch','kb:Farmer carry','bw:Pull-up','bw:Chin-up','bw:Negative pull-up','bw:L-sit pull-up','bw:Archer pull-up','bw:Muscle-up','bw:Hanging knee raise','bw:Hanging leg raise']],
+  [['kb:Bent-over row','mace:Offset bent-over row','kb:Gorilla row'],['kb:Two-hand deadlift','kb:Suitcase deadlift','kb:Two-hand swing','kb:Double swing']],
+  [['kb:Overhead press','kb:Push press','kb:Clean & press'],[...BEHIND,...MILLS]],
+  [['club:Forward lunge flag press','club:Two-hand forward lunge flag press'],['kb:Thrusters']]];
+const pairsOn=()=>S.pairs!==false;
+const mKey=m=>m.eq+':'+m.name,pKey=(a,b)=>[mKey(a),mKey(b)].sort().join('|');
+const PAIR_IX=(()=>{const o={},put=(l,r,v)=>l.forEach(a=>r.forEach(b=>{o[a+'|'+b]=v;if(v.k!=='try')o[b+'|'+a]=v}));
+  PAIR_OK.forEach(([l,r,why,t])=>put(l,r,{k:t?'try':'ok',why}));PAIR_APART.forEach(([l,r])=>put(l,r,{k:'bad',why:''}));return o})();
+let pairMemo={sig:'',m:{}};
+function pairRates(){const L=Store.logs||[],sig=L.length+'|'+(L.length?L[L.length-1].id:'')+JSON.stringify(S.pairOk||0);if(pairMemo.sig===sig)return pairMemo.m;
+  const m={};L.forEach(l=>(Array.isArray(l.pairs)?l.pairs:[]).forEach(p=>{if(!p||!p.a||!p.b)return;const k=[p.a,p.b].sort().join('|');if(!m[k]||l.ts>=m[k].ts)m[k]={r:p.r,ts:l.ts,a:p.a,b:p.b}}));
+  for(const k in m)if(((S.pairOk||{})[k]||0)>=m[k].ts)delete m[k];pairMemo={sig,m};return m}
+function pairOf(a,b){if(!a||!b||!a.eq||!b.eq)return null;const v=PAIR_IX[mKey(a)+'|'+mKey(b)],r=pairRates()[pKey(a,b)];
+  if(v&&v.k==='bad')return v;
+  if(r&&r.r==='n')return{k:'no',why:''};
+  if(v)return r&&r.r==='g'?{k:'ok',why:v.why.replace(/^Trying it out:.*$/,'You rated this one great.'),g:1}:v;
+  // a bell over your face: nothing hard on the shoulders right beside it
+  const up=x=>x.eq==='kb'&&(x.name==='Turkish get-up'||x.name==='Windmill'),sh=x=>((mvMus(x)||{}).shoulders||0)>=3;
+  if((up(a)&&(sh(b)||up(b)))||(up(b)&&sh(a)))return{k:'bad',why:''};
+  return null}
+// tried pairings not rated yet
+const trialsLeft=()=>{const r=pairRates();return PAIR_OK.some(([l,q,,t])=>t&&q.some(b=>!l.some(a=>r[[a,b].sort().join('|')])))};
+const mvMus=m=>{const x=X.find(z=>z.name===m.name&&z.eq===m.eq);return x?moveMuscles(x):null};
+function pairScore(a,b){const v=pairOf(a,b);if(v)return v.k==='ok'?(v.g?5:3):v.k==='try'?3:-9;
+  const p=mvMus(a)||{},q=mvMus(b)||{};let n=a.eq!==b.eq?.5:0;if((p.grip||0)>=3&&(q.grip||0)>=3)n-=3;if((p.shoulders||0)>=3&&(q.shoulders||0)>=3)n-=1;return n}
+const PAIR_TWO={Strength:1,Tabata:1},PAIR_RING={Intervals:1,EMOM:1,AMRAP:1,Ladder:1};
+function pairLinks(kind,n){const o=[];if(PAIR_TWO[kind])for(let i=0;i+1<n;i+=2)o.push([i,i+1],[i+1,i]);else if(PAIR_RING[kind]&&n>1)for(let i=0;i<n;i++)o.push([i,(i+1)%n]);return o}
+const pairTotal=(ms,kind)=>pairLinks(kind,ms.length).reduce((t,[i,j])=>t+pairScore(ms[i],ms[j]),0);
+const pairBad=(ms,kind)=>pairLinks(kind,ms.length).filter(([i,j])=>pairScore(ms[i],ms[j])<=-9).length;
+/* after a build: put the moves in the order that pairs best. Gear that is slow to change has already set the order, so there it only
+   moves things to break up a keep-apart pair, and never re-pairs strength moves that share a slow piece. */
+function pairOrder(w){if(!pairsOn()||!w||(w.opts&&w.opts.force))return;w.blocks.forEach(b=>{const ms=b.moves;if(b.flow||!ms||ms.length<2||!pairLinks(b.kind,ms.length).length)return;
+    const adj=ms.some(m=>adjOf(m)),slow=ms.some(m=>(adjOf(m)||{}).speed==='slow');
+    if(!(b.kind==='Strength'&&slow)&&!(adj&&!pairBad(ms,b.kind))&&ms.length<=6){let best=ms,bs=pairTotal(ms,b.kind);
+      const go=(done,left)=>{if(!left.length){const t=pairTotal(done,b.kind);if(t>bs+.01){bs=t;best=done}return}left.forEach((m,i)=>go(done.concat(m),left.filter((_,j)=>j!==i)))};
+      if(PAIR_RING[b.kind])go([ms[0]],ms.slice(1));else if(ms.length===4)go([ms[0]],ms.slice(1));
+      if(best!==ms){b.moves=best;if(b.kind==='Strength')best.forEach((m,i)=>{m.tag=(i<2?'A':'B')+(i%2+1)});if(b.kind==='Tabata'&&b.timer)b.timer.phases=tabataPhases(best)}}
+    pairCues(b)})}
+// a hang right after the mace has been behind you is a short one: the grip is already tired
+function pairCues(b){pairLinks(b.kind,b.moves.length).forEach(([i,j])=>{const h=b.moves[j];if(h.name==='Arch hang'&&BEHIND.includes(mKey(b.moves[i]))&&!h.shortHang){h.shortHang=1;h.dose='10–15 s hang, then rest';h.cue='Let go before your grip does. '+(h.cue||'')}})}
+function pairsIn(b){if(!pairsOn()||!b||b.flow||!b.moves)return[];const seen=new Set();return pairLinks(b.kind,b.moves.length).map(([i,j])=>({a:b.moves[i],b:b.moves[j]})).filter(p=>{const v=pairOf(p.a,p.b),k=pKey(p.a,p.b);if(!v||(v.k!=='ok'&&v.k!=='try')||seen.has(k))return false;seen.add(k);p.v=v;return true})}
+function pairHTML(b){const l=pairsIn(b);return l.length?`<ul class="pairs">${l.map(p=>`<li><b>${esc(p.a.name)} + ${esc(p.b.name)}.</b> ${esc(p.v.why)}</li>`).join('')}</ul>`:''}
+// a second tool for a one-tool strength day, so moves can pair across gear
+function pairGear(eqs,all){if(!pairsOn()||eqs.length!==1||all.length<2)return eqs;const k=eqs[0],o=k==='kb'?['mace','club','bw']:['kb','bw','mace','club'],m=o.find(x=>x!==k&&all.includes(x));return m?[k,m]:eqs}
+function pairOffHTML(){const m=pairRates(),l=Object.keys(m).filter(k=>m[k].r==='n');return l.length?`<span class="hint">Pairings you turned down:</span>${l.map(k=>`<span class="trow"><span>${esc(m[k].a.replace(/^\w+:/,''))} + ${esc(m[k].b.replace(/^\w+:/,''))}</span><button class="link" type="button" data-pok="${esc(k)}">Allow again</button></span>`).join('')}`:''}
+function renderPairOff(){const e=$('pairOff');if(!e)return;e.innerHTML=pairOffHTML();e.querySelectorAll('[data-pok]').forEach(b=>b.onclick=()=>{S.pairOk=Object.assign({},S.pairOk,{[b.dataset.pok]:Date.now()});save();renderPairOff()})}
+
+// tryP: the full list, so a narrow section (EMOM) can still offer every partner being tried after a 360 or 10-to-2
+function pickBalanced(p,n,order,how,tryP){
   const used=new Set(),out=[];let guard=0;
   order=order||['hinge','squat','press','pull','swing','lunge','rotate','core'];
   const fresh=freshOn()&&BUILD_CTX&&BUILD_CTX.fresh,C=BUILD_CTX&&BUILD_CTX.fam;if(fresh||C)order=freshOrder(order);
@@ -2985,9 +3073,18 @@ function pickBalanced(p,n,order){
     let c=lead?p.filter(x=>famOf(x)[lead]===1&&!used.has(x.name)):p.filter(x=>(C?slotOf(x):x.pat)===pat&&!used.has(x.name));
     if(!c.length)c=p.filter(x=>!used.has(x.name));
     if(!c.length)break;
+    // how: 'two' = moves pair up (the second of each two comes from the approved list when it can), 'ring' = each leads into the next
+    const prev=pairsOn()&&how&&out.length&&(how==='ring'||out.length%2)?out[out.length-1]:null;
+    if(prev){const good=(tryP&&BEHIND.includes(mKey(prev))&&trialsLeft()?tryP:p).filter(x=>!used.has(x.name)&&['ok','try'].includes((pairOf(prev,x)||{}).k)),g2=lead?good.filter(x=>famOf(x)[lead]===1):good;
+      if(g2.length&&(how==='two'||BEHIND.includes(mKey(prev))||Math.random()<.5))c=g2;
+      // after a 360 or 10-to-2, give each partner still being tried an equal turn, unrated ones first
+      if(how==='ring'&&c===g2&&BEHIND.includes(mKey(prev))&&trialsLeft()){const rt=pairRates(),un=g2.filter(x=>!BEHIND.some(a=>rt[[a,mKey(x)].sort().join('|')]));c=[rnd(un.length?un:g2)]}}
+    if(pairsOn()&&how){const near=(how==='two'?n>2:n<=4)?out:prev?[prev]:[],q=near.length?c.filter(x=>near.every(y=>pairScore(y,x)>-9)):c,q2=q.length?q:p.filter(x=>!used.has(x.name)&&near.every(y=>pairScore(y,x)>-9));if(q2.length)c=q2}
+    // the first of two leans toward moves that have an approved partner here; 360s and 10-to-2s come up more while their partners are being tried
+    const hope=x=>{if(!pairsOn()||!how||prev)return 1;return how==='two'&&p.some(y=>y!==x&&!used.has(y.name)&&(pairOf(x,y)||{}).k==='ok')?5:1},tryUp=x=>how==='ring'&&BEHIND.includes(mKey(x))&&pairsOn()&&trialsLeft()?3:1;
     const need=x=>{if(!C)return 1;const o=famOf(x),k=Object.keys(o);return k.length?k.reduce((a,f)=>a+o[f]*famNeed(C,f),0)/k.reduce((a,f)=>a+o[f],0):.6};
     let ch;
-    if(fresh||C)ch=wPick(c,x=>(x.lvl===S.level?1.5:1)/(1+2.5*fScore('mv',x.name+'|'+x.eq))*need(x));
+    if(fresh||C)ch=wPick(c,x=>(x.lvl===S.level?1.5:1)/(1+2.5*fScore('mv',x.name+'|'+x.eq))*need(x)*hope(x)*tryUp(x)*(prev?Math.max(.15,1+pairScore(prev,x)*.3):1));
     else{const top=c.filter(x=>x.lvl===S.level);ch=(top.length&&Math.random()<.5)?rnd(top):rnd(c)}
     used.add(ch.name);out.push(ch);guard++;if(C)famAdd(C,ch.name,ch.eq,false,1);
   }
@@ -3072,13 +3169,13 @@ const sideDose=(x,r)=>sided(x)?`${Math.ceil(r/2)}/side`:altHands(x)?`${r} reps, 
 function circuitBlock(p,min,o){
   const IV={1:[[30,30],[35,25],[25,35]],2:[[40,20],[30,30],[45,15],[35,25]],3:[[45,15],[40,20],[50,10],[30,15]]}[S.level]||[[40,20]];
   const [w,r]=freshOn()?rnd(IV):IV[0];
-  let n=min<=8?4:min<=14?5:6;const ex=forced(p,o&&o.force)||pickBalanced(p,n);n=ex.length;if(!n)return null;
+  let n=min<=8?4:min<=14?5:6;const ex=forced(p,o&&o.force)||pickBalanced(p,n,null,'ring');n=ex.length;if(!n)return null;
   const rounds=Math.max(1,Math.floor((min*60+60)/(n*(w+r)+60)));
   return{kind:'Intervals',title:'Interval circuit',min,fmt:`${w} s work, ${r} s rest, ${rounds} round${rounds>1?'s':''}. Rest 60 s between rounds.${sideNote(ex,'switch lead side halfway through each interval.')}`,
     moves:ex.map(x=>mv(x,`${w} s`)),timer:{work:w,rest:r,rounds:rounds*n,between:n}};
 }
 function emomBlock(p,min,o){
-  const ex=forced(p,o&&o.force)||pickBalanced(p.filter(x=>x.b||x.pat==='squat'||x.pat==='press'),min>=9?3:2,['hinge','swing','squat','press']);if(!ex.length)return null;
+  const ex=forced(p,o&&o.force)||pickBalanced(p.filter(x=>x.b||x.pat==='squat'||x.pat==='press'),min>=9?3:2,['hinge','swing','squat','press'],'ring',p);if(!ex.length)return null;
   const reps=(o&&o.reps)||(S.level===1?6:S.level===2?8:10);
   return{kind:'EMOM',title:'EMOM',min,repBase:reps,fmt:`Every minute on the minute for ${min} minutes, rotating through the moves. Do the reps, rest the remainder of the minute.${sideNote(ex,'split the reps and switch lead side halfway.')}`,
     moves:ex.map(x=>mv(x,sideDose(x,reps))),timer:{work:60,rest:0,rounds:min}};
@@ -3096,20 +3193,20 @@ function tabataPhases(moves){
 function tabataBlock(p,min,o){
   const k=Math.max(1,Math.min(3,Math.floor((min*60+60)/300)));
   const bil=p.filter(x=>!x.u);const src=bil.length>=k*2?bil:p;
-  let ex=forced(p,o&&o.force)||pickBalanced(src,k*2,['hinge','squat','swing','press','lunge','core']);
+  let ex=forced(p,o&&o.force)||pickBalanced(src,k*2,['hinge','squat','swing','press','lunge','core'],'two');
   if(ex.length<2)return null;ex=ex.slice(0,Math.floor(ex.length/2)*2);const kk=ex.length/2;
   const moves=ex.map(x=>mv(x,'20 s'));
   return{kind:'Tabata',title:'Tabata',min,fmt:`${kk} tabata${kk>1?'s':''}: 20 s hard, 10 s easy, 8 rounds, alternating the two moves.${kk>1?' Rest 60 s between tabatas.':''} Go hard but keep every rep clean.${sideNote(ex,'switch lead side each time the move comes round.')}`,
     moves,timer:{phases:tabataPhases(moves)}};
 }
 function amrapBlock(p,min,o){
-  const ex=forced(p,o&&o.force)||pickBalanced(p,min>=10?4:3);if(!ex.length)return null;
+  const ex=forced(p,o&&o.force)||pickBalanced(p,min>=10?4:3,null,'ring');if(!ex.length)return null;
   const r=(o&&o.reps)||repBase();
   return{kind:'AMRAP',title:`AMRAP ${min}`,min,repBase:r,counter:'rounds',fmt:`As many rounds as possible in ${min} minutes. Move steadily, rest only when form slips, and count your rounds.${sideNote(ex,'split the reps and switch lead side halfway.')}`,
     moves:ex.map(x=>mv(x,sideDose(x,r))),timer:{single:true}};
 }
 function ladderBlock(p,min,o){
-  const ex=forced(p,o&&o.force)||pickBalanced(p.filter(x=>x.pat!=='core'),min>=10?3:2,['hinge','press','squat','pull']);if(!ex.length)return null;
+  const ex=forced(p,o&&o.force)||pickBalanced(p.filter(x=>x.pat!=='core'),min>=10?3:2,['hinge','press','squat','pull'],'ring');if(!ex.length)return null;
   const top=S.level===1?8:S.level===2?10:12;const rungs=[];for(let r=2;r<=top;r+=2)rungs.push(r);
   return{kind:'Ladder',title:'Ladder',min,rungs,counter:'rungs',fmt:`Climb ${rungs.join(', ')} reps of each move${ex.some(x=>x.u)?' (one-handed moves: each rung on each lead side)':''}${ex.some(x=>sided(x)&&!x.u)?' (two-hand club and mace moves: split each rung across both lead sides)':''}. At the top, start again at 2. Rest as needed until time is up.`,
     moves:ex.map(x=>mv(x,rungs.join('-'))),timer:{single:true}};
@@ -3123,7 +3220,7 @@ function deckBlock(p,min,o){
 function strengthBlock(p,min){
   const sp=p.filter(x=>x.load!=='light'&&x.pat!=='swing'&&x.pat!=='rotate');const src=sp.length>=2?sp:p;
   const pairs=min>=20?2:1;const perPair=min/pairs;const sets=Math.max(2,Math.min(5,Math.floor(perPair*60/170)));
-  const ex=pickBalanced(src,pairs*2,['squat','pull','hinge','press','lunge','core']);if(!ex.length)return null;
+  const ex=pickBalanced(src,pairs*2,['squat','pull','hinge','press','lunge','core'],'two');if(!ex.length)return null;
   const reps=S.level===1?'8':S.level===2?'6–8':'5–6';
   return{kind:'Strength',title:'Strength supersets',min,sets,reps,fmt:`Pair moves A1/A2 and B1/B2. ${sets} sets of each pair. Rest 60–90 s after each pair. Leave one or two good reps in the tank.${sideNote(ex,'do the reps on one lead side, then switch.')}`,
     moves:ex.map((x,i)=>Object.assign(mv(x,`${sets}×${sided(x)?perSide(x,reps)+'/side':reps}`),{tag:(i<2?'A':'B')+(i%2+1)}))};
@@ -3171,7 +3268,7 @@ function buildWorkout(type,eqs,minutes,opts){
   return{bal,id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),type,eqs,minutes,blocks,opts,avoided:ctx.avoided?rRest:[],built:Date.now(),deload:!opts.noProg&&(opts.light||(opts.around&&opts.around.light)?progOn():deloadActive())};
 }
 
-{const _bw=buildWorkout;buildWorkout=function(){const w=_bw.apply(this,arguments);try{fitAdjust(w)}catch(e){}try{noteGear(w)}catch(e){}freshNote(w);w.cardio=cardioDef();return w}}
+{const _bw=buildWorkout;buildWorkout=function(){const w=_bw.apply(this,arguments);try{fitAdjust(w)}catch(e){}try{pairOrder(w)}catch(e){console.error(e)}try{noteGear(w)}catch(e){}freshNote(w);w.cardio=cardioDef();return w}}
 {const _rw=refreshWorkout;refreshWorkout=function(){const w=_rw.apply(this,arguments);try{fitAdjust(w)}catch(e){}return w}}
 let current=null,selDay=0,selWk=0;
 function generate(jump){
@@ -3194,7 +3291,7 @@ function generate(jump){
     PLAN_FAM=famZero();const planId='p'+Date.now().toString(36),phases=planPhases(S.planWeeks||4);
     // week 1 is built now; later weeks are built when you reach them so they use your latest logged weights
     const plan=phases.map((ph,k)=>({days:names.map((d,i)=>{
-      const t=types[i];const focus=(t==='mixed'||eqs.length===1)?eqs:[eqs[i%eqs.length]];const ref={id:planId,day:d,wk:k+1};
+      const t=types[i];const focus=(t==='mixed'||eqs.length===1)?eqs:t==='strength'?pairGear([eqs[i%eqs.length]],eqs):[eqs[i%eqs.length]];const ref={id:planId,day:d,wk:k+1};
       if(k===0){let dw;try{dw=buildWorkout(t,focus,S.week[d])}catch(e){PLAN_FAM=null;throw e}famCount(PLAN_FAM,dw);return Object.assign(dw,{day:d,weekRef:ref})}
       const full=S.week[d],light=ph==='light';
       return Object.assign({day:d,type:t,eqs:focus,minutes:light?Math.min(full,Math.max(10,Math.round(full*.7/5)*5)):full,weekRef:ref,stub:1,fullMin:full},light?{light:1}:{});
@@ -3287,7 +3384,7 @@ function blockHTML(b,bi,wi){
     <summary class="block-head"><span class="bh-t"><span class="chev" aria-hidden="true"></span><h3>${esc(b.title)}<small>${b.title===b.kind?'':b.kind+' · '}${b.min} min</small></h3></span>
       <span class="bh-a">${prep?`<button class="link" data-skip="${wi}:${bi}" type="button">Skip</button>`:''}<button class="btn ghost small" data-t="${wi}:${bi}" type="button">Start here</button></span>
       <span class="bh-peek">${count} · ${esc(peek)}</span></summary>
-    <div class="block-body"><p class="fmt">${esc(b.fmt)}</p>${b.adjNote?`<p class="fmt adjnote">⚙ ${esc(b.adjNote)}</p>`:''}${body}</div></details>`;
+    <div class="block-body"><p class="fmt">${esc(b.fmt)}</p>${b.adjNote?`<p class="fmt adjnote">⚙ ${esc(b.adjNote)}</p>`:''}${body}${pairHTML(b)}</div></details>`;
 }
 // collapsed state is remembered per kind of block (Warm-up, Flow, Strength ...)
 const foldOpen=kind=>!((S.fold||{})[kind]);
@@ -3406,10 +3503,11 @@ function swapMove(w,bi,mi){
   if(b.kind==='Strength'){const q=p.filter(x=>x.load!=='light');if(q.length)p=q}
   let c=p.filter(x=>x.pat===m.pat);if(!c.length)c=p.filter(x=>x.eq===m.eq);if(!c.length)c=p;
   if(!c.length)return false;
-  const x=rnd(c);let dose=m.dose;
+  if(pairsOn()){const nb=pairLinks(b.kind,b.moves.length).filter(l=>l.includes(mi)).map(([i,j])=>i===mi?b.moves[j]:b.moves[i]),q=c.filter(x=>nb.every(y=>pairScore(y,x)>-9));if(q.length)c=q}
+  const x=rnd(c);let dose=m.shortHang?'':m.dose;if(!dose){const o=b.moves.find(z=>z!==m&&!z.shortHang);dose=o?o.dose:''}
   if(b.kind==='Strength')dose=`${b.sets}×${sided(x)?perSide(x,b.reps)+'/side':b.reps}`;
   else if(b.repBase)dose=sideDose(x,b.repBase);
-  b.moves[mi]=Object.assign(mv(x,dose),m.tag?{tag:m.tag}:{});
+  b.moves[mi]=Object.assign(mv(x,dose),m.tag?{tag:m.tag}:{});if(pairsOn())pairCues(b);
   if(b.kind==='Tabata')b.timer.phases=tabataPhases(b.moves);
   return true;
 }
@@ -3871,7 +3969,7 @@ function gDraw(){
       (b.flow?`<div class="eyebrow">${esc(b.flow.name)}</div><ol class="flowsteps">${b.flow.steps.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`
         :`<div class="eyebrow">Moves</div><ol class="moves g-list">${(b.moves||[]).map((m,mi)=>`<li><span class="mv-name">${m.tag?`<span class="tag">${esc(m.tag)}</span> `:''}${esc(m.name)}${handsTag(m)}</span><span class="mv-dose">${esc(b.counter==='deck'?'':m.dose||'')}</span>${m.eq?`<span class="g-mctl">${eqBanner(m.eq,m.wt,{light:!m.wt})}${gMoveCtl(s.bi,mi)}</span>`:''}</li>`).join('')}</ol>`)+
       (b.flow?`<div class="g-mctl">${gMoveCtl(s.bi,-1)}</div>`:'')+
-      `<p class="hint">${esc(b.fmt||'')}</p>`}
+      `<p class="hint">${esc(b.fmt||'')}</p>`+pairHTML(b)}
   if(s.list){
     ex+=`<ol class="moves g-list">${s.list.map((m,mi)=>`<li>${eqBanner(m.eq,m.wt)}${gMoveCtl(s.bi,mi)}<span class="mv-name">${m.tag&&s.counter==='deck'?`<span class="tag">${esc(m.tag)}</span> `:''}${esc(m.name)}${handsTag(m)}</span><span class="mv-dose">${esc(s.counter==='deck'?'':m.dose)}</span><span class="mv-cue">${demo(m.name,m.eq)}</span></li>`).join('')}</ol>`;
     if(s.counter==='rounds'){const c=G.counts[s.bi]||0;ex+=`<div class="ctr"><button class="btn ghost" data-g="r-">−</button><div><b>${c}</b><span>rounds</span></div><button class="btn" data-g="r+">+1 round</button></div>${G.w.blocks[s.bi]&&G.w.blocks[s.bi].target?`<p class="hint">Target: ${G.w.blocks[s.bi].target} rounds</p>`:''}`}
@@ -4758,7 +4856,7 @@ function workoutMoves(w){
 }
 function prefillLog(w,extra){
   extra=extra||{};
-  pendingLog=w?{type:w.type,eqs:w.eqs.slice(),minutes:extra.minutes||w.minutes,moves:workoutMoves(w),kinds:[...new Set(w.blocks.map(b=>b.kind).filter(k=>k&&k!=='Warm-up'&&k!=='Cool-down'&&k!=='Cardio'))],cardio:extra.cardio||(w.practice?{}:{pre:cardioOf(w,'pre'),post:cardioOf(w,'post')}),emom:(w.blocks.find(b=>b.kind==='EMOM')||{}).repBase||null,counts:extra.counts||[],guided:!!extra.guided,program:w.program||null,wid:w.id||null,weekRef:w.weekRef||null,practice:w.practice||null,title:w.program?w.program.label:w.label?w.label:`${GOALS[w.type]} · ${w.minutes} min${w.day?(w.weekRef&&w.weekRef.wk&&planNorm()&&planNorm().plan.length>1?' (Week '+w.weekRef.wk+' · '+w.day+')':' ('+w.day+' plan)'):''}`}:null;
+  pendingLog=w?{type:w.type,eqs:w.eqs.slice(),minutes:extra.minutes||w.minutes,moves:workoutMoves(w),kinds:[...new Set(w.blocks.map(b=>b.kind).filter(k=>k&&k!=='Warm-up'&&k!=='Cool-down'&&k!=='Cardio'))],cardio:extra.cardio||(w.practice?{}:{pre:cardioOf(w,'pre'),post:cardioOf(w,'post')}),emom:(w.blocks.find(b=>b.kind==='EMOM')||{}).repBase||null,counts:extra.counts||[],pairs:w.blocks.flatMap(pairsIn).filter((p,i,a)=>a.findIndex(q=>pKey(q.a,q.b)===pKey(p.a,p.b))===i).sort((p,q)=>(q.v.k==='try')-(p.v.k==='try')).slice(0,4).map(p=>({a:mKey(p.a),b:mKey(p.b),t:p.v.k==='try'?1:0})),guided:!!extra.guided,program:w.program||null,wid:w.id||null,weekRef:w.weekRef||null,practice:w.practice||null,title:w.program?w.program.label:w.label?w.label:`${GOALS[w.type]} · ${w.minutes} min${w.day?(w.weekRef&&w.weekRef.wk&&planNorm()&&planNorm().plan.length>1?' (Week '+w.weekRef.wk+' · '+w.day+')':' ('+w.day+' plan)'):''}`}:null;
   lgFeel={};lgPrac={};
   if(extra.notes)$('lgNotes').value=extra.notes;
   $('lgMin').value='';keepPending();
@@ -4767,6 +4865,10 @@ function prefillLog(w,extra){
 let lgEqSel=[],lgFeel={},lgPrac={};
 /* cardio on the log form: kept on pendingLog when a workout is waiting (so a reload keeps it), else in lgCard */
 let lgCard={};
+function renderLogPairs(){const box=$('lgPairs'),l=(pendingLog&&pendingLog.pairs)||[];if(!box)return;box.hidden=!l.length;const nm=k=>esc(k.replace(/^\w+:/,''));
+  box.innerHTML=l.length?`<span>How did these pairings feel?</span><span class="hint">Optional. Great brings it back more often, Not for me stops it.</span>${l.map((p,i)=>`<div class="wtrow"><span>${nm(p.a)} + ${nm(p.b)}${p.t?' <small>trying out</small>':''}</span><div class="feel" role="group" aria-label="How ${nm(p.a)} and ${nm(p.b)} felt together">${[['g','Great'],['o','Fine'],['n','Not for me']].map(([v,t])=>`<button type="button" data-pf="${i}:${v}" aria-pressed="${p.r===v}">${t}</button>`).join('')}</div></div>`).join('')}`:'';
+  box.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{const[i,v]=b.dataset.pf.split(':'),p=l[+i];p.r=p.r===v?undefined:v;keepPending();renderLogPairs()})}
+const PAIR_R={g:'great',o:'fine',n:'not for me'};
 const lcAll=()=>pendingLog?(pendingLog.cardio||(pendingLog.cardio={})):lgCard;
 const cUnit=k=>k==='row'?'m':S.cardioDu||'mi';
 function logCardio(){const a=lcAll();return ['pre','post'].filter(w=>a[w]&&CARDIO[a[w].k]&&a[w].min>0).map(w=>{const c=a[w],o={when:w,k:c.k,min:Math.round(c.min),style:c.k==='sprint'?'intervals':c.style||'easy'};
@@ -4826,7 +4928,7 @@ function renderLogForm(){
       b.onclick=()=>{const i=lgEqSel.indexOf(k);i<0?lgEqSel.push(k):lgEqSel.splice(i,1);renderLogForm()};el.appendChild(b)});
   }
   $('rpeOut').textContent=$('lgRpe').value+'/10';
-  if(logCardio().length)$('lgCardio').open=true;renderLogCardio();
+  if(logCardio().length)$('lgCardio').open=true;renderLogCardio();renderLogPairs();
   hkForm();
 }
 $('lgMin').addEventListener('input',lcSum);
@@ -4843,6 +4945,7 @@ async function saveLog(hk){
   const rec={date,ts,type,minutes:minutes+cmin,rpe:+$('lgRpe').value,eqs:pendingLog?pendingLog.eqs:lgEqSel.slice(),moves,muscles:musclesFor(moves,type),notes:$('lgNotes').value.trim().slice(0,1000),program:pendingLog&&pendingLog.program?pendingLog.program.key:null,title:pendingLog?pendingLog.title:GOALS[type]+' · '+minutes+' min'};
   if(pendingLog){if(pendingLog.kinds.length)rec.kinds=pendingLog.kinds;if(pendingLog.counts.length)rec.counts=pendingLog.counts;if(pendingLog.guided)rec.guided=true;if(pendingLog.emom)rec.emom=pendingLog.emom}
   if(card.length)rec.cardio=card;
+  {const pr=((pendingLog&&pendingLog.pairs)||[]).filter(p=>p.r).map(p=>({a:p.a,b:p.b,r:p.r}));if(pr.length)rec.pairs=pr}
   if(type==='flow'&&date===todayStr()&&restingGroups().length)rec.restFlow=true;
   $('lgSave').disabled=true;$('lgSaveHk').disabled=true;
   let prg=pendingLog&&pendingLog.program,wref=pendingLog&&pendingLog.weekRef;
@@ -4856,7 +4959,7 @@ async function saveLog(hk){
   const gBefore=goalStats(),gAfter=goalStats([rec]),gHit=gBefore&&mondayOf(date)===gAfter.mon&&!gBefore.met&&gAfter.met;
   const recs=recordsIn(rec),recMsg=(recs.list.length?` <b>New best:</b> ${esc(recs.list.join(', '))}.${recs.list.some(x=>/ (kg|lb)$/.test(x))?' Keep every rep clean as the weight climbs.':''}`:'')+(recs.longest?` Your longest session yet.`:'');
   try{await Store.add('log',rec);calSel=date;calMonth=date.slice(0,7);const pFin=prg?markProgDay(prg.id,prg.key,true):false,pNm=pFin&&(PROGRAMS.find(x=>x.id===prg.id)||{}).name;finishedWorkout(wid,wref);const pMast=prac?applyPractice(prac,pmap,date):[];lgFeel={};lgPrac={};if(prac){renderPrograms();renderContinue()}
-    msg.innerHTML=(pMast.length?`<b>Mastered: ${esc(listJoin(pMast))}.</b> `:'')+(pFin?`<b>Program complete: ${esc(pNm)}.</b> Its days are free on your schedule for a new program or plan. `:'')+(gHit?`<b>Weekly goal met.</b> ${gAfter.streak>1?gAfter.streak+'-week streak. ':''}`:'Saved. Nice work. ')+(recMsg?recMsg+' ':'')+(hk?'Sending it to Apple Health: tap ◀ Arc &amp; Iron at the top left to come back. ':'')+'<button class="link" type="button" onclick="go(\'progress\')">See your progress</button>';pendingLog=null;lgCard={};$('lgCardio').open=false;keepPending();$('lgFor').value='';$('lgNotes').value='';$('lgMin').value='';renderLogForm();if(hk)sendHK(rec)}
+    msg.innerHTML=(pMast.length?`<b>Mastered: ${esc(listJoin(pMast))}.</b> `:'')+(pFin?`<b>Program complete: ${esc(pNm)}.</b> Its days are free on your schedule for a new program or plan. `:'')+(gHit?`<b>Weekly goal met.</b> ${gAfter.streak>1?gAfter.streak+'-week streak. ':''}`:'Saved. Nice work. ')+(recMsg?recMsg+' ':'')+(hk?'Sending it to Apple Health: tap ◀ Arc &amp; Iron at the top left to come back. ':'')+'<button class="link" type="button" onclick="go(\'progress\')">See your progress</button>';pendingLog=null;lgCard={};$('lgCardio').open=false;keepPending();renderPairOff();$('lgFor').value='';$('lgNotes').value='';$('lgMin').value='';renderLogForm();if(hk)sendHK(rec)}
   catch(e){msg.textContent=e&&e.code==='phone_refused'?'NOT saved: this phone refused to store it, most likely because storage is full. Your entries are still here. Free up some space, then save again.':e&&e.code==='quota_exceeded'?'Your log is full. Delete a few old entries, then save again.':'That did not save. Check your connection and try again.'}
   $('lgSave').disabled=false;$('lgSaveHk').disabled=false;msg.hidden=false;setTimeout(()=>msg.hidden=true,hk?15000:8000);
 }
@@ -5489,6 +5592,7 @@ function recommend(alt){
   if(due.length&&!alt){minutes=Math.min(minutes,20);why.unshift(`You have ${due.length===1?'a session':due.length+' sessions'} scheduled today (shown above). Do ${due.length===1?'that':'those'} first; this is an optional extra.`)}
   const ar=schedAround();if(ar&&ar.groups.length)why.push(`It goes easy on your ${listJoin(ar.groups.map(g=>GROUPS[g].toLowerCase()))} for ${listJoin(ar.why)}.`);
   const o=Object.assign(format?{format}:{},ar?{around:ar}:{});
+  if(type==='strength')focus=pairGear(focus,eqs);
   const w=buildWorkout(type,focus,minutes,o);if(balNote(w))why.splice(1,0,balNote(w));
   return{w,type,format,eqs:focus,minutes,why:why.slice(0,4),day:today,alt};
 }
@@ -5519,7 +5623,7 @@ function renderRec(force){
 }
 /* ---- log calendar: a month grid with every logged workout on its day, and planned sessions ahead ---- */
 let calMonth=null,calSel=null;
-function logLine(l){return `<li><span class="d">${fmtDate(l.ts)}</span><span class="n"><b>${esc(l.title||GOALS[l.type])}</b><small>${l.minutes} min · effort ${l.rpe}/10${l.eqs&&l.eqs.length?' · '+esc(l.eqs.map(k=>EQ[k]?EQ[k].name:k).join(', ')):''}</small>${(l.moves||[]).some(m=>m.wt!=null)?`<small>${esc(l.moves.filter(m=>m.wt!=null).map(m=>`${m.name} ${m.dbl?'2 × ':''}${EQ[m.eq]?wTxt(m.wt+' '+(m.unit||''),m.eq):m.wt+' '+(m.unit||'')}`).join(' · '))}</small>`:''}${cardioMin(l)?`<small>${esc(cardioLine(l))}</small>`:''}${l.notes?`<small>${esc(l.notes)}</small>`:''}${hkLink(l)}</span><button class="link" data-del="${esc(l.id)}">Delete</button></li>`}
+function logLine(l){return `<li><span class="d">${fmtDate(l.ts)}</span><span class="n"><b>${esc(l.title||GOALS[l.type])}</b><small>${l.minutes} min · effort ${l.rpe}/10${l.eqs&&l.eqs.length?' · '+esc(l.eqs.map(k=>EQ[k]?EQ[k].name:k).join(', ')):''}</small>${(l.moves||[]).some(m=>m.wt!=null)?`<small>${esc(l.moves.filter(m=>m.wt!=null).map(m=>`${m.name} ${m.dbl?'2 × ':''}${EQ[m.eq]?wTxt(m.wt+' '+(m.unit||''),m.eq):m.wt+' '+(m.unit||'')}`).join(' · '))}</small>`:''}${cardioMin(l)?`<small>${esc(cardioLine(l))}</small>`:''}${Array.isArray(l.pairs)&&l.pairs.length?`<small>${esc(l.pairs.map(p=>`${String(p.a).replace(/^\w+:/,'')} + ${String(p.b).replace(/^\w+:/,'')}: ${PAIR_R[p.r]||''}`).join(' · '))}</small>`:''}${l.notes?`<small>${esc(l.notes)}</small>`:''}${hkLink(l)}</span><button class="link" data-del="${esc(l.id)}">Delete</button></li>`}
 function renderCal(){
   const box=$('cal');if(!box)return;const t=todayStr();calMonth=calMonth||t.slice(0,7);calSel=calSel||t;
   const [y,m]=calMonth.split('-').map(Number),first=`${calMonth}-01`,lead=(new Date(first+'T12:00').getDay()+6)%7,dim=new Date(y,m,0).getDate();
