@@ -5,6 +5,22 @@ Results of every full test run are in [tests/TEST-LOG.md](tests/TEST-LOG.md).
 
 **Version numbers:** the last number goes up for fixes, the middle one for new features, the first for a change so big that old habits or data work differently. The number shows at the bottom of every tab in the app.
 
+## 1.6.0 · 2026-12-26
+
+**Added**
+- **Gear for each day of a weekly plan** (Chris's request): checkboxes under each training day, any mix of the four. A day uses only what is ticked, in every week, and when it is rerolled. Left blank, the app picks as before.
+- If a day is set only to gear whose Basics aren't done, no plan is built and the message says which day and why. The plan you had stays.
+
+**Changed**
+- A flow day with three or four tools ticked gets one flow per tool when there are 7 minutes or more for each.
+
+**Known issues**
+- Short days can't always fit everything ticked: 10 minute flow days hold one tool, and three or four tools need about 30 minutes on flow days.
+- Changing the ticks doesn't change a plan already built; build it again.
+- Weekly plans still don't look at your program's sessions when choosing workouts.
+
+**Tests:** full set, 66 of 66 (a first run failed one: the day list didn't follow a gear change, now fixed), three of them new; one builds 720 plan days across every mix of gear and focus. Known bugs put back on purpose: five of five caught. Not tested on a real iPhone.
+
 ## 1.5.0 · 2026-12-23
 
 The "too much" cut. Chris picked all six.

@@ -162,3 +162,32 @@ def _(app):
 def _(app):
     h = history(); h['ironflow'].update({'pairs': False, 'balance': False, 'fresh': False, 'recov': False})
     assert app.open(h).js("pairsOn()&&balOn()&&freshOn()&&!!SMART.rest")
+
+@test('A weekly plan uses the gear ticked for each day, every week')
+def _(app):
+    # every mix of one to four tools, every focus: only the ticked gear, and at 30 minutes all of it nearly every time
+    r = app.open().js("""()=>{for(const k in S.eq){S.eq[k].on=true;if(k!=='bw')S.eq[k].w=['10lb','20lb','30lb']}S.pathLock=false;S.useSkills=false;S.level=2;S.mode='week';S.planWeeks=4;
+      const K=['kb','mace','club','bw'],bad=[];let days=0,full=0;for(const d in S.week)S.week[d]=0;S.week.Mon=S.week.Wed=S.week.Fri=30;
+      const used=w=>{const u=new Set();w.blocks.forEach(b=>b.flow?u.add(b.flow.eq):b.moves.forEach(m=>u.add(m.eq)));return[...u]};
+      for(const g in GOALS)for(let n=1;n<16;n++){const a=K.filter((k,i)=>n>>i&1);S.goal=g;S.weekEq={Mon:a,Wed:['club'],Fri:a};generate();const p=planNorm();
+        p.plan.forEach((x,k)=>x.days.forEach((d,i)=>{const w=ensureBuilt(k,i),want=i===1?['club']:a,u=used(w);days++;if(!w.blocks.length||u.some(e=>!want.includes(e)))bad.push(g+' week '+(k+1)+' '+w.day+' wanted '+want+' got '+u);if(u.length===want.length)full++}))}
+      return[days,bad.slice(0,5),full/days]}""")
+    assert r[0] == 720 and not r[1] and r[2] > .97, r
+
+@test('Bell, club, bell: ticked on the screen, kept after a reload, held by a different version of the day')
+def _(app):
+    h = history(); s = h['ironflow']; s.update({'pathLock': False, 'mode': 'week', 'goal': 'strength', 'week': {'Mon': 30, 'Tue': 0, 'Wed': 30, 'Thu': 0, 'Fri': 30, 'Sat': 0, 'Sun': 0}})
+    app.open(h, tab='build'); app.js("()=>{for(const k of ['kb','mace','club']){S.eq[k].on=true;S.eq[k].w=['10lb','20lb']}save();renderSettings();document.getElementById('bs-set').open=true}")
+    assert not app.page.locator('[data-deq^="Tue"]').count(), 'a rest day should not ask for gear'
+    for k in ('Mon:kb', 'Wed:club', 'Fri:kb'): app.page.check(f'[data-deq="{k}"]')
+    app.reload(); assert app.page.locator('[data-deq]:checked').count() == 3
+    app.js("()=>{S.eq.mace.on=false;save();renderRack()}"); assert not app.page.locator('[data-deq$=":mace"]').count(), 'gear turned off in the setup should leave the day list'
+    app.js("()=>generate(true)"); only = "()=>planNorm().plan.flatMap((x,k)=>x.days.map((d,i)=>{const w=ensureBuilt(k,i);return [...new Set(w.blocks.flatMap(b=>b.flow?[b.flow.eq]:b.moves.map(m=>m.eq)))].join()}))"
+    weeks = app.js("planNorm().plan.length"); assert app.js(only) == ['kb', 'club', 'kb'] * weeks
+    app.js("()=>{for(let i=0;i<5;i++)document.getElementById('reroll').click()}"); assert app.js(only) == ['kb', 'club', 'kb'] * weeks
+
+@test('A day set to gear whose Basics are not done builds nothing and says why')
+def _(app):
+    app.open(history()); was = app.js("()=>{S.mode='week';S.week={Mon:30,Tue:0,Wed:30,Thu:0,Fri:0,Sat:0,Sun:0};S.pathLock=true;for(const k of ['kb','club']){S.eq[k].on=true;S.eq[k].w=['10lb','20lb']}Store.state.path={};pSteps('kb').filter(s=>s.lvl===0).forEach(s=>Store.state.path[s.id]=1);S.weekEq={Mon:['kb'],Wed:['club']};return JSON.stringify(Store.state.week||null)}")
+    app.js("generate(true)"); t = app.js("document.getElementById('msg').textContent"); assert 'No plan built' in t and 'Wednesday' in t and 'Monday' not in t, t
+    assert app.js("JSON.stringify(Store.state.week||null)") == was

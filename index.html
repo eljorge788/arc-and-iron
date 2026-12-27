@@ -127,6 +127,7 @@ section{display:grid;gap:14px}
 .daylist{display:grid;gap:0;border-top:1px solid var(--line)}
 .dayrow{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .dayrow b{font-family:var(--display);font-size:1.1rem;text-transform:uppercase}
+.dayeq{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.dayeq label{display:flex;align-items:center;gap:8px;min-height:44px;font-size:.92rem;font-weight:400;cursor:pointer}
 .dayrow .seg button{padding:6px 8px;font-size:.8rem;font-family:var(--mono)}
 .imp-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .imp-head label{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.05rem;cursor:pointer}
@@ -846,7 +847,7 @@ html.guiding,html.guiding body{overflow:hidden}
       <div class="field" id="minField"><span>Time</span>
         <div class="range"><input type="range" id="minutes" min="10" max="60" step="5" aria-label="Minutes per workout"><output id="minOut"></output></div></div>
       <div class="field" id="pickField"><span>Gear</span><div class="pickeq" id="pickEq" role="group" aria-label="Gear for this workout"></div><span class="hint" id="pickHint">Just for today. Your setup stays the same.</span></div>
-      <div class="field" id="daysField"><span>Time you have each day</span><div class="daylist" id="days"></div><span class="hint" id="daySum"></span></div>
+      <div class="field" id="daysField"><span>Time and gear for each day</span><span class="hint">Tick the gear you want that day. Leave it blank and the app picks.</span><div class="daylist" id="days"></div><span class="hint" id="daySum"></span></div>
       <div class="field" id="lenField"><span>Plan length</span><div class="seg" id="planLen"></div></div>
       <div class="go">
         <button class="btn" id="gen">Build workout</button><p class="tip" id="planMsg" hidden></p>
@@ -1358,6 +1359,7 @@ const IronNews=(()=>{
 // What's new: add an entry at the top whenever a change users will notice ships (plain words, one line per change)
 IronNews.init({app:'arc-and-iron',label:'Arc & Iron',mount:'newsPanel',btn:'btn ghost small',used:()=>{for(let i=0;i<localStorage.length;i++)if(/^ironflow/.test(localStorage.key(i)))return true;return false},
  list:[
+ {"id":"2026-12-26","items":["Weekly plans: tick the gear you want for each training day, any mix of the four, on Build under Weekly plan. Leave a day blank and the app picks."]},
  {"id":"2026-12-23g","items":["Building a workout is simpler: pick your focus, time and gear. Movement limits, voice and the rest are under More options. Balancing your week, pairing moves, keeping workouts fresh and resting sore muscles are now always on.","The workout screen is shorter: tap any move for its cue, demo, weight, hands and swap. Why this workout holds the coach's notes.","Progress now tracks bodyweight and strength. BMI, body fat, tape measurements, daily energy and the muscle growth verdict are gone from the screen; what you entered stays saved.","Achievements went from 63 to 16. Each tool has one badge that moves up as you do. Badges that were dropped are under Earned earlier.","Programs: the six two-tool programs are no longer offered. If you're in one, you can finish it.","The log only asks about pairings we're trying after 360s and 10-to-2s."]},
  {"id":"2026-12-23f","items":["Simpler workouts: the built-in warm-up, cool-down and cardio are gone. Each workout now opens with a short reminder of what to do before and after, and the timer starts with your first move.","The time you pick on Build is now all training. Programs and a plan you are already on keep the same moves and the same amount of work, so their sessions show fewer minutes.","Cardio you already logged stays in your history and still counts.","Fixed: gear icons under You'll need are back to a normal size, and Build my own and Tweak it on the recommended workout take you to the settings."]},
  {"id":"2026-12-23e","items":["Pairings: workouts now put moves back to back that rest each other, such as a press and a row, mix gear while they do it, and keep clashing moves apart. Each workout says why (Session settings on Build to turn it off).","Being tried out: a short hang, a row, a squat or a halo right after mace 360s and 10-to-2s. Rate any pairing on the Log tab: Great brings it back, Not for me stops it.","New weekly plans: strength days use two tools instead of one."]},
@@ -1601,7 +1603,7 @@ IronTour.init({app:'arc-and-iron',label:"Arc & Iron",tabSel:".tabs button[data-v
 },
 {
 "t": "Single workout or weekly plan",
-"x": "Build one session, or a plan of 1, 4 or 6 weeks that steps up and ends with a lighter week.",
+"x": "Build one session, or a plan of 1, 4 or 6 weeks that steps up and ends with a lighter week. For a plan, set the time for each day and tick the gear you want; leave gear blank and the app picks. A short day may not fit all four.",
 "tab": "build",
 "sel": "#mode",
 "open": true
@@ -2172,7 +2174,7 @@ const WEEK=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const DAYTYPES={flow:['flow','strength','flow','conditioning','flow','mixed'],conditioning:['conditioning','strength','conditioning','flow','conditioning','mixed'],strength:['strength','flow','strength','conditioning','strength','mixed'],mixed:['strength','flow','conditioning','mixed','flow','strength']};
 
 // the app's version: raise it with every push and add the same number to the top of CHANGELOG.md (a test checks they match)
-const APP_VERSION='1.5.0';
+const APP_VERSION='1.6.0';
 // saved data that couldn't be read is set aside, never thrown away (ironflow…-damaged); Continue then says how to roll back
 function keepDamaged(k,raw){try{if(raw)localStorage.setItem(k+'-damaged',raw)}catch(e){}}
 const damagedKeys=()=>{const o=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^ironflow.*-damaged$/.test(k))o.push(k)}}catch(e){}return o};
@@ -2183,11 +2185,19 @@ let S=JSON.parse(JSON.stringify(DEFAULT)), fromStore=false;
 try{const raw=localStorage.getItem('ironflow');if(raw){const p=JSON.parse(raw);delete p.days;S=Object.assign(S,p);if(!S.week)S.week=JSON.parse(JSON.stringify(DEFAULT.week));fromStore=true}}catch(e){try{keepDamaged('ironflow',localStorage.getItem('ironflow'))}catch(x){}}
 const FIRST_RUN=!fromStore;   // nothing saved on this device when the app opened
 const DAYOPTS=[0,10,15,20,30,45,60];
+/* S.weekEq = {Mon:['kb'], ...}: the gear ticked for each weekday of a weekly plan. None ticked = the app picks.
+   Ticked days carry picked:1 (on the stub and in opts), so every week, reroll and refresh uses that gear and nothing else. */
 function renderDays(){
+  if(!S.weekEq||typeof S.weekEq!=='object')S.weekEq={};
   const el=$('days');el.innerHTML='';
   WEEK.forEach(d=>{const row=document.createElement('div');row.className='dayrow';
     row.innerHTML=`<b>${d}</b><div class="seg" role="group" aria-label="${d} minutes">${DAYOPTS.map(m=>`<button data-m="${m}" aria-pressed="${(S.week[d]||0)===m}">${m?m:'Rest'}</button>`).join('')}</div>`;
     row.querySelectorAll('button').forEach(b=>b.onclick=()=>{S.week[d]=+b.dataset.m;save();renderDays()});
+    const own=Object.keys(EQ).filter(k=>eqUsable(S.eq,k));
+    if(S.week[d]>0&&own.length>1){const box=document.createElement('div');box.className='dayeq';box.setAttribute('role','group');box.setAttribute('aria-label',d+' gear');
+      box.innerHTML=own.map(k=>`<label><input type="checkbox" data-deq="${d}:${k}"${(S.weekEq[d]||[]).includes(k)?' checked':''}> ${EQ[k].name}</label>`).join('');
+      box.querySelectorAll('input').forEach(c=>c.onchange=()=>{const k=c.dataset.deq.split(':')[1],l=(S.weekEq[d]||[]).filter(x=>x!==k);if(c.checked)l.push(k);S.weekEq[d]=Object.keys(EQ).filter(x=>l.includes(x));save()});
+      row.appendChild(box)}
     el.appendChild(row)});
   const on=WEEK.filter(d=>S.week[d]>0);const tot=on.reduce((a,d)=>a+S.week[d],0);
   $('daySum').textContent=on.length?`${on.length} training day${on.length>1?'s':''}, ${tot} minutes total.`:'Pick at least one day.';
@@ -2415,7 +2425,7 @@ function renderRack(){
   $('gearSum').textContent=activeSetup().name;
   $('suName').value=activeSetup().name;
   $('suDel').hidden=S.setups.length<2;
-  renderSetupBar();
+  renderSetupBar();renderDays();   // the gear offered for each plan day follows the setup
 }
 // Bodyweight in the rack: on/off and the extras you have (no weights)
 function bwRackCard(k,st){if(!Array.isArray(st.ext))st.ext=['home'];const div=document.createElement('div');div.className='implement bwcard'+(st.on?'':' off');
@@ -3084,7 +3094,9 @@ function buildWorkout(type,eqs,minutes,opts){
   const add=b=>b&&blocks.push(b);
   if(type==='flow'){
     const fe=opts.flow?eqs:flowEqs;
-    if(main<=12)add(flowBlock(fe,main,used,opts.flow));
+    const n=opts.picked&&!opts.flow&&eqs.length>2?Math.min(eqs.length,Math.floor(main/7)):0;   // hand-picked gear: a flow for each tool, 7 minutes or more apiece
+    if(n>2)split(main,Array(n).fill(1/n)).forEach((x,i,a)=>{if(!i)a.eq=eqs.slice().sort(()=>Math.random()-.5);add(flowBlock([a.eq[i]],x,used))});
+    else if(main<=12)add(flowBlock(fe,main,used,opts.flow));
     else{const[a,b]=split(main,[.55,.45]);add(flowBlock(fe,a,used,opts.flow));add(flowBlock(eqs,b,used)||condBlock(p,b,fmt,opts))}
   }else if(type==='conditioning'){
     if(main<=16)add(condBlock(p,main,fmt,opts));
@@ -3102,7 +3114,11 @@ function buildWorkout(type,eqs,minutes,opts){
   return{bal,id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),type,eqs,minutes,blocks,opts,avoided:ctx.avoided?rRest:[],built:Date.now(),deload:!opts.noProg&&(opts.light||(opts.around&&opts.around.light)?progOn():deloadActive())};
 }
 
-{const _bw=buildWorkout;buildWorkout=function(){const w=_bw.apply(this,arguments);try{fitAdjust(w)}catch(e){}try{pairOrder(w)}catch(e){console.error(e)}try{noteGear(w)}catch(e){}freshNote(w);return w}}
+// a day with hand-picked gear should use all of it: build a few and keep the one that uses the most (a short session can't always fit four)
+const eqsUsed=w=>new Set((w.blocks||[]).flatMap(b=>b.flow?[b.flow.eq]:(b.moves||[]).map(m=>m.eq)).filter(Boolean));
+function mostGear(eqs,make){let best=null,n=-1;for(let i=0;i<30&&n<eqs.length;i++){const w=make(),u=eqsUsed(w).size;if(u>n){best=w;n=u}}return best}
+{const _bw=buildWorkout;buildWorkout=function(type,eqs,minutes,opts){const make=()=>{const w=_bw(type,eqs,minutes,opts);try{fitAdjust(w)}catch(e){}try{pairOrder(w)}catch(e){console.error(e)}return w};
+  const w=opts&&opts.picked?mostGear(eqs,make):make();try{noteGear(w)}catch(e){}freshNote(w);return w}}
 {const _rw=refreshWorkout;refreshWorkout=function(){const w=_rw.apply(this,arguments);try{fitAdjust(w)}catch(e){}return w}}
 let current=null,selDay=0,selWk=0;
 function generate(jump){
@@ -3114,7 +3130,9 @@ function generate(jump){
     const nb=needBasics(eqs);
     if(nb.length===eqs.length){m.innerHTML=`Weekly plans open once you finish the Basics on a skill path. Your ${esc(eqNames(nb))} ${nb.length>1?'paths start':'path starts'} with how to pick it up, set it down and hold it. <button class="link" type="button" onclick="goPaths('${nb[0]}')">Go to Basics</button> · Single workouts are open now.`;m.hidden=false;return}
     if(nb.length){nb.forEach(k=>eqs.splice(eqs.indexOf(k),1));m.innerHTML=`This plan leaves out your ${esc(eqNames(nb))} until ${nb.length>1?'their':'its'} Basics are done. <button class="link" type="button" onclick="goPaths('${nb[0]}')">Go to Basics</button>`;m.hidden=false}
-    const names=WEEK.filter(d=>S.week[d]>0);
+    const names=WEEK.filter(d=>S.week[d]>0),own=activeEq(),tick=d=>((S.weekEq||{})[d]||[]).filter(k=>own.includes(k)),pick=d=>tick(d).filter(k=>eqs.includes(k));
+    const stuck=names.filter(d=>tick(d).length&&!pick(d).length);
+    if(stuck.length){const g=[...new Set(stuck.flatMap(tick))];m.innerHTML=`No plan built: ${esc(listJoin(stuck.map(d=>WEEKFULL[d])))} ${stuck.length>1?'use':'uses'} only your ${esc(eqNames(g))}, and ${g.length>1?'their':'its'} Basics aren't done yet. Tick other gear or <button class="link" type="button" onclick="goPaths('${g[0]}')">go to Basics</button>.`;m.hidden=false;return}
     if(!names.length){m.textContent='Pick minutes for at least one day of the week.';m.hidden=false;return}
     const types=[];for(let i=0;i<names.length;i++)types.push(DAYTYPES[S.goal][i%DAYTYPES[S.goal].length]);
     // put strength work on the longer days and flow on the shorter ones when day lengths differ
@@ -3125,10 +3143,10 @@ function generate(jump){
     PLAN_FAM=famZero();const planId='p'+Date.now().toString(36),phases=planPhases(S.planWeeks||4);
     // week 1 is built now; later weeks are built when you reach them so they use your latest logged weights
     const plan=phases.map((ph,k)=>({days:names.map((d,i)=>{
-      const t=types[i];const focus=(t==='mixed'||eqs.length===1)?eqs:t==='strength'?pairGear([eqs[i%eqs.length]],eqs):[eqs[i%eqs.length]];const ref={id:planId,day:d,wk:k+1};
-      if(k===0){let dw;try{dw=buildWorkout(t,focus,S.week[d])}catch(e){PLAN_FAM=null;throw e}famCount(PLAN_FAM,dw);return Object.assign(dw,{day:d,weekRef:ref})}
+      const t=types[i],pk=pick(d);const focus=pk.length?pk:(t==='mixed'||eqs.length===1)?eqs:t==='strength'?pairGear([eqs[i%eqs.length]],eqs):[eqs[i%eqs.length]];const ref={id:planId,day:d,wk:k+1};
+      if(k===0){let dw;try{dw=buildWorkout(t,focus,S.week[d],pk.length?{picked:1}:{})}catch(e){PLAN_FAM=null;throw e}famCount(PLAN_FAM,dw);return Object.assign(dw,{day:d,weekRef:ref})}
       const full=S.week[d],light=ph==='light';
-      return Object.assign({day:d,type:t,eqs:focus,minutes:light?Math.min(full,Math.max(10,Math.round(full*.7/5)*5)):full,weekRef:ref,stub:1,fullMin:full},light?{light:1}:{});
+      return Object.assign({day:d,type:t,eqs:focus,minutes:light?Math.min(full,Math.max(10,Math.round(full*.7/5)*5)):full,weekRef:ref,stub:1,fullMin:full},light?{light:1}:{},pk.length?{picked:1}:{});
     })}));
     PLAN_FAM=null;archivePlan();Store.state.week={id:planId,created:Date.now(),goal:S.goal,setup:activeSetup().name,weeks:phases.length,phases,plan,done:{},skip:{},np:1};
     current={week:plan[0].days};selWk=0;selDay=0;
@@ -5430,11 +5448,11 @@ function refreshWorkout(src){
 }
 function ensureBuilt(k,i){const p=planNorm();if(!p||!p.plan[k])return null;const d=p.plan[k].days[i];if(!d||!d.stub)return d;
   let w;
-  if(d.light)w=buildWorkout(d.type,d.eqs,d.minutes,{light:true,fullMin:d.fullMin});
+  if(d.light)w=buildWorkout(d.type,d.eqs,d.minutes,Object.assign({light:true,fullMin:d.fullMin},d.picked?{picked:1}:{}));
   else{const und=x=>x&&x.tweak&&x.tweak.base?x.tweak.base:x,prev=und(k>0&&p.plan[k-1].days[i]),src=prev&&!prev.stub&&!(prev.opts&&prev.opts.light)?prev:und(p.plan[0].days[i]);
     try{w=src&&!src.stub?refreshWorkout(src):null}catch(e){w=null}
     if(w)try{w=planRotate(w,d)}catch(e){}
-    if(!w)w=buildWorkout(d.type,d.eqs,d.minutes)}
+    if(!w)w=buildWorkout(d.type,d.eqs,d.minutes,d.picked?{picked:1}:{})}
   p.plan[k].days[i]=Object.assign(w,{day:d.day,weekRef:d.weekRef});Store.saveState();return p.plan[k].days[i]}
 /* Later plan weeks keep the day's main block (the Strength block on strength and mixed days, the first Flow on flow
    days, the first conditioning block on conditioning days) so its weights keep progressing, and take every other block
@@ -5444,8 +5462,9 @@ function planMain(w,type){const want={strength:'Strength',mixed:'Strength',flow:
 function planRotate(w,d){if(!freshOn())return w;
   const mi=planMain(w,d.type);if(mi<0)return w;
   const o=Object.assign({},w.opts);delete o.noProg;delete o.light;
-  const nw=buildWorkout(d.type,d.eqs,d.minutes,o),ni=planMain(nw,d.type);if(ni<0)return w;
-  nw.blocks[ni]=w.blocks[mi];try{fitAdjust(nw)}catch(e){}
+  const make=()=>{const nw=buildWorkout(d.type,d.eqs,d.minutes,o),ni=planMain(nw,d.type);if(ni<0)return w;
+    nw.blocks[ni]=w.blocks[mi];try{fitAdjust(nw)}catch(e){}return nw};
+  const nw=d.picked?mostGear(d.eqs,make):make();if(nw===w)return w;
   return Object.assign(nw,{opts:w.opts,deload:w.deload})}
 /* ---- schedule: what is planned on which date ----
    The weekly plan's days carry weekday names; each program has the weekdays you chose (st.days). upcoming(n) walks the

@@ -14,3 +14,5 @@ Every full run of `python3 tests/run.py` adds a row by itself, newest at the bot
 | 2026-12-23 13:53 | 1.4.0 | 2eb384c + changes | FAIL 54/55 | builder 17/17, data 15/15, library 4/4, screens 8/8, training 10/11 | Cardio logged before it was removed still shows and still counts: 0 |
 | 2026-12-23 13:56 | 1.4.0 | 2eb384c + changes | PASS 55/55 | builder 17/17, data 15/15, library 4/4, screens 8/8, training 11/11 | - |
 | 2026-12-23 14:26 | 1.5.0 | 494e616 + changes | PASS 63/63 | builder 18/18, data 17/17, library 5/5, screens 10/10, training 13/13 | - |
+| 2026-12-26 21:18 | 1.6.0 | b5741c4 + changes | FAIL 65/66 | builder 20/21, data 17/17, library 5/5, screens 10/10, training 13/13 | Bell, club, bell: ticked on the screen, kept after a reload, held by a different version of the day: gear turned off in the setup should leave the day list |
+| 2026-12-26 21:21 | 1.6.0 | b5741c4 + changes | PASS 66/66 | builder 21/21, data 17/17, library 5/5, screens 10/10, training 13/13 | - |
