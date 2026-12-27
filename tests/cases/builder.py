@@ -191,3 +191,26 @@ def _(app):
     app.open(history()); was = app.js("()=>{S.mode='week';S.week={Mon:30,Tue:0,Wed:30,Thu:0,Fri:0,Sat:0,Sun:0};S.pathLock=true;for(const k of ['kb','club']){S.eq[k].on=true;S.eq[k].w=['10lb','20lb']}Store.state.path={};pSteps('kb').filter(s=>s.lvl===0).forEach(s=>Store.state.path[s.id]=1);S.weekEq={Mon:['kb'],Wed:['club']};return JSON.stringify(Store.state.week||null)}")
     app.js("generate(true)"); t = app.js("document.getElementById('msg').textContent"); assert 'No plan built' in t and 'Wednesday' in t and 'Monday' not in t, t
     assert app.js("JSON.stringify(Store.state.week||null)") == was
+
+@test('The plan builder shows what a running program does each day, and flags only hard days that touch')
+def _(app):
+    from harness import ms, day
+    h = history(); h['ironflow'].update({'pathLock': False, 'mode': 'week', 'goal': 'strength', 'week': {'Mon': 0, 'Tue': 30, 'Wed': 0, 'Thu': 30, 'Fri': 0, 'Sat': 30, 'Sun': 0}})
+    h['ironflow-state']['programs'] = []; app.open(h, tab='build')
+    assert not app.page.locator('[data-dw]').count(), 'nothing extra without a program'
+    # Iron Hybrid is strength, flow, conditioning, mixed; a strength plan is strength, flow, strength
+    h['ironflow-state']['programs'] = [{'id': 'hybrid', 'start': ms(day(3)), 'done': {'w1d1': ms(day(2))}, 'days': ['Mon', 'Wed', 'Fri', 'Sat']}]
+    app.open(h, tab='build'); app.js("document.getElementById('bs-set').open=true")
+    look = "()=>Object.fromEntries([...document.querySelectorAll('[data-dw]')].map(e=>[e.dataset.dw,[...e.children].map(c=>c.textContent).join(' / ')]))"
+    want = {'Mon': 'Iron Hybrid: Strength', 'Tue': 'Your plan: Strength / Hard day right after a hard day', 'Wed': 'Iron Hybrid: Flow & mobility', 'Thu': 'Your plan: Flow & mobility',
+            'Fri': 'Iron Hybrid: Conditioning', 'Sat': 'Iron Hybrid: Mixed / Your plan: Strength / Two hard sessions on one day'}
+    assert app.js(look) == want, app.js(look)
+    app.page.click('#goal button:has-text("Flow & mobility")'); r = app.js(look); assert r['Tue'] == 'Your plan: Flow & mobility' and r['Thu'] == 'Your plan: Strength / Hard day right before a hard day', r
+    app.page.click('.dayrow:has(b:text-is("Tue")) button[data-m="0"]'); r = app.js(look); assert 'Tue' not in r and r['Thu'] == 'Your plan: Flow & mobility', r
+
+@test('The types shown before building are the types the plan gets')
+def _(app):
+    r = app.open().js("""()=>{for(const k of ['kb','mace']){S.eq[k].on=true;S.eq[k].w=['10lb','20lb']}S.pathLock=false;S.useSkills=false;S.mode='week';S.planWeeks=1;const bad=[];
+      for(const g in GOALS)for(const w of [{Mon:30,Wed:30,Fri:30},{Mon:20,Tue:45,Thu:10,Sat:30},{Sun:15},{Mon:30,Tue:30,Wed:30,Thu:30,Fri:30,Sat:45,Sun:10}]){S.goal=g;for(const d of WEEK)S.week[d]=w[d]||0;const on=WEEK.filter(d=>w[d]),t=planTypes(on);generate();
+        const got=planNorm().plan[0].days.map(d=>d.type);if(got.join()!==t.join())bad.push(g+JSON.stringify(w)+got+' / '+t)}return bad}""")
+    assert not r, r[:3]

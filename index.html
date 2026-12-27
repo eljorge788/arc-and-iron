@@ -127,6 +127,7 @@ section{display:grid;gap:14px}
 .daylist{display:grid;gap:0;border-top:1px solid var(--line)}
 .dayrow{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .dayrow b{font-family:var(--display);font-size:1.1rem;text-transform:uppercase}
+.daywhat{grid-column:1/-1;font-size:.86rem;color:var(--muted);line-height:1.5}.daywhat b{font:inherit;font-weight:700;text-transform:none;color:var(--ink)}.daywhat em{display:block;font-style:normal;color:var(--warn,var(--accent));font-weight:700}
 .dayeq{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.dayeq label{display:flex;align-items:center;gap:8px;min-height:44px;font-size:.92rem;font-weight:400;cursor:pointer}
 .dayrow .seg button{padding:6px 8px;font-size:.8rem;font-family:var(--mono)}
 .imp-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -1359,6 +1360,7 @@ const IronNews=(()=>{
 // What's new: add an entry at the top whenever a change users will notice ships (plain words, one line per change)
 IronNews.init({app:'arc-and-iron',label:'Arc & Iron',mount:'newsPanel',btn:'btn ghost small',used:()=>{for(let i=0;i<localStorage.length;i++)if(/^ironflow/.test(localStorage.key(i)))return true;return false},
  list:[
+ {"id":"2026-12-26b","items":["Weekly plans: while you're running a program, each day on Build shows the program's type of workout next to your plan's, with a note when two hard days share a day or touch."]},
  {"id":"2026-12-26","items":["Weekly plans: tick the gear you want for each training day, any mix of the four, on Build under Weekly plan. Leave a day blank and the app picks."]},
  {"id":"2026-12-23g","items":["Building a workout is simpler: pick your focus, time and gear. Movement limits, voice and the rest are under More options. Balancing your week, pairing moves, keeping workouts fresh and resting sore muscles are now always on.","The workout screen is shorter: tap any move for its cue, demo, weight, hands and swap. Why this workout holds the coach's notes.","Progress now tracks bodyweight and strength. BMI, body fat, tape measurements, daily energy and the muscle growth verdict are gone from the screen; what you entered stays saved.","Achievements went from 63 to 16. Each tool has one badge that moves up as you do. Badges that were dropped are under Earned earlier.","Programs: the six two-tool programs are no longer offered. If you're in one, you can finish it.","The log only asks about pairings we're trying after 360s and 10-to-2s."]},
  {"id":"2026-12-23f","items":["Simpler workouts: the built-in warm-up, cool-down and cardio are gone. Each workout now opens with a short reminder of what to do before and after, and the timer starts with your first move.","The time you pick on Build is now all training. Programs and a plan you are already on keep the same moves and the same amount of work, so their sessions show fewer minutes.","Cardio you already logged stays in your history and still counts.","Fixed: gear icons under You'll need are back to a normal size, and Build my own and Tweak it on the recommended workout take you to the settings."]},
@@ -1603,7 +1605,7 @@ IronTour.init({app:'arc-and-iron',label:"Arc & Iron",tabSel:".tabs button[data-v
 },
 {
 "t": "Single workout or weekly plan",
-"x": "Build one session, or a plan of 1, 4 or 6 weeks that steps up and ends with a lighter week. For a plan, set the time for each day and tick the gear you want; leave gear blank and the app picks. A short day may not fit all four.",
+"x": "Build one session, or a plan of 1, 4 or 6 weeks that steps up and ends with a lighter week. For a plan, set the time for each day and tick the gear you want; leave gear blank and the app picks. A short day may not fit all four. If you're running a program, each day also shows its type of workout next to your plan's, with a note when two hard days share a day or touch.",
 "tab": "build",
 "sel": "#mode",
 "open": true
@@ -2174,7 +2176,7 @@ const WEEK=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const DAYTYPES={flow:['flow','strength','flow','conditioning','flow','mixed'],conditioning:['conditioning','strength','conditioning','flow','conditioning','mixed'],strength:['strength','flow','strength','conditioning','strength','mixed'],mixed:['strength','flow','conditioning','mixed','flow','strength']};
 
 // the app's version: raise it with every push and add the same number to the top of CHANGELOG.md (a test checks they match)
-const APP_VERSION='1.6.0';
+const APP_VERSION='1.7.0';
 // saved data that couldn't be read is set aside, never thrown away (ironflow…-damaged); Continue then says how to roll back
 function keepDamaged(k,raw){try{if(raw)localStorage.setItem(k+'-damaged',raw)}catch(e){}}
 const damagedKeys=()=>{const o=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^ironflow.*-damaged$/.test(k))o.push(k)}}catch(e){}return o};
@@ -2185,14 +2187,33 @@ let S=JSON.parse(JSON.stringify(DEFAULT)), fromStore=false;
 try{const raw=localStorage.getItem('ironflow');if(raw){const p=JSON.parse(raw);delete p.days;S=Object.assign(S,p);if(!S.week)S.week=JSON.parse(JSON.stringify(DEFAULT.week));fromStore=true}}catch(e){try{keepDamaged('ironflow',localStorage.getItem('ironflow'))}catch(x){}}
 const FIRST_RUN=!fromStore;   // nothing saved on this device when the app opened
 const DAYOPTS=[0,10,15,20,30,45,60];
+// the type of workout each training day of a new plan gets, from the focus and the minutes
+function planTypes(names){const D=DAYTYPES[S.goal]||DAYTYPES.mixed,types=names.map((_,i)=>D[i%D.length]);
+  // put strength work on the longer days and flow on the shorter ones when day lengths differ
+  if(new Set(names.map(d=>S.week[d])).size>1){
+    const rank={strength:3,mixed:2,conditioning:1,flow:0},sorted=types.slice().sort((a,b)=>rank[b]-rank[a]);
+    names.map((d,i)=>[d,i]).sort((a,b)=>S.week[b[0]]-S.week[a[0]]).forEach(([,i],j)=>types[i]=sorted[j])}
+  return types}
+/* While a program is running, each weekday in the plan builder says what the program and the new plan put there. A session
+   always stays on its own weekday (st.days[d-1]) and keeps its type every week. A note shows only when a plan day and
+   another hard day (anything but flow) share a day or touch. Returns {Mon:{lines:[[who,type]],note}} or null. */
+function dayPlan(){if(!Store.loaded)return null;const pr=progList().map(st=>({st,p:PROGRAMS.find(x=>x.id===st.id)})).filter(x=>x.p&&x.st.days&&x.st.days.length===x.p.days);if(!pr.length)return null;
+  const o={},on=WEEK.filter(d=>S.week[d]>0),ty=planTypes(on),hard=t=>t&&t!=='flow';WEEK.forEach(d=>o[d]={prog:[],plan:ty[on.indexOf(d)]||null});
+  pr.forEach(({st,p})=>st.days.forEach((d,i)=>{if(o[d])o[d].prog.push([p.name,p.day(1,i+1).type])}));
+  const pHard=d=>o[d].prog.some(x=>hard(x[1])),any=d=>pHard(d)||hard(o[d].plan);
+  WEEK.forEach((d,i)=>{const x=o[d],prev=WEEK[(i+6)%7],next=WEEK[(i+1)%7];x.lines=x.prog.concat(x.plan?[['Your plan',x.plan]]:[]);
+    x.note=!hard(x.plan)?'':pHard(d)?'Two hard sessions on one day':any(prev)?'Hard day right after a hard day':pHard(next)?'Hard day right before a hard day':''});
+  return o}
 /* S.weekEq = {Mon:['kb'], ...}: the gear ticked for each weekday of a weekly plan. None ticked = the app picks.
    Ticked days carry picked:1 (on the stub and in opts), so every week, reroll and refresh uses that gear and nothing else. */
 function renderDays(){
   if(!S.weekEq||typeof S.weekEq!=='object')S.weekEq={};
   const el=$('days');el.innerHTML='';
+  const dp=dayPlan();
   WEEK.forEach(d=>{const row=document.createElement('div');row.className='dayrow';
     row.innerHTML=`<b>${d}</b><div class="seg" role="group" aria-label="${d} minutes">${DAYOPTS.map(m=>`<button data-m="${m}" aria-pressed="${(S.week[d]||0)===m}">${m?m:'Rest'}</button>`).join('')}</div>`;
     row.querySelectorAll('button').forEach(b=>b.onclick=()=>{S.week[d]=+b.dataset.m;save();renderDays()});
+    if(dp&&dp[d].lines.length){const w=document.createElement('div');w.className='daywhat';w.dataset.dw=d;w.innerHTML=dp[d].lines.map(([n,t])=>`<div>${esc(n)}: <b>${GOALS[t]}</b></div>`).join('')+(dp[d].note?`<em>${dp[d].note}</em>`:'');row.appendChild(w)}
     const own=Object.keys(EQ).filter(k=>eqUsable(S.eq,k));
     if(S.week[d]>0&&own.length>1){const box=document.createElement('div');box.className='dayeq';box.setAttribute('role','group');box.setAttribute('aria-label',d+' gear');
       box.innerHTML=own.map(k=>`<label><input type="checkbox" data-deq="${d}:${k}"${(S.weekEq[d]||[]).includes(k)?' checked':''}> ${EQ[k].name}</label>`).join('');
@@ -2487,7 +2508,7 @@ function renderSettings(){
   syncPathLevel();
   seg('level',LEVELS.map((l,i)=>[i+1,l]),'level',()=>{S.levelAt=Date.now();save();if(followPaths()&&syncPathLevel())renderSettings()});
   $('lvlField').hidden=followPaths();   // your skill paths set the level
-  seg('goal',Object.entries(GOALS),'goal');
+  seg('goal',Object.entries(GOALS),'goal',renderDays);
   const fmtHints={auto:'A different style each time.',intervals:'Timed work and rest through a circuit.',emom:'A set of reps at the top of every minute.',tabata:'20 s hard, 10 s easy, 8 rounds.',amrap:'As many rounds as you can in the time.',ladder:'Climb 2, 4, 6, 8 reps and start again.',deck:'Draw cards: suit picks the move, number sets the reps.'};
   if(!S.format)S.format='auto';
   seg('format',Object.entries(FORMATS),'format',()=>{$('fmtHint').textContent=fmtHints[S.format]});$('fmtHint').textContent=fmtHints[S.format];
@@ -3134,12 +3155,7 @@ function generate(jump){
     const stuck=names.filter(d=>tick(d).length&&!pick(d).length);
     if(stuck.length){const g=[...new Set(stuck.flatMap(tick))];m.innerHTML=`No plan built: ${esc(listJoin(stuck.map(d=>WEEKFULL[d])))} ${stuck.length>1?'use':'uses'} only your ${esc(eqNames(g))}, and ${g.length>1?'their':'its'} Basics aren't done yet. Tick other gear or <button class="link" type="button" onclick="goPaths('${g[0]}')">go to Basics</button>.`;m.hidden=false;return}
     if(!names.length){m.textContent='Pick minutes for at least one day of the week.';m.hidden=false;return}
-    const types=[];for(let i=0;i<names.length;i++)types.push(DAYTYPES[S.goal][i%DAYTYPES[S.goal].length]);
-    // put strength work on the longer days and flow on the shorter ones when day lengths differ
-    if(new Set(names.map(d=>S.week[d])).size>1){
-      const rank={strength:3,mixed:2,conditioning:1,flow:0};const sortedT=types.slice().sort((a,b)=>rank[b]-rank[a]);
-      const byLen=names.map((d,i)=>[d,i]).sort((a,b)=>S.week[b[0]]-S.week[a[0]]);byLen.forEach(([,i],j)=>types[i]=sortedT[j]);
-    }
+    const types=planTypes(names);
     PLAN_FAM=famZero();const planId='p'+Date.now().toString(36),phases=planPhases(S.planWeeks||4);
     // week 1 is built now; later weeks are built when you reach them so they use your latest logged weights
     const plan=phases.map((ph,k)=>({days:names.map((d,i)=>{
@@ -4335,7 +4351,7 @@ function markProgDay(id,key,val){
 function renderPrograms(){
   // skill paths: one card per implement, a section per level, every step in learning order
   const sp=$('paths');if(!sp)return;
-  syncPathLevel();
+  syncPathLevel();renderDays();
   sp.innerHTML=Object.entries(PATHS).map(([eq,P])=>{
     const eff=pSteps(eq),cur=pathLevel(eq),cnt=eff.filter(x=>pDone(x.id)).length,open=new Set(pOpenAll(eq).map(x=>x.id)),nx=pOpen(eq,1)[0];
     const lvls=PATH_LVLS.map((ln,l)=>{const ls=P.steps.filter(x=>x.lvl===l),req=lvlReq(eq,l),dn=req.filter(x=>pDone(x.id)).length,all=dn===req.length,aside=lvlSteps(eq,l).filter(limitedStep).length,bon=ls.filter(x=>!effStep(eq,x)).length;

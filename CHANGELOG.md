@@ -5,6 +5,18 @@ Results of every full test run are in [tests/TEST-LOG.md](tests/TEST-LOG.md).
 
 **Version numbers:** the last number goes up for fixes, the middle one for new features, the first for a change so big that old habits or data work differently. The number shows at the bottom of every tab in the app.
 
+## 1.7.0 · 2026-12-26
+
+**Added**
+- While a program is running, each day in the weekly plan builder shows the program's type of workout and the type your plan will get. A note appears only when a plan day and another hard day (strength, conditioning or mixed) share a day or touch. Flow days never set it off, and nothing is blocked.
+
+**Known issues**
+- Type is a rough guide to how hard a day is; a conditioning day of swings can cost more than a strength day.
+- The plan still doesn't choose moves around the program. Held back on purpose: train with this for two weeks first.
+- It shows only on the plan builder, and only for programs with training days chosen.
+
+**Tests:** full set, 68 of 68, two of them new. Known bugs put back on purpose: four of four caught. Not tested on a real iPhone.
+
 ## 1.6.0 · 2026-12-26
 
 **Added**
