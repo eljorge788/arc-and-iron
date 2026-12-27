@@ -197,11 +197,11 @@ def _(app):
     from harness import ms, day
     h = history(); h['ironflow'].update({'pathLock': False, 'mode': 'week', 'goal': 'strength', 'week': {'Mon': 0, 'Tue': 30, 'Wed': 0, 'Thu': 30, 'Fri': 0, 'Sat': 30, 'Sun': 0}})
     h['ironflow-state']['programs'] = []; app.open(h, tab='build')
-    assert not app.page.locator('[data-dw]').count(), 'nothing extra without a program'
+    assert app.page.locator('[data-dw]').count() == 3 and not app.page.locator('[data-dw] em').count() and 'Hybrid' not in app.js("document.getElementById('days').textContent"), 'without a program: only the plan, no notes'
     # Iron Hybrid is strength, flow, conditioning, mixed; a strength plan is strength, flow, strength
     h['ironflow-state']['programs'] = [{'id': 'hybrid', 'start': ms(day(3)), 'done': {'w1d1': ms(day(2))}, 'days': ['Mon', 'Wed', 'Fri', 'Sat']}]
     app.open(h, tab='build'); app.js("document.getElementById('bs-set').open=true")
-    look = "()=>Object.fromEntries([...document.querySelectorAll('[data-dw]')].map(e=>[e.dataset.dw,[...e.children].map(c=>c.textContent).join(' / ')]))"
+    look = "()=>Object.fromEntries([...document.querySelectorAll('[data-dw]')].map(e=>[e.dataset.dw,[...e.children].map(c=>{const s=c.querySelector('select');return s?'Your plan: '+s.selectedOptions[0].text.split(' (')[0]:c.textContent}).join(' / ')]))"
     want = {'Mon': 'Iron Hybrid: Strength', 'Tue': 'Your plan: Strength / Hard day right after a hard day', 'Wed': 'Iron Hybrid: Flow & mobility', 'Thu': 'Your plan: Flow & mobility',
             'Fri': 'Iron Hybrid: Conditioning', 'Sat': 'Iron Hybrid: Mixed / Your plan: Strength / Two hard sessions on one day'}
     assert app.js(look) == want, app.js(look)
@@ -214,3 +214,16 @@ def _(app):
       for(const g in GOALS)for(const w of [{Mon:30,Wed:30,Fri:30},{Mon:20,Tue:45,Thu:10,Sat:30},{Sun:15},{Mon:30,Tue:30,Wed:30,Thu:30,Fri:30,Sat:45,Sun:10}]){S.goal=g;for(const d of WEEK)S.week[d]=w[d]||0;const on=WEEK.filter(d=>w[d]),t=planTypes(on);generate();
         const got=planNorm().plan[0].days.map(d=>d.type);if(got.join()!==t.join())bad.push(g+JSON.stringify(w)+got+' / '+t)}return bad}""")
     assert not r, r[:3]
+
+@test('Pick the type for one day: only that day changes, for every week, and it survives a reload')
+def _(app):
+    from harness import ms, day
+    h = history(); h['ironflow'].update({'pathLock': False, 'mode': 'week', 'goal': 'strength', 'planWeeks': 4, 'week': {'Mon': 0, 'Tue': 30, 'Wed': 0, 'Thu': 30, 'Fri': 0, 'Sat': 0, 'Sun': 30}})
+    h['ironflow-state']['programs'] = [{'id': 'hybrid', 'start': ms(day(3)), 'done': {}, 'days': ['Mon', 'Wed', 'Fri', 'Sat']}]
+    app.open(h, tab='build'); app.js("document.getElementById('bs-set').open=true"); note = lambda d: app.js("d=>(document.querySelector(`[data-dw=${d}] em`)||{}).textContent||''", d)
+    assert 'Hard day' in note('Tue'); app.page.select_option('[data-dt=Tue]', 'flow'); assert note('Tue') == '', 'the note should clear'
+    app.reload(); assert app.page.input_value('[data-dt=Tue]') == 'flow' and app.page.input_value('[data-dt=Sun]') == ''
+    app.js("()=>{S.week.Tue=60;save();renderDays()}"); assert app.page.input_value('[data-dt=Tue]') == 'flow', 'minutes moved a picked day'
+    app.js("()=>{S.week.Tue=30;S.weekEq={Tue:['kb']};for(const k of ['kb','mace']){S.eq[k].on=true;S.eq[k].w=['10lb','20lb']}generate(true)}")
+    got = app.js("()=>planNorm().plan.map((x,k)=>x.days.map((d,i)=>{const w=ensureBuilt(k,i);return w.type+(i?'':[...new Set(w.blocks.map(b=>b.flow?b.flow.eq:b.kind))].join())}).join(' '))"); assert got == ['flowkb flow strength'] * 4, got
+    app.js("()=>{S.goal='conditioning';save();renderDays();go('build');document.getElementById('bs-set').open=true}"); app.page.select_option('[data-dt=Tue]', ''); assert app.js("planTypes(['Tue','Thu','Sun']).join()") == 'conditioning,strength,conditioning'

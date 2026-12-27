@@ -5,6 +5,21 @@ Results of every full test run are in [tests/TEST-LOG.md](tests/TEST-LOG.md).
 
 **Version numbers:** the last number goes up for fixes, the middle one for new features, the first for a change so big that old habits or data work differently. The number shows at the bottom of every tab in the app.
 
+## 1.8.0 · 2026-12-26
+
+**Added**
+- **Type of workout for each plan day** (Chris's request): tap the type under a day on the weekly plan builder to pick flow, conditioning, strength or mixed. It holds for every week. Days left on the app's pick work as before, and picking one day never moves the others.
+
+**Changed**
+- Each plan day's type now shows on every weekly plan, not only while a program is running. The notes about hard days still need a running program.
+
+**Known issues**
+- Changing a type doesn't change a plan already built; build it again.
+- Nothing stops you from making every day hard.
+- A picked type stays on that weekday for your next plan until you set it back to the app's pick.
+
+**Tests:** full set, 69 of 69 (a first run failed one because of a mistake in the new test itself), one of them new. Known bugs put back on purpose: four of four caught. Not tested on a real iPhone.
+
 ## 1.7.0 · 2026-12-26
 
 **Added**

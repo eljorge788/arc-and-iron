@@ -17,3 +17,5 @@ Every full run of `python3 tests/run.py` adds a row by itself, newest at the bot
 | 2026-12-26 21:18 | 1.6.0 | b5741c4 + changes | FAIL 65/66 | builder 20/21, data 17/17, library 5/5, screens 10/10, training 13/13 | Bell, club, bell: ticked on the screen, kept after a reload, held by a different version of the day: gear turned off in the setup should leave the day list |
 | 2026-12-26 21:21 | 1.6.0 | b5741c4 + changes | PASS 66/66 | builder 21/21, data 17/17, library 5/5, screens 10/10, training 13/13 | - |
 | 2026-12-26 21:41 | 1.7.0 | 733d254 + changes | PASS 68/68 | builder 23/23, data 17/17, library 5/5, screens 10/10, training 13/13 | - |
+| 2026-12-26 21:52 | 1.8.0 | 819d2ae + changes | FAIL 68/69 | builder 23/24, data 17/17, library 5/5, screens 10/10, training 13/13 | Pick the type for one day: only that day changes, for every week, and it survives a reload: Page.select_option: Timeout 8000ms exceeded. |
+| 2026-12-26 21:54 | 1.8.0 | 819d2ae + changes | PASS 69/69 | builder 24/24, data 17/17, library 5/5, screens 10/10, training 13/13 | - |
