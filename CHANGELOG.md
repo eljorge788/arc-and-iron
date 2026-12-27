@@ -5,6 +5,10 @@ Results of every full test run are in [tests/TEST-LOG.md](tests/TEST-LOG.md).
 
 **Version numbers:** the last number goes up for fixes, the middle one for new features, the first for a change so big that old habits or data work differently. The number shows at the bottom of every tab in the app.
 
+## 1.8.1 · 2026-12-26
+
+**Tests only; the app works the same as 1.8.0.** The test that hard-day notes stay away when no program is running was too weak to notice if they didn't. It now checks four training days in a row. Known bugs put back on purpose: four of four caught. Full set, 69 of 69.
+
 ## 1.8.0 · 2026-12-26
 
 **Added**
@@ -18,7 +22,7 @@ Results of every full test run are in [tests/TEST-LOG.md](tests/TEST-LOG.md).
 - Nothing stops you from making every day hard.
 - A picked type stays on that weekday for your next plan until you set it back to the app's pick.
 
-**Tests:** full set, 69 of 69 (a first run failed one because of a mistake in the new test itself), one of them new. Known bugs put back on purpose: four of four caught. Not tested on a real iPhone.
+**Tests:** full set, 69 of 69 (a first run failed one because of a mistake in the new test itself), one of them new. Known bugs put back on purpose: three of four caught (first published as four of four, which was wrong; the fourth is covered in 1.8.1). Not tested on a real iPhone.
 
 ## 1.7.0 · 2026-12-26
 

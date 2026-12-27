@@ -198,6 +198,7 @@ def _(app):
     h = history(); h['ironflow'].update({'pathLock': False, 'mode': 'week', 'goal': 'strength', 'week': {'Mon': 0, 'Tue': 30, 'Wed': 0, 'Thu': 30, 'Fri': 0, 'Sat': 30, 'Sun': 0}})
     h['ironflow-state']['programs'] = []; app.open(h, tab='build')
     assert app.page.locator('[data-dw]').count() == 3 and not app.page.locator('[data-dw] em').count() and 'Hybrid' not in app.js("document.getElementById('days').textContent"), 'without a program: only the plan, no notes'
+    assert not app.js("()=>{const w=S.week;S.week={Mon:30,Tue:30,Wed:30,Thu:30,Fri:0,Sat:0,Sun:0};S.weekType={Tue:'strength'};renderDays();const n=document.querySelectorAll('[data-dw] em').length;S.week=w;S.weekType={};renderDays();return n}"), 'hard days in a row must not set off notes without a program'
     # Iron Hybrid is strength, flow, conditioning, mixed; a strength plan is strength, flow, strength
     h['ironflow-state']['programs'] = [{'id': 'hybrid', 'start': ms(day(3)), 'done': {'w1d1': ms(day(2))}, 'days': ['Mon', 'Wed', 'Fri', 'Sat']}]
     app.open(h, tab='build'); app.js("document.getElementById('bs-set').open=true")

@@ -19,3 +19,4 @@ Every full run of `python3 tests/run.py` adds a row by itself, newest at the bot
 | 2026-12-26 21:41 | 1.7.0 | 733d254 + changes | PASS 68/68 | builder 23/23, data 17/17, library 5/5, screens 10/10, training 13/13 | - |
 | 2026-12-26 21:52 | 1.8.0 | 819d2ae + changes | FAIL 68/69 | builder 23/24, data 17/17, library 5/5, screens 10/10, training 13/13 | Pick the type for one day: only that day changes, for every week, and it survives a reload: Page.select_option: Timeout 8000ms exceeded. |
 | 2026-12-26 21:54 | 1.8.0 | 819d2ae + changes | PASS 69/69 | builder 24/24, data 17/17, library 5/5, screens 10/10, training 13/13 | - |
+| 2026-12-26 21:59 | 1.8.1 | 14034a3 + changes | PASS 69/69 | builder 24/24, data 17/17, library 5/5, screens 10/10, training 13/13 | - |
