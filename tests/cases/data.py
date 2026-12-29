@@ -210,3 +210,23 @@ def _(app):
     assert app.js("S.eq.club.adj[0].w") == ['8lb', '13lb', '18lb', '23lb', '28lb'] and app.js("activeSetup().plates.map(x=>x.name)") == ['Garage plates']
     assert app.js("()=>[...document.querySelectorAll('#rack optgroup option')].map(o=>o.textContent.split(':')[0])") == ['Adjustable kettlebell plates'], 'a copied set should not be offered again'
     app.js("()=>{activeSetup().plates[0].p=[{w:1,n:1}];linkSetups();save()}"); assert app.js("S.setups[0].plates[0].p") == PILE, 'the copy changed the original'
+
+@test('Turning off a fixed weight for today leaves the same weight on the adjustable, and the other way around')
+def _(app):
+    app.open(history(), tab='build'); app.js("""()=>{for(const k in S.eq)S.eq[k].on=false;Object.assign(S.eq.mace,{on:true,w:['10lb','15lb','20lb'],both:['10lb','20lb'],adj:[{id:'m1',type:'sel',speed:'quick',name:'Adex',w:['10lb','15lb','20lb']}]});
+      S.mode='single';S.useSkills=false;S.level=2;save();renderRack();document.querySelectorAll('#v-build details').forEach(d=>d.open=true)}""")
+    on = "()=>[...document.querySelectorAll('[data-tw]')].filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.dataset.tw.slice(5))"
+    use = "()=>['10lb','15lb','20lb'].map(w=>{const a=adjFor('mace',w);return effEq('mace').w.includes(w)?(a?a.name:'fixed'):'none'})"
+    assert len(app.js(on)) == 5 and app.js(use) == ['fixed', 'Adex', 'fixed']
+    app.click('[data-tw="mace:f|10lb"]'); app.click('[data-tw="mace:f|20lb"]')
+    assert app.js(on) == ['m1|10lb', 'm1|15lb', 'm1|20lb'] and app.js(use) == ['Adex'] * 3, (app.js(on), app.js(use))
+    app.reload(); assert app.js(use) == ['Adex'] * 3
+    app.js("()=>{S.goal='strength';generate(true)}"); t = app.js("()=>JSON.stringify(needList(current.single))"); assert 'Adex' in t and 'Fixed' not in t, t
+    app.js("()=>{document.querySelectorAll('#v-build details').forEach(d=>d.open=true)}"); app.click('#todayReset'); app.click('[data-tw="mace:m1|20lb"]')
+    assert app.js(use) == ['fixed', 'Adex', 'fixed'] and 'm1|20lb' not in app.js(on) and 'f|20lb' in app.js(on)
+    app.click('[data-tw="mace:m1|20lb"]'); assert len(app.js(on)) == 5
+    for x in ('f|10lb', 'f|20lb', 'm1|10lb', 'm1|15lb', 'm1|20lb'): app.click(f'[data-tw="mace:{x}"]')
+    assert not app.js("effEq('mace').on") and app.js("S.eq.mace.on"), 'turning off the last one turns the mace off for today only'
+    app.js("()=>{S.today={date:new Date().toLocaleDateString('en-CA'),setup:S.active,off:[],offW:{mace:['20lb']}};save();renderRack()}")
+    assert app.js(use) == ['fixed', 'Adex', 'none'], 'a choice saved before the update'
+    app.js("document.querySelectorAll('#v-build details').forEach(d=>d.open=true)"); app.click('[data-tw="mace:m1|20lb"]'); assert app.js(use) == ['fixed', 'Adex', 'Adex']

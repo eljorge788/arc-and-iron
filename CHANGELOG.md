@@ -5,6 +5,17 @@ Results of every full test run are in [tests/TEST-LOG.md](tests/TEST-LOG.md).
 
 **Version numbers:** the last number goes up for fixes, the middle one for new features, the first for a change so big that old habits or data work differently. The number shows at the bottom of every tab in the app.
 
+## 1.9.1 · 2026-12-28
+
+**Fixed** (Chris found it)
+- Turning off a fixed weight under today's equipment also turned off the same weight on the adjustable. The app stored the weight, not which piece it was on. Each piece now has its own switch, and the same goes for turning off a weight on the adjustable.
+- With the fixed one off, workouts name the adjustable as the piece to use, and matching-pair moves no longer count on fixed pairs that are off.
+
+**Known issues**
+- Workouts already built don't change; build again after changing today's equipment.
+
+**Tests:** full set, 73 of 73, one of them new. Known bugs put back on purpose: four of four caught. Not tested on a real iPhone.
+
 ## 1.9.0 · 2026-12-28
 
 **Added**

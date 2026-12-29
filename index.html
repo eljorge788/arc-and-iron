@@ -1360,6 +1360,7 @@ const IronNews=(()=>{
 // What's new: add an entry at the top whenever a change users will notice ships (plain words, one line per change)
 IronNews.init({app:'arc-and-iron',label:'Arc & Iron',mount:'newsPanel',btn:'btn ghost small',used:()=>{for(let i=0;i<localStorage.length;i++)if(/^ironflow/.test(localStorage.key(i)))return true;return false},
  list:[
+ {"id":"2026-12-28b","items":["Fixed: turning off a fixed weight for today no longer turns off the same weight on your adjustable, and the other way around."]},
  {"id":"2026-12-28","items":["Setups: when a piece is plate-loaded, Plates from now lists the plates you entered in your other setups. Pick one and it's copied in.","Fixed: a new setup now brings your plate sets along. Before, pieces using a shared set lost their plates and weights. Setups already affected are repaired when you open the app."]},
  {"id":"2026-12-26c","items":["Weekly plans: tap a day's type of workout on Build (flow, conditioning, strength or mixed) to change just that day. It holds for every week of the plan."]},
  {"id":"2026-12-26b","items":["Weekly plans: while you're running a program, each day on Build shows the program's type of workout next to your plan's, with a note when two hard days share a day or touch."]},
@@ -2178,7 +2179,7 @@ const WEEK=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const DAYTYPES={flow:['flow','strength','flow','conditioning','flow','mixed'],conditioning:['conditioning','strength','conditioning','flow','conditioning','mixed'],strength:['strength','flow','strength','conditioning','strength','mixed'],mixed:['strength','flow','conditioning','mixed','flow','strength']};
 
 // the app's version: raise it with every push and add the same number to the top of CHANGELOG.md (a test checks they match)
-const APP_VERSION='1.9.0';
+const APP_VERSION='1.9.1';
 // saved data that couldn't be read is set aside, never thrown away (ironflow…-damaged); Continue then says how to roll back
 function keepDamaged(k,raw){try{if(raw)localStorage.setItem(k+'-damaged',raw)}catch(e){}}
 const damagedKeys=()=>{const o=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^ironflow.*-damaged$/.test(k))o.push(k)}}catch(e){}return o};
@@ -2335,11 +2336,18 @@ const activeSetup=()=>S.setups.find(x=>x.id===S.active)||S.setups[0];
 function todayTweak(){const t=S.today;return t&&t.date===new Date().toLocaleDateString('en-CA')&&t.setup===S.active?t:null}
 function tweakActive(){const t=todayTweak();return !!t&&((t.off||[]).length>0||Object.values(t.offW||{}).some(a=>a.length))}
 // equipment the generator should use: today's selection for single workouts, the whole setup for weekly plans
+/* Today-only weights: S.today.offW[k] lists "source|weight" keys that are off, where source is 'f' (fixed) or an adjustable
+   piece's id, so the same weight on another piece stays available. A bare weight (saved before 1.9.1) is off everywhere. */
+const twOff=(ow,src,w)=>ow.includes(w)||ow.includes(src+'|'+w);
+// every place a weight comes from in a setup's gear: 'f' and/or the adjustable pieces that make it
+const twSrcs=(st,w)=>{const l=(st.adj||[]).filter(a=>(a.w||[]).includes(w)).map(a=>a.id);return !l.length||(st.both||[]).includes(w)?['f',...l]:l};
 function effEq(k){
   const st=S.eq[k];const t=S.mode==='week'||NO_TODAY?null:todayTweak();
   if(!t)return st;
   const off=(t.off||[]).includes(k),ow=(t.offW||{})[k]||[];
-  return {on:st.on&&!off,w:st.w.filter(w=>!ow.includes(w)),pair:st.pair,unit:st.unit};
+  const left=w=>twSrcs(st,w).filter(x=>!twOff(ow,x,w)),adjW={};(st.adj||[]).forEach(a=>adjW[a.id]=(a.w||[]).filter(w=>st.w.includes(w)&&!twOff(ow,a.id,w)));
+  const fixed=st.w.filter(w=>twSrcs(st,w).includes('f')),fixedLeft=fixed.filter(w=>left(w).includes('f'));
+  return {on:st.on&&!off,w:st.w.filter(w=>left(w).length),pair:st.pair&&(!fixed.length||fixedLeft.length>0),unit:st.unit,adjW,both:(st.both||[]).filter(w=>fixedLeft.includes(w)),fixedLeft};
 }
 
 const $=id=>document.getElementById(id);
@@ -2483,8 +2491,8 @@ function bwRackCard(k,st){if(!Array.isArray(st.ext))st.ext=['home'];const div=do
 // a setup's gear for one implement: the fixed pieces, then each adjustable piece with the weights it sets to and its speed
 function gearGroups(k,eq){const st=(eq||S.eq)[k],adj=(st.adj||[]).filter(a=>(a.w||[]).some(x=>st.w.includes(x))),both=st.both||[],word=EQWORD[k];
   const fixed=st.w.filter(x=>!adj.some(a=>a.w.includes(x))||both.includes(x)),out=[];
-  if(fixed.length)out.push({label:`Fixed ${word}${fixed.length>1?'s':''} (${fixed.length})`,w:fixed});
-  adj.forEach((a,i)=>{const nm=(a.name||'').trim();out.push({label:nm||`Adjustable ${word}${adj.length>1?' '+(i+1):''}`,named:!!nm,plate:a.type==='plate',speed:a.speed==='quick'?'quick':'slow',w:st.w.filter(x=>a.w.includes(x))})});
+  if(fixed.length)out.push({label:`Fixed ${word}${fixed.length>1?'s':''} (${fixed.length})`,src:'f',w:fixed});
+  adj.forEach((a,i)=>{const nm=(a.name||'').trim();out.push({src:a.id,label:nm||`Adjustable ${word}${adj.length>1?' '+(i+1):''}`,named:!!nm,plate:a.type==='plate',speed:a.speed==='quick'?'quick':'slow',w:st.w.filter(x=>a.w.includes(x))})});
   return out}
 function setupSummary(st){const p=Object.keys(EQ).filter(k=>eqUsable(st.eq,k)).map(k=>EQ[k].bw?`Bodyweight${(st.eq[k].ext||[]).filter(x=>x!=='home').length?': '+(st.eq[k].ext||[]).filter(x=>x!=='home').map(x=>(BW_EXTRAS.find(e=>e[0]===x)||[0,x])[1].toLowerCase()).join(', '):''}`:`${EQ[k].name}: `+gearGroups(k,st.eq).map(g=>`${g.named?g.label:g.label.replace(/ \(\d+\)$/,'').toLowerCase()}${g.speed?' ('+g.speed+' change)':''} ${g.w.map(x=>{const q=wP(x,st.eq[k].unit);return q?wLab(q):x}).join(', ')}`).join('; '));return p.length?p.join(' · '):'No equipment yet'}
 function renderSetupBar(){
@@ -2499,13 +2507,14 @@ function renderSetupBar(){
   else box.innerHTML=ks.map(k=>{const st=S.eq[k],off=(t.off||[]).includes(k),ow=(t.offW||{})[k]||[];
     return `<div class="tg-row${off?' tg-off':''}"><button type="button" class="tg-imp" data-ti="${k}" aria-pressed="${!off}"><span class="tg-box">${off?'':'✓'}</span>${EQ[k].name}</button>
       <div class="tg-groups">${gearGroups(k).map(g=>`<div class="tg-grp"><span class="tg-lbl">${esc(g.label)}${g.speed?`<i class="tg-sp tg-${g.speed}">${g.speed==='slow'?'Slow change':'Quick change'}</i>`:''}</span>
-        <div class="weights">${g.w.map(w=>{const q=wP(w,st.unit);return `<button type="button" class="chip" data-tw="${k}:${w}" aria-pressed="${!off&&!ow.includes(w)}" ${off?'disabled':''}>${q?esc(wTxt(q.key,k)):w}</button>`}).join('')}</div></div>`).join('')}</div></div>`}).join('');
+        <div class="weights">${g.w.map(w=>{const q=wP(w,st.unit);return `<button type="button" class="chip" data-tw="${k}:${g.src}|${w}" aria-pressed="${!off&&!twOff(ow,g.src,w)}" ${off?'disabled':''}>${q?esc(wTxt(q.key,k)):w}</button>`}).join('')}</div></div>`).join('')}</div></div>`}).join('');
   const changed=tweakActive();
   $('todayNote').textContent=S.mode==='week'?'Weekly plans use the whole setup. Today-only changes apply to single workouts.':changed?'Changed for today only. Your saved setup stays the same.':'Tap anything you are not using today. Changes reset tomorrow.';
   $('todayReset').hidden=!changed;
   box.querySelectorAll('[data-ti]').forEach(b=>b.onclick=()=>{const tw=editTweak(),k=b.dataset.ti,i=tw.off.indexOf(k);i<0?tw.off.push(k):tw.off.splice(i,1);commitTweak()});
-  box.querySelectorAll('[data-tw]').forEach(b=>b.onclick=()=>{const tw=editTweak(),[k,w]=b.dataset.tw.split(':');const a=tw.offW[k]=tw.offW[k]||[];const i=a.indexOf(w);
-    if(i<0){if(S.eq[k].w.filter(x=>!a.includes(x)).length<=1){tw.off.push(k)}else a.push(w)}else a.splice(i,1);commitTweak()});
+  box.querySelectorAll('[data-tw]').forEach(b=>b.onclick=()=>{const tw=editTweak(),[k,key]=b.dataset.tw.split(':'),st=S.eq[k],all=st.w.flatMap(w=>twSrcs(st,w).map(x=>x+'|'+w));
+    const a=tw.offW[k]=all.filter(x=>{const[src,w]=x.split('|');return twOff(tw.offW[k]||[],src,w)}),i=a.indexOf(key);
+    if(i>=0)a.splice(i,1);else if(all.length-a.length<=1)tw.off.push(k);else a.push(key);commitTweak()});
 }
 function renderPick(){const box=$('pickEq');if(!box)return;const t=todayTweak()||{off:[]},ks=Object.keys(EQ).filter(k=>eqUsable(S.eq,k));
   if(!ks.length){box.innerHTML='<span class="hint">Add equipment to your setup first.</span>';return}
@@ -2513,7 +2522,7 @@ function renderPick(){const box=$('pickEq');if(!box)return;const t=todayTweak()|
   box.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{const k=b.dataset.pk,tw=editTweak(),i=tw.off.indexOf(k);
     if(i<0){if(ks.filter(x=>!tw.off.includes(x)).length<=1)return;tw.off.push(k)}else tw.off.splice(i,1);commitTweak()})}
 function editTweak(){let t=todayTweak();if(!t){t=S.today={date:new Date().toLocaleDateString('en-CA'),setup:S.active,off:[],offW:{}}}t.off=t.off||[];t.offW=t.offW||{};return t}
-function commitTweak(){const t=S.today;if(t){t.off=t.off.filter(k=>S.eq[k]);for(const k in t.offW){t.offW[k]=t.offW[k].filter(w=>S.eq[k].w.includes(w))}}save();renderSetupBar();renderPick()}
+function commitTweak(){const t=S.today;if(t){t.off=t.off.filter(k=>S.eq[k]);for(const k in t.offW){t.offW[k]=t.offW[k].filter(x=>S.eq[k].w.includes(x.split('|').pop()))}}save();renderSetupBar();renderPick()}
 let suCount=0;
 function newSetup(){
   const base=activeSetup();let n=S.setups.length+1,name='Setup '+n;while(S.setups.some(x=>x.name===name))name='Setup '+(++n);
@@ -2570,10 +2579,10 @@ const midItem=l=>l[Math.min(l.length-1,Math.floor((l.length-1)/2))];
    changing that item; every other owned weight is a fixed implement. fitAdjust() shapes workouts around this and
    adjSteps() adds the weight changes to guided mode. */
 const ADJ_QUICK=15,ADJ_ONE={Tabata:1,AMRAP:1,Ladder:1,'Deck of cards':1};
-function adjItems(eq){const st=S.eq[eq];if(!st||!Array.isArray(st.adj)||!st.adj.length)return [];const own=new Set(effEq(eq).w||[]);
-  return st.adj.map(a=>({id:a.id,speed:a.speed==='quick'?'quick':'slow',type:a.type==='plate'?'plate':'sel',name:(a.name||'').trim(),raw:a,w:(a.w||[]).filter(k=>own.has(k))})).filter(a=>a.w.length)}
+function adjItems(eq){const st=S.eq[eq];if(!st||!Array.isArray(st.adj)||!st.adj.length)return [];const e=effEq(eq),own=new Set(e.w||[]);
+  return st.adj.map(a=>({id:a.id,speed:a.speed==='quick'?'quick':'slow',type:a.type==='plate'?'plate':'sel',name:(a.name||'').trim(),raw:a,w:e.adjW?e.adjW[a.id]||[]:(a.w||[]).filter(k=>own.has(k))})).filter(a=>a.w.length)}
 // the adjustable piece a weight needs; pid picks one when more than one piece can make it (m.piece on a move)
-function adjFor(eq,wt,pid){if(!eq||!wt)return null;const p=wP(wt,unitOf(eq));if(!p||(S.eq[eq].both||[]).includes(p.key))return null;const l=adjItems(eq).filter(a=>a.w.includes(p.key));return l.find(a=>a.id===pid)||l[0]||null}
+function adjFor(eq,wt,pid){if(!eq||!wt)return null;const p=wP(wt,unitOf(eq));if(!p)return null;const e=effEq(eq);if(e.fixedLeft?e.fixedLeft.includes(p.key):(e.both||[]).includes(p.key))return null;const l=adjItems(eq).filter(a=>a.w.includes(p.key));return l.find(a=>a.id===pid)||l[0]||null}
 const adjOf=m=>m&&m.eq&&m.wt?adjFor(m.eq,m.wt,m.piece):null;
 function adjName(eq,a){const raw=(S.eq[eq].adj||[]).find(x=>x.id===a.id);if(raw&&(raw.name||'').trim())return raw.name.trim();const all=(S.eq[eq].adj||[]).filter(x=>(x.w||[]).length),n=all.findIndex(x=>x.id===a.id);return 'adjustable '+EQWORD[eq]+(all.length>1?' '+(n+1):'')}
 const adjKey=(m)=>{const p=wP(m.wt,unitOf(m.eq));return p?p.key:''};
@@ -2699,7 +2708,7 @@ function adjSteps(steps,w){
 }
 const adjTag=m=>{if(!m||!m.eq||!m.wt)return '';const a=adjOf(m);if(!a)return '';const a2=isPairWt(m)&&m.piece2?adjFor(m.eq,m.wt,m.piece2):null;const nm=(a.name||'Adjustable')+(a2&&a2.id!==a.id?' + '+(a2.name||'adjustable'):'');return `<span class="upt adj">⚙ ${esc(nm)} · ${a.speed==='slow'?'slow':'quick'} change${a.type==='plate'?' · plates':''}</span>`};
 // pick which adjustable piece to use when more than one can make the move's weight
-function pieceSel(wi,bi,mi,m){if(!m||!m.eq||!m.wt)return '';const p=wP(m.wt,unitOf(m.eq));if(!p||(S.eq[m.eq].both||[]).includes(p.key))return '';
+function pieceSel(wi,bi,mi,m){if(!m||!m.eq||!m.wt)return '';const p=wP(m.wt,unitOf(m.eq));if(!p||(effEq(m.eq).both||[]).includes(p.key))return '';
   const l=adjItems(m.eq).filter(a=>a.w.includes(p.key));if(l.length<2)return '';const cur=adjOf(m);
   return `<select class="pcsel" data-pc="${wi}:${bi}:${mi}" aria-label="Which ${EQWORD[m.eq]} to use">${l.map(a=>`<option value="${a.id}" ${cur&&cur.id===a.id?'selected':''}>${esc(adjName(m.eq,a))}</option>`).join('')}</select>`}
 function moveHist(name,eq,dbl){
