@@ -73,6 +73,7 @@ Pairings (`SMART.pairs`; the log asks only about `try` pairs): `PAIR_OK` / `PAIR
 - When a change users will notice ships, add an entry at the top of the What's new `list` and update the tour or How it works guide if it changes what they describe (in the `IronNews.init` call) in the same push: plain words, one line per change, saying where to find it. Behind-the-scenes fixes don't get an entry.
 - Before every push: run `python3 tests/run.py` (see `tests/README.md`); it must pass, and it adds its own row to `tests/TEST-LOG.md`. Never delete rows, failures included, and never weaken a test to get a pass.
 - Every push: raise `APP_VERSION` (index.html) and add an entry with the same number at the top of `CHANGELOG.md`: added, changed, fixed, known issues, tests run and what wasn't tested. Chris asked for this running log of all changes, versions and tests.
+- Put known bugs back in a throwaway copy to prove new tests catch them, and write the count in `CHANGELOG.md` only after seeing the result (it was published wrong twice, 1.8.0 and 1.9.1).
 - Every new feature gets a test, and every bug gets one that fails before the fix. New skill step ids go into `tests/step-ids.json`; none is ever removed.
 - Pushing to `main` runs the tests on GitHub and publishes the site a few minutes later, only if they pass (Test and publish workflow; needs Settings › Pages › Source = GitHub Actions). Check the run after pushing: `gh run list`.
 - Keep the copy plain and the training cues safety-minded; it is a training aid, not medical advice.

@@ -2179,7 +2179,7 @@ const WEEK=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const DAYTYPES={flow:['flow','strength','flow','conditioning','flow','mixed'],conditioning:['conditioning','strength','conditioning','flow','conditioning','mixed'],strength:['strength','flow','strength','conditioning','strength','mixed'],mixed:['strength','flow','conditioning','mixed','flow','strength']};
 
 // the app's version: raise it with every push and add the same number to the top of CHANGELOG.md (a test checks they match)
-const APP_VERSION='1.9.1';
+const APP_VERSION='1.9.2';
 // saved data that couldn't be read is set aside, never thrown away (ironflow…-damaged); Continue then says how to roll back
 function keepDamaged(k,raw){try{if(raw)localStorage.setItem(k+'-damaged',raw)}catch(e){}}
 const damagedKeys=()=>{const o=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^ironflow.*-damaged$/.test(k))o.push(k)}}catch(e){}return o};

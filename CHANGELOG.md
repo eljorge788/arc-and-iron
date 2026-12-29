@@ -5,6 +5,10 @@ Results of every full test run are in [tests/TEST-LOG.md](tests/TEST-LOG.md).
 
 **Version numbers:** the last number goes up for fixes, the middle one for new features, the first for a change so big that old habits or data work differently. The number shows at the bottom of every tab in the app.
 
+## 1.9.2 · 2026-12-28
+
+**Tests only; the app works the same as 1.9.1.** Added a test with two adjustable pieces that share a weight: turning it off on one leaves the other. Known bugs put back on purpose: four of four caught, checked before this was written. Full set, 74 of 74.
+
 ## 1.9.1 · 2026-12-28
 
 **Fixed** (Chris found it)
@@ -14,7 +18,7 @@ Results of every full test run are in [tests/TEST-LOG.md](tests/TEST-LOG.md).
 **Known issues**
 - Workouts already built don't change; build again after changing today's equipment.
 
-**Tests:** full set, 73 of 73, one of them new. Known bugs put back on purpose: four of four caught. Not tested on a real iPhone.
+**Tests:** full set, 73 of 73, one of them new. Known bugs put back on purpose: three of four caught (first published as four of four, which was wrong; the fourth is covered in 1.9.2). Not tested on a real iPhone.
 
 ## 1.9.0 · 2026-12-28
 

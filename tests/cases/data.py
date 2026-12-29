@@ -230,3 +230,10 @@ def _(app):
     app.js("()=>{S.today={date:new Date().toLocaleDateString('en-CA'),setup:S.active,off:[],offW:{mace:['20lb']}};save();renderRack()}")
     assert app.js(use) == ['fixed', 'Adex', 'none'], 'a choice saved before the update'
     app.js("document.querySelectorAll('#v-build details').forEach(d=>d.open=true)"); app.click('[data-tw="mace:m1|20lb"]'); assert app.js(use) == ['fixed', 'Adex', 'Adex']
+
+@test('With two adjustables, turning a weight off on one leaves it on the other and stops the pair')
+def _(app):
+    app.open(history(), tab='build'); app.js("()=>{for(const k in S.eq)S.eq[k].on=false;Object.assign(S.eq.kb,{on:true,pair:false,w:['20lb','30lb'],both:[],adj:[{id:'a1',type:'sel',speed:'quick',name:'One',w:['20lb','30lb']},{id:'a2',type:'sel',speed:'quick',name:'Two',w:['20lb']}]});S.mode='single';save();renderRack();document.querySelectorAll('#v-build details').forEach(d=>d.open=true)}")
+    look = "()=>[adjItems('kb').map(a=>a.name+':'+a.w.join()),adjFor('kb','20lb').name,hasPair('kb')]"
+    assert app.js(look) == [['One:20lb,30lb', 'Two:20lb'], 'One', True], app.js(look)
+    app.click('[data-tw="kb:a1|20lb"]'); assert app.js(look) == [['One:30lb', 'Two:20lb'], 'Two', False], app.js(look)
