@@ -5,6 +5,20 @@ Results of every full test run are in [tests/TEST-LOG.md](tests/TEST-LOG.md).
 
 **Version numbers:** the last number goes up for fixes, the middle one for new features, the first for a change so big that old habits or data work differently. The number shows at the bottom of every tab in the app.
 
+## 1.9.0 · 2026-12-28
+
+**Added**
+- **Plates from your other setups** (Chris's request): on a plate-loaded piece, Plates from lists the plate sets in your other setups, and plates a piece there keeps as its own. Picking one copies it into this setup.
+
+**Fixed**
+- A new setup copies the gear of the current one but left its plate sets behind, so a piece on a shared set lost its plates and every weight. New setups now bring the sets along. Setups already hit are repaired when the app opens, unless plates were typed in for that piece since.
+
+**Known issues**
+- It's a copy. Buying or changing plates means updating each setup that has them.
+- If the original set was deleted from every setup, there is nothing to repair from.
+
+**Tests:** full set, 72 of 72, three of them new. Known bugs put back on purpose: six of six caught, after two got past the first draft of the tests. Not tested on a real iPhone.
+
 ## 1.8.1 · 2026-12-26
 
 **Tests only; the app works the same as 1.8.0.** The test that hard-day notes stay away when no program is running was too weak to notice if they didn't. It now checks four training days in a row. Known bugs put back on purpose: four of four caught. Full set, 69 of 69.

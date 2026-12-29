@@ -173,3 +173,40 @@ def _(app):
     assert 'Kettlebell: Beginner' in t('tool-kb') and 'Intermediate: ' in t('tool-kb') and 'Programs finished: 2' in t('progs') and 'Bell & Club' in t('progs') and 'Earned' in t('rest-flow')
     e = app.page.inner_text('#achOld'); assert 'Earned earlier (4)' in e and all(x in e for x in ('First session', '10 hours', 'Full week', 'original')), e
     lab = app.page.inner_text('#psS-ach'); assert lab == app.page.inner_text('#achSum').replace('.', '').strip(), lab
+
+PILE = [{'w': 5, 'n': 2}, {'w': 10, 'n': 1}]
+def plated(app):
+    """Home with a plate-loaded mace on a shared set, and a plate-loaded bell with its own plates"""
+    app.open(history(), tab='build'); app.js("""p=>{const h=activeSetup();h.name='Home';h.plates=[{id:'pA',name:'Garage plates',u:'lb',p}];
+      Object.assign(S.eq.mace,{on:true,w:[],both:[],adj:[{id:'m1',type:'plate',speed:'slow',name:'Adex',base:'10lb',pset:'pA',own:{p:[]},hide:[]}]});
+      Object.assign(S.eq.kb,{on:true,w:['20lb'],both:[],adj:[{id:'k1',type:'plate',speed:'slow',name:'',base:'10lb',pset:'own',own:{p:[{w:2.5,n:2}]},hide:[]}]});linkSetups();save();renderRack()}""", PILE)
+    app.js("()=>document.querySelectorAll('#bs-gear,#gearBox,#bs-eq').forEach(d=>d.open=true)")
+MACE = ['10lb', '15lb', '20lb', '25lb', '30lb']
+
+@test('A new setup brings the plate sets along, and changing it leaves the first one alone')
+def _(app):
+    plated(app); assert app.js("S.eq.mace.adj[0].w") == MACE
+    app.js("()=>{activeSetup().plates.push({id:'pB',name:'Not in use yet',u:'kg',p:[{w:2,n:2}]});save()}")
+    app.js("newSetup()"); assert app.js("activeSetup().plates.map(x=>x.name)") == ['Garage plates', 'Not in use yet'], 'every set comes along, used or not'
+    assert app.js("S.setups.length") == 2 and app.js("S.eq.mace.adj[0].w") == MACE, app.js("S.eq.mace.adj[0].w")
+    app.js("()=>{activeSetup().plates[0].p=[];linkSetups();save()}"); app.reload()
+    assert app.js("S.setups[0].plates[0].p") == PILE and app.js("S.setups[0].eq.mace.adj[0].w") == MACE
+
+@test('A setup that lost its plate sets before 1.9.0 gets them back; plates typed in since are kept')
+def _(app):
+    plated(app); app.js("()=>{for(const id of ['s2','s3']){const e=JSON.parse(JSON.stringify(S.eq));e.mace.w=[];e.mace.adj[0].w=[];if(id==='s3')e.mace.adj[0].own={p:[{w:3,n:1}]};S.setups.push({id,name:id,eq:e,plates:[]})}S.active='s2';save()}")
+    app.reload(); assert app.js("S.setups[1].eq.mace.adj[0].w") == MACE and app.js("S.setups[1].plates[0].name") == 'Garage plates'
+    assert app.js("S.setups[2].eq.mace.adj[0].w") == ['10lb', '13lb'] and app.js("S.setups[2].plates.length") == 0
+
+@test('Plates from lists the plates in other setups, and picking one copies it in')
+def _(app):
+    plated(app); assert not app.page.locator('#rack optgroup').count(), 'one setup: nothing to offer'
+    app.js("()=>{const e=JSON.parse(JSON.stringify(S.eq));for(const k in e)Object.assign(e[k],{on:false,w:[],adj:[],both:[]});Object.assign(e.club,{on:true,adj:[{id:'c1',type:'plate',speed:'slow',base:'8lb',pset:'own',own:{p:[]},hide:[]}]});S.setups.push({id:'s2',name:'Church gym',eq:e,plates:[]});S.active='s2';linkSetups();save();renderRack()}")
+    got = app.js("()=>[...document.querySelectorAll('#rack optgroup')].map(g=>[g.label,[...g.children].map(o=>o.textContent.split(':')[0])])"); assert got == [['From Home', ['Garage plates', 'Adjustable kettlebell plates']]], got
+    app.js("()=>{let e=document.querySelector('#rack [data-ap]');while(e){if(e.tagName==='DETAILS')e.open=true;e=e.parentElement}}")
+    app.page.select_option('#rack [data-ap]', 'from:' + app.js("S.setups[0].id") + ':pA')
+    app.js("()=>{activeSetup().plates[0].p[0].n=9}"); assert app.js("S.setups[0].plates[0].p") == PILE, 'the copy is tied to the original'
+    app.js("()=>{activeSetup().plates[0].p[0].n=2;linkSetups();save()}"); app.reload()
+    assert app.js("S.eq.club.adj[0].w") == ['8lb', '13lb', '18lb', '23lb', '28lb'] and app.js("activeSetup().plates.map(x=>x.name)") == ['Garage plates']
+    assert app.js("()=>[...document.querySelectorAll('#rack optgroup option')].map(o=>o.textContent.split(':')[0])") == ['Adjustable kettlebell plates'], 'a copied set should not be offered again'
+    app.js("()=>{activeSetup().plates[0].p=[{w:1,n:1}];linkSetups();save()}"); assert app.js("S.setups[0].plates[0].p") == PILE, 'the copy changed the original'

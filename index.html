@@ -1360,6 +1360,7 @@ const IronNews=(()=>{
 // What's new: add an entry at the top whenever a change users will notice ships (plain words, one line per change)
 IronNews.init({app:'arc-and-iron',label:'Arc & Iron',mount:'newsPanel',btn:'btn ghost small',used:()=>{for(let i=0;i<localStorage.length;i++)if(/^ironflow/.test(localStorage.key(i)))return true;return false},
  list:[
+ {"id":"2026-12-28","items":["Setups: when a piece is plate-loaded, Plates from now lists the plates you entered in your other setups. Pick one and it's copied in.","Fixed: a new setup now brings your plate sets along. Before, pieces using a shared set lost their plates and weights. Setups already affected are repaired when you open the app."]},
  {"id":"2026-12-26c","items":["Weekly plans: tap a day's type of workout on Build (flow, conditioning, strength or mixed) to change just that day. It holds for every week of the plan."]},
  {"id":"2026-12-26b","items":["Weekly plans: while you're running a program, each day on Build shows the program's type of workout next to your plan's, with a note when two hard days share a day or touch."]},
  {"id":"2026-12-26","items":["Weekly plans: tick the gear you want for each training day, any mix of the four, on Build under Weekly plan. Leave a day blank and the app picks."]},
@@ -1559,7 +1560,7 @@ IronTour.init({app:'arc-and-iron',label:"Arc & Iron",tabSel:".tabs button[data-v
 },
 {
 "t": "Adjustable and plate-loaded gear",
-"x": "Add adjustable bells or plate-loaded pieces in Edit setup. Workouts group moves to keep weight changes few, and guided mode tells you which plates to move.",
+"x": "Add adjustable bells or plate-loaded pieces in Edit setup. Workouts group moves to keep weight changes few, and guided mode tells you which plates to move. Plates you entered in another setup are listed under Plates from.",
 "tab": "build",
 "sel": "#gearBox",
 "open": true
@@ -2177,7 +2178,7 @@ const WEEK=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const DAYTYPES={flow:['flow','strength','flow','conditioning','flow','mixed'],conditioning:['conditioning','strength','conditioning','flow','conditioning','mixed'],strength:['strength','flow','strength','conditioning','strength','mixed'],mixed:['strength','flow','conditioning','mixed','flow','strength']};
 
 // the app's version: raise it with every push and add the same number to the top of CHANGELOG.md (a test checks they match)
-const APP_VERSION='1.8.1';
+const APP_VERSION='1.9.0';
 // saved data that couldn't be read is set aside, never thrown away (ironflow…-damaged); Continue then says how to roll back
 function keepDamaged(k,raw){try{if(raw)localStorage.setItem(k+'-damaged',raw)}catch(e){}}
 const damagedKeys=()=>{const o=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^ironflow.*-damaged$/.test(k))o.push(k)}}catch(e){}return o};
@@ -2265,6 +2266,19 @@ function plateSync(st,a,su){if(!a||a.type!=='plate')return;st.adj=st.adj||[];st.
   old.filter(k=>!nw.includes(k)).forEach(k=>{if(other(k))return;if(st.both.includes(k))st.both=st.both.filter(x=>x!==k);else st.w=st.w.filter(x=>x!==k)});
   nw.filter(k=>!old.includes(k)).forEach(k=>{if(st.w.includes(k)&&!other(k)&&!st.both.includes(k))st.both.push(k);if(!st.w.includes(k))st.w.push(k)});
   a.w=nw;sortRack(st)}
+// plates entered in the other setups, offered under Plates from: their plate sets, and plates a piece there keeps as its own.
+// Leaves out what this setup already has. Picking one copies it (same id), so each setup's plates stay separate after that.
+function plElsewhere(su){const same=(u,p)=>u+JSON.stringify(plPlates({p})),here=new Set((su.plates||[]).map(x=>x.id)),have=new Set((su.plates||[]).map(x=>same(x.u||'lb',x.p))),out=[],add=(o,x)=>{
+    const k=same(x.u,x.p);if(!plPlates(x).length||here.has(x.id)||have.has(k)||out.some(y=>same(y.u,y.p)===k&&y.name===x.name))return;out.push(Object.assign({setup:o.name,sid:o.id},x))};
+  for(const k in su.eq)(su.eq[k].adj||[]).forEach(a=>{if(a.type==='plate'){const q=plSrc(a,su);if(!q.shared)have.add(same(q.u,q.p))}});
+  S.setups.filter(o=>o!==su).forEach(o=>{(o.plates||[]).forEach(x=>add(o,{id:x.id,name:x.name,u:x.u||'lb',p:x.p||[]}));
+    for(const k in o.eq)(o.eq[k].adj||[]).forEach(a=>{if(a.type!=='plate')return;const q=plSrc(a,o);if(!q.shared)add(o,{id:'o'+a.id,name:((a.name||'').trim()||'Adjustable '+EQ[k].name.toLowerCase()).slice(0,33)+' plates',u:q.u,p:q.p})})});
+  return out}
+function plCopyIn(su,x){let name=x.name,n=2;while(su.plates.some(y=>y.name===name))name=x.name+' '+(n++);su.plates.push({id:x.id,name,u:x.u||'lb',p:JSON.parse(JSON.stringify(x.p||[]))});return x.id}
+// before 1.9.0 a new setup copied the gear but not its plate sets, so pieces pointed at a set that wasn't there and lost their weights
+function plRepair(su){su.plates=Array.isArray(su.plates)?su.plates:[];for(const k in su.eq)(su.eq[k].adj||[]).forEach(a=>{
+  if(a.type!=='plate'||!a.pset||a.pset==='own'||su.plates.some(x=>x.id===a.pset)||plPlates(a.own||{}).length)return;
+  const o=S.setups.find(z=>z!==su&&(z.plates||[]).some(x=>x.id===a.pset));if(o)plCopyIn(su,o.plates.find(x=>x.id===a.pset))})}
 function plateSyncAll(su){su.plates=Array.isArray(su.plates)?su.plates:[];for(const k in su.eq)(su.eq[k].adj||[]).forEach(a=>plateSync(su.eq[k],a,su))}
 // the plates to put on a piece for one setting: closest to what is on it now, within the plates free to use (null = whole pile)
 const plLess=(x,y)=>{for(let i=0;i<x.length;i++)if(x[i]!==y[i])return x[i]<y[i];return false};
@@ -2311,7 +2325,7 @@ function linkSetups(){
   if(!Array.isArray(S.setups)||!S.setups.length)S.setups=[{id:'s1',name:'Home',eq:S.eq}];
   S.setups.forEach(st=>{for(const k in DEFAULT.eq)if(!st.eq[k])st.eq[k]=JSON.parse(JSON.stringify(Object.assign({},DEFAULT.eq[k],{on:false,w:[]})))});
   S.setups.forEach(st=>{for(const k in st.eq){const e=st.eq[k];if(!e.unit)e.unit=(EQ[k]||{}).unit||'kg';if(!Array.isArray(e.w))e.w=[];sortRack(e);if(EQ[k]&&EQ[k].bw&&!Array.isArray(e.ext))e.ext=['home']}});
-  S.setups.forEach(plateSyncAll);
+  S.setups.forEach(plRepair);S.setups.forEach(plateSyncAll);
   let a=S.setups.find(x=>x.id===S.active);if(!a){a=S.setups[0];S.active=a.id}
   S.eq=a.eq;
   const t=S.today;if(t&&t.offW)for(const k in t.offW){const e=S.eq[k];t.offW[k]=(t.offW[k]||[]).map(x=>typeof x==='number'?x+((e&&e.unit)||'kg'):x)}
@@ -2349,7 +2363,7 @@ function plSetsRender(r){const su=activeSetup();su.plates=su.plates||[];
   const users=pid=>{const o=[];for(const k in su.eq)(su.eq[k].adj||[]).forEach((a,i)=>{if(a.type==='plate'&&a.pset===pid)o.push((a.name||'').trim()||`Adjustable ${EQ[k].name.toLowerCase()}${su.eq[k].adj.length>1?' '+(i+1):''}`)});return o};
   const any=Object.keys(su.eq).some(k=>(su.eq[k].adj||[]).some(a=>a.type==='plate'));if(!any&&!su.plates.length)return;
   const box=document.createElement('div');box.className='implement plsets';
-  box.innerHTML=`<div class="imp-head"><b>Plate sets</b></div><p class="hint">A plate set is one pile of plates that more than one piece can use, even across kettlebell, mace and club. Workouts check that pieces loaded at the same time fit the pile, and guided mode tells you which plates to move.</p>
+  box.innerHTML=`<div class="imp-head"><b>Plate sets</b></div><p class="hint">A plate set is one pile of plates that more than one piece can use, even across kettlebell, mace and club. Workouts check that pieces loaded at the same time fit the pile, and guided mode tells you which plates to move. Plates you entered in another setup are listed under Plates from.</p>
     ${su.plates.map((x,si)=>{const us=users(x.id);return `<div class="adjit"><div class="adjhd"><input type="text" maxlength="40" data-sn="${si}" value="${esc(x.name)}" aria-label="Plate set name"><span class="seg unitseg" role="group" aria-label="Plate unit"><button type="button" data-su="${si}:lb" aria-pressed="${(x.u||'lb')==='lb'}">lb</button><button type="button" data-su="${si}:kg" aria-pressed="${x.u==='kg'}">kg</button></span><button type="button" class="link" data-sx="${si}">Remove</button></div>
       ${plRowsHTML('s'+si,{u:x.u||'lb',p:x.p})}<p class="hint">Used by: ${us.length?esc(us.join(', ')):'nothing yet. Pick it under Plates from on a plate-loaded piece.'}</p></div>`}).join('')}
     <button type="button" class="btn ghost small" data-sa="1">+ New plate set</button>`;
@@ -2365,7 +2379,7 @@ function plSetsRender(r){const su=activeSetup();su.plates=su.plates||[];
   box.querySelector('[data-sa]').onclick=()=>{let n=su.plates.length+1,name='Plate set '+n;while(su.plates.some(x=>x.name===name))name='Plate set '+(++n);su.plates.push({id:'p'+Date.now().toString(36)+su.plates.length,name,u:'lb',p:[{w:5,n:2}]});all()}}
 const rackBrowse={};
 function renderRack(){
-  const r=$('rack');r.innerHTML='';
+  const r=$('rack'),others=plElsewhere(activeSetup());r.innerHTML='';
   for(const k in EQ){
     const e=EQ[k],st=S.eq[k];if(e.bw){r.appendChild(bwRackCard(k,st));continue}st.adj=st.adj||[];st.both=st.both||[];
     const div=document.createElement('div');div.className='implement'+(st.on?'':' off');
@@ -2397,7 +2411,7 @@ function renderRack(){
         const su=activeSetup(),src=plSrc(a,su),bp=wP(a.base||('0'+u))||{v:0,u},all=plateKeys(a,su),hid=a.hide||[];
         return `<div class="adjit">${head}
           <div class="pl-grid"><label><span class="unit">Empty weight (no plates on)</span><span class="pl-in"><input type="number" min="0" max="200" step="0.25" inputmode="decimal" data-ab="${ai}" value="${bp.v}" aria-label="Empty weight"><span class="seg unitseg" role="group" aria-label="Empty weight unit"><button type="button" data-abu="${ai}:lb" aria-pressed="${bp.u==='lb'}">lb</button><button type="button" data-abu="${ai}:kg" aria-pressed="${bp.u==='kg'}">kg</button></span></span></label>
-          <label><span class="unit">Plates from</span><select data-ap="${ai}"><option value="own" ${src.shared?'':'selected'}>Its own plates</option>${(su.plates||[]).map(x=>`<option value="${x.id}" ${a.pset===x.id?'selected':''}>${esc(x.name)} (shared)</option>`).join('')}<option value="new">New shared plate set…</option></select></label></div>
+          <label><span class="unit">Plates from</span><select data-ap="${ai}"><option value="own" ${src.shared?'':'selected'}>Its own plates</option>${(su.plates||[]).map(x=>`<option value="${x.id}" ${a.pset===x.id?'selected':''}>${esc(x.name)} (shared)</option>`).join('')}${others.map((x,i)=>(i&&others[i-1].sid===x.sid?'':`${i?'</optgroup>':''}<optgroup label="From ${esc(x.setup)}">`)+`<option value="from:${x.sid}:${x.id}">${esc(x.name)}: ${esc(plSum(x))}</option>`).join('')}${others.length?'</optgroup>':''}<option value="new">New shared plate set…</option></select></label></div>
           ${src.shared?`<p class="hint">${esc(src.name)}: ${esc(plSum(src))}. Edit it under Plate sets below.</p>`:plRowsHTML('o'+ai,src)}
           <span class="unit">How to pick plates</span>
           <div class="seg adjtype" role="group" aria-label="How to pick plates"><button type="button" data-ald="${ai}:few" aria-pressed="${a.load!=='small'}">Fewest plates<small>heaviest plates first</small></button><button type="button" data-ald="${ai}:small" aria-pressed="${a.load==='small'}">Smallest plates<small>low profile</small></button></div>
@@ -2436,6 +2450,7 @@ function renderRack(){
     div.querySelectorAll('[data-ap]').forEach(el=>el.onchange=()=>{const a=st.adj[+el.dataset.ap];
       if(el.value==='new'){let n=su.plates.length+1,name='Plate set '+n;while(su.plates.some(x=>x.name===name))name='Plate set '+(++n);
         const ns={id:'p'+Date.now().toString(36)+su.plates.length,name,u:(wP(a.base||'0'+u)||{u}).u,p:JSON.parse(JSON.stringify((a.own&&a.own.p)||[]))};su.plates.push(ns);a.pset=ns.id}
+      else if(el.value.startsWith('from:')){const x=plElsewhere(su).find(y=>'from:'+y.sid+':'+y.id===el.value);if(x)a.pset=plCopyIn(su,x)}
       else a.pset=el.value;pdone(a)});
     div.querySelectorAll('[data-ald]').forEach(b=>b.onclick=()=>{const[i,v]=b.dataset.ald.split(':'),a=st.adj[+i];a.load=v==='small'?'small':'few';pdone(a)});
     div.querySelectorAll('[data-abal]').forEach(el=>el.onchange=()=>{const a=st.adj[+el.dataset.abal];a.bal=el.checked;pdone(a)});
@@ -2502,7 +2517,7 @@ function commitTweak(){const t=S.today;if(t){t.off=t.off.filter(k=>S.eq[k]);for(
 let suCount=0;
 function newSetup(){
   const base=activeSetup();let n=S.setups.length+1,name='Setup '+n;while(S.setups.some(x=>x.name===name))name='Setup '+(++n);
-  const st={id:'s'+Date.now().toString(36)+(suCount++),name,eq:JSON.parse(JSON.stringify(base.eq))};
+  const st={id:'s'+Date.now().toString(36)+(suCount++),name,eq:JSON.parse(JSON.stringify(base.eq)),plates:JSON.parse(JSON.stringify(base.plates||[]))};
   S.setups.push(st);S.active=st.id;linkSetups();save();renderRack();
   $('gearBox').open=true;setTimeout(()=>{try{$('suName').focus();$('suName').select()}catch(e){}},50);
 }
