@@ -1360,6 +1360,7 @@ const IronNews=(()=>{
 // What's new: add an entry at the top whenever a change users will notice ships (plain words, one line per change)
 IronNews.init({app:'arc-and-iron',label:'Arc & Iron',mount:'newsPanel',btn:'btn ghost small',used:()=>{for(let i=0;i<localStorage.length;i++)if(/^ironflow/.test(localStorage.key(i)))return true;return false},
  list:[
+ {"id":"2026-12-30","items":["Plate-loaded gear: the app now looks at the whole workout and picks loadouts that move the fewest plates between weights. It works with both Fewest plates and Smallest plates, with nothing to turn on. You'll need and guided mode follow the same plan."]},
  {"id":"2026-12-28b","items":["Fixed: turning off a fixed weight for today no longer turns off the same weight on your adjustable, and the other way around."]},
  {"id":"2026-12-28","items":["Setups: when a piece is plate-loaded, Plates from now lists the plates you entered in your other setups. Pick one and it's copied in.","Fixed: a new setup now brings your plate sets along. Before, pieces using a shared set lost their plates and weights. Setups already affected are repaired when you open the app."]},
  {"id":"2026-12-26c","items":["Weekly plans: tap a day's type of workout on Build (flow, conditioning, strength or mixed) to change just that day. It holds for every week of the plan."]},
@@ -1561,7 +1562,7 @@ IronTour.init({app:'arc-and-iron',label:"Arc & Iron",tabSel:".tabs button[data-v
 },
 {
 "t": "Adjustable and plate-loaded gear",
-"x": "Add adjustable bells or plate-loaded pieces in Edit setup. Workouts group moves to keep weight changes few, and guided mode tells you which plates to move. Plates you entered in another setup are listed under Plates from.",
+"x": "Add adjustable bells or plate-loaded pieces in Edit setup. Workouts group moves to keep weight changes few, and guided mode tells you which plates to move, planned so you move as few as possible. Plates you entered in another setup are listed under Plates from.",
 "tab": "build",
 "sel": "#gearBox",
 "open": true
@@ -2179,7 +2180,7 @@ const WEEK=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const DAYTYPES={flow:['flow','strength','flow','conditioning','flow','mixed'],conditioning:['conditioning','strength','conditioning','flow','conditioning','mixed'],strength:['strength','flow','strength','conditioning','strength','mixed'],mixed:['strength','flow','conditioning','mixed','flow','strength']};
 
 // the app's version: raise it with every push and add the same number to the top of CHANGELOG.md (a test checks they match)
-const APP_VERSION='1.9.2';
+const APP_VERSION='1.10.0';
 // saved data that couldn't be read is set aside, never thrown away (ironflow…-damaged); Continue then says how to roll back
 function keepDamaged(k,raw){try{if(raw)localStorage.setItem(k+'-damaged',raw)}catch(e){}}
 const damagedKeys=()=>{const o=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^ironflow.*-damaged$/.test(k))o.push(k)}}catch(e){}return o};
@@ -2281,16 +2282,45 @@ function plRepair(su){su.plates=Array.isArray(su.plates)?su.plates:[];for(const 
   if(a.type!=='plate'||!a.pset||a.pset==='own'||su.plates.some(x=>x.id===a.pset)||plPlates(a.own||{}).length)return;
   const o=S.setups.find(z=>z!==su&&(z.plates||[]).some(x=>x.id===a.pset));if(o)plCopyIn(su,o.plates.find(x=>x.id===a.pset))})}
 function plateSyncAll(su){su.plates=Array.isArray(su.plates)?su.plates:[];for(const k in su.eq)(su.eq[k].adj||[]).forEach(a=>plateSync(su.eq[k],a,su))}
-// the plates to put on a piece for one setting: closest to what is on it now, within the plates free to use (null = whole pile)
+/* Which plates go on for each weight change, planned over the whole workout so the fewest plates move in total.
+   events: one list per working step of the plate pieces it needs, [{eq,a,key,k}]. on: what is loaded already.
+   Returns the plate counts for every change, in order (out[event][piece k]). Pieces on one pile are planned together.
+   The piece's own choice settles ties: fewest plates, or the smallest ones. Smallest also never uses a bigger plate than
+   the workout's weights need (that limit gives way only when pieces sharing a pile leave no other way). */
 const plLess=(x,y)=>{for(let i=0;i<x.length;i++)if(x[i]!==y[i])return x[i]<y[i];return false};
-function plLoad(a,key,cur,free,su){const src=plSrc(a,su),{list}=plCombos(a,src),want=plWant(a,src,key);if(want==null)return null;
-  let best=null,bs=null;const ps=plPlates(src),small=a.load==='small';
-  // the piece's plate choice comes first (fewest plates, or the smallest plates for a low profile), then fewest changes
-  const pref=c=>small?ps.map((p,i)=>i).sort((i,j)=>ps[j].w-ps[i].w).map(i=>c[i]):[c.reduce((s,v)=>s+v,0)];
-  list.forEach(x=>{if(Math.abs(x.t-want)>0.01)return;if(free&&x.c.some((v,i)=>v>(free[i]||0)+((cur&&cur[i])||0)))return;
-    const sc=[...pref(x.c),x.c.reduce((s,v,i)=>s+Math.abs(v-((cur&&cur[i])||0)),0),x.c.reduce((s,v)=>s+v,0)];
-    if(!bs||plLess(sc,bs)){bs=sc;best=x.c}});
-  return best}
+const PL_BEAM=150,PL_CAND=40;
+// put plates c on piece it; plates held by other pieces are taken from them when the free ones fall short
+function plPut(loads,it,c,su){const src=plSrc(it.a,su),ps=plPlates(src),cur=loads[it.k],next=Object.assign({},loads),takes=[];
+  const others=Object.keys(loads).filter(x=>x!==it.k&&loads[x].src===src.id);
+  const short=c.map((v,i)=>Math.max(0,v-(ps[i].n-others.reduce((s,x)=>s+(loads[x].c[i]||0),0))));
+  others.forEach(x=>{const L=loads[x];if(!short.some(Boolean))return;
+    const got=L.c.map((v,i)=>{let t=Math.min(v,short[i]);if(t%2&&L.a.bal===true&&t<v)t++;short[i]=Math.max(0,short[i]-t);return t});
+    if(!got.some(Boolean))return;const lc=L.c.map((v,i)=>v-got[i]),key=r2(baseIn(L.a,src.u)+lc.reduce((s,v,i)=>s+v*ps[i].w,0))+src.u;
+    next[x]=Object.assign({},L,{c:lc,key});takes.push({x,got,key,L})});
+  next[it.k]={src:src.id,c,eq:it.eq,a:it.a,key:it.key};
+  const sum=l=>l.reduce((s,v)=>s+v,0);
+  return {loads:next,takes,moved:(cur?sum(c.map((v,i)=>Math.abs(v-cur.c[i]))):0)+takes.reduce((s,t)=>s+sum(t.got),0)}}
+function plPlan(events,on,su){const out=events.map(()=>({})),by={};
+  events.forEach((ev,ei)=>ev.forEach(it=>{const id=plSrc(it.a,su).id;(by[id]=by[id]||[]).push({ei,it})}));
+  for(const id in by){const l=by[id],src=plSrc(l[0].it.a,su),ps=plPlates(src),big=c=>c.reduce((m,v,i)=>v?Math.max(m,ps[i].w):m,0),heavy=ps.map((_,i)=>i).sort((i,j)=>ps[j].w-ps[i].w);
+    const pref=(a,c)=>a.load==='small'?[0,...heavy.map(i=>c[i])]:[c.reduce((s,v)=>s+v,0),...ps.map(()=>0)];
+    const ways={},lim={};l.forEach(({it})=>{const w=it.k+'|'+it.key;if(ways[w])return;const want=plWant(it.a,src,it.key);
+      ways[w]=want==null?[]:plCombos(it.a,src).list.filter(x=>Math.abs(x.t-want)<0.01).map(x=>({c:x.c,p:pref(it.a,x.c),b:big(x.c)})).sort((x,y)=>plLess(x.p,y.p)?-1:plLess(y.p,x.p)?1:0);
+      if(ways[w].length&&it.a.load==='small')lim[it.k]=Math.max(lim[it.k]||0,Math.min(...ways[w].map(x=>x.b)))});
+    const start={};for(const k in on)if(on[k].src===id)start[k]=on[k];
+    const run=cap=>{let st=[{loads:start,sc:[0,0,0,...ps.map(()=>0)],up:null}];
+      l.forEach(({ei,it},n)=>{const m=new Map(),all=ways[it.k+'|'+it.key],c=(cap&&lim[it.k]!=null?all.filter(x=>x.b<=lim[it.k]):all).slice(0,PL_CAND);
+        // pieces this same step needs: taking plates off one of them would undo it
+        const mates=new Set(l.filter(o=>o.ei===ei&&o.it.k!==it.k).map(o=>o.it.k));
+        const add=x=>{const id2=Object.keys(x.loads).sort().map(k=>k+':'+x.loads[k].c).join(';'),y=m.get(id2);if(!y||plLess(x.sc,y.sc))m.set(id2,x)};
+        st.forEach(s0=>{const L=s0.loads[it.k];if(!c.length||(L&&L.key===it.key)){add(s0);return}
+          c.forEach(x=>{const r=plPut(s0.loads,it,x.c,su),sc=s0.sc.slice();sc[0]+=r.takes.filter(t=>mates.has(t.x)).length;sc[1]+=r.moved;x.p.forEach((v,i)=>sc[2+i]+=v);
+            add({loads:r.loads,sc,up:{ei,k:it.k,c:x.c,up:s0.up}})})});
+        st=[...m.values()].sort((x,y)=>plLess(x.sc,y.sc)?-1:plLess(y.sc,x.sc)?1:0).slice(0,PL_BEAM)});
+      return st[0]};
+    let best=run(true);if(best.sc[0]&&Object.keys(lim).length){const b=run(false);if(b.sc[0]<best.sc[0])best=b}
+    for(let u=best.up;u;u=u.up)out[u.ei][u.k]=u.c}
+  return out}
 // can these pieces (all on one plate set) be loaded to these settings at the same time?
 function plFit(items,su){if(!items.length)return true;const src=plSrc(items[0].a,su),pile=plPlates(src).map(x=>x.n);
   const opts=items.map(it=>{const want=plWant(it.a,src,it.key);return plCombos(it.a,src).list.filter(x=>Math.abs(x.t-want)<0.01).map(x=>x.c)});
@@ -2299,24 +2329,16 @@ function plFit(items,su){if(!items.length)return true;const src=plSrc(items[0].a
 const plWord=(n,w,u)=>`${numW(n)} ${w} ${u} plate${n===1?'':'s'}`;
 const plList=(c,ps,u)=>listJoin(c.map((n,i)=>n?plWord(n,ps[i].w,u):'').filter(Boolean));
 const plSum=src=>{const ps=plPlates(src);return ps.length?ps.map(x=>`${x.n} × ${x.w} ${src.u}`).join(', '):'no plates yet'};
-/* guided mode: what to do to a plate piece to reach a setting. loads[eq|id] = {src,c,eq,a,key} tracks what is on each
-   piece; plates another piece is holding are borrowed from it when the free ones fall short. */
-function plChange(eq,a,key,loads,su){const src=plSrc(a,su),ps=plPlates(src),u=src.u,k=eq+'|'+a.id,cur=loads[k],pile=ps.map(x=>x.n);
-  const others=Object.keys(loads).filter(x=>x!==k&&loads[x].src===src.id);
-  const free=pile.map((n,i)=>n-others.reduce((s,x)=>s+(loads[x].c[i]||0),0));
-  let c=plLoad(a,key,cur&&cur.c,free,su);const takes=[];
-  if(!c){c=plLoad(a,key,cur&&cur.c,null,su);if(!c)return null;
-    const short=c.map((v,i)=>Math.max(0,v-((cur&&cur.c[i])||0)-free[i]));
-    others.forEach(x=>{const L=loads[x];if(!short.some(Boolean))return;
-      const got=L.c.map((v,i)=>{let t=Math.min(v,short[i]);if(t%2&&L.a.bal===true&&t<v)t++;short[i]=Math.max(0,short[i]-t);return t});
-      if(!got.some(Boolean))return;L.c=L.c.map((v,i)=>v-got[i]);L.key=r2(baseIn(L.a,u)+L.c.reduce((s,v,i)=>s+v*ps[i].w,0))+u;
-      takes.push({x,txt:`Take ${plList(got,ps,u)} off your ${adjName(L.eq,L.a)}`,key:L.key})})}
+/* guided mode: what to do to a plate piece to put the planned plates c on it. loads[eq|id] = {src,c,eq,a,key} tracks what
+   is on each piece; plates another piece is holding are borrowed from it when the free ones fall short. */
+function plChange(it,c,loads,su){if(!c)return null;const {eq,a}=it,src=plSrc(a,su),ps=plPlates(src),u=src.u,cur=loads[it.k],r=plPut(loads,it,c,su);
+  const takes=r.takes.map(t=>({x:t.x,txt:`Take ${plList(t.got,ps,u)} off your ${adjName(t.L.eq,t.L.a)}`,key:t.key}));
   const was=cur?cur.c:null,lines=[],pr=a.bal===true?' (half on each side)':'';
   takes.forEach(t=>lines.push(t.txt));
   if(!was)lines.push(c.some(Boolean)?`Load ${plList(c,ps,u)}${pr}`:'Use it empty, no plates');
   else{const off=c.map((v,i)=>Math.max(0,was[i]-v)),on=c.map((v,i)=>Math.max(0,v-was[i]));
     if(off.some(Boolean))lines.push(`Take off ${plList(off,ps,u)}`);if(on.some(Boolean))lines.push(`Add ${plList(on,ps,u)}${pr}`)}
-  loads[k]={src:src.id,c,eq,a,key};
+  Object.assign(loads,r.loads);
   return {name:adjName(eq,a),lines,on:c.some(Boolean)?plList(c,ps,u):'no plates',takes}}
 function plStepsHTML(list){return `<div class="plsteps">${list.map(p=>`<div class="plpiece"><div class="eyebrow">${esc(p.name.charAt(0).toUpperCase()+p.name.slice(1))}</div><ol>${p.lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ol><p class="hint">On it when you're done: ${esc(p.on)}.</p></div>`).join('')}</div>`}
 /* ---------- equipment setups ---------- */
@@ -2422,7 +2444,8 @@ function renderRack(){
           <label><span class="unit">Plates from</span><select data-ap="${ai}"><option value="own" ${src.shared?'':'selected'}>Its own plates</option>${(su.plates||[]).map(x=>`<option value="${x.id}" ${a.pset===x.id?'selected':''}>${esc(x.name)} (shared)</option>`).join('')}${others.map((x,i)=>(i&&others[i-1].sid===x.sid?'':`${i?'</optgroup>':''}<optgroup label="From ${esc(x.setup)}">`)+`<option value="from:${x.sid}:${x.id}">${esc(x.name)}: ${esc(plSum(x))}</option>`).join('')}${others.length?'</optgroup>':''}<option value="new">New shared plate set…</option></select></label></div>
           ${src.shared?`<p class="hint">${esc(src.name)}: ${esc(plSum(src))}. Edit it under Plate sets below.</p>`:plRowsHTML('o'+ai,src)}
           <span class="unit">How to pick plates</span>
-          <div class="seg adjtype" role="group" aria-label="How to pick plates"><button type="button" data-ald="${ai}:few" aria-pressed="${a.load!=='small'}">Fewest plates<small>heaviest plates first</small></button><button type="button" data-ald="${ai}:small" aria-pressed="${a.load==='small'}">Smallest plates<small>low profile</small></button></div>
+          <div class="seg adjtype" role="group" aria-label="How to pick plates"><button type="button" data-ald="${ai}:few" aria-pressed="${a.load!=='small'}">Fewest plates<small>fewer to handle</small></button><button type="button" data-ald="${ai}:small" aria-pressed="${a.load==='small'}">Smallest plates<small>low profile</small></button></div>
+          <p class="hint">${a.load==='small'?'Uses the smallest plates that work, and never a bigger plate than the workout needs. Within that, the app plans the whole workout so you move as few plates as it can between weights.':'The app plans the whole workout so you move as few plates as it can between weights. When two ways are equally easy, it puts fewer plates on.'}</p>
           <label class="pairrow"><input type="checkbox" data-abal="${ai}" ${a.bal===true?'checked':''}> Balanced load required (plates must go on in pairs, one each side)</label>
           <label class="pl-max"><span class="unit">Heaviest it can hold (optional)</span><span class="pl-in"><input type="number" min="0" max="400" step="0.5" inputmode="decimal" data-am="${ai}" value="${a.max>0?a.max:''}" placeholder="No limit" aria-label="Heaviest it can hold"><span class="unit">${src.u}</span></span></label>
           <span class="unit">Settings you can make (${(a.w||[]).length})</span>
@@ -2679,16 +2702,30 @@ function plateShare(b,notes){const by={};
 // guided mode: insert or fold in a weight change wherever an adjustable item needs a new setting
 function adjSteps(steps,w){
   if(!Object.keys(EQ).some(k=>adjItems(k).length))return steps;
-  const cur={},out=[],loads={};
+  const cur={},out=[],loads={},start={},peak={};
   const pc=(m,bi)=>m.piece||(((w&&w.blocks[bi])||{}).moves||[]).filter(x=>x.name===m.name&&x.eq===m.eq).map(x=>x.piece).find(Boolean);
   const pc2=(m,bi)=>m.piece2||(((w&&w.blocks[bi])||{}).moves||[]).filter(x=>x.name===m.name&&x.eq===m.eq).map(x=>x.piece2).find(Boolean);
   const uses=s=>{if(s.rest||s.prep)return [];const ms=(s.list?s.list:[{eq:s.eq,wt:s.wt,name:s.name}]).flatMap(m=>{const o={eq:m.eq,wt:m.wt,piece:pc(m,s.bi)},p2=isPairWt(m)?pc2(m,s.bi):null;return p2?[o,{eq:m.eq,wt:m.wt,piece:p2}]:[o]}),r=[],seen=new Set();
     ms.forEach(m=>{const a=adjOf(m);if(!a)return;const k=m.eq+'|'+a.id;if(seen.has(k))return;seen.add(k);r.push({a,k,eq:m.eq,key:wP(m.wt,unitOf(m.eq)).key})});return r};
-  steps.forEach(s=>{
-    const need=uses(s).filter(u=>cur[u.k]!==u.key);
+  /* plates: plan every change up front. After a change in the middle of a workout, w.plAt = {ri, on, pre} holds what is really
+     on each piece at that step (ri), and only what comes after it is planned again. */
+  const at=w&&w.plAt&&steps[w.plAt.ri]?w.plAt:null,live=o=>{const r={};for(const k in o){const[eq,id]=k.split('|'),a=((S.eq[eq]||{}).adj||[]).find(x=>x.id===id);
+    if(a&&a.type==='plate'&&plSrc(a).id===o[k].src&&plPlates(plSrc(a)).length===o[k].c.length)r[k]=Object.assign({},o[k],{eq,a})}return r};
+  const evs=steps.map(s=>uses(s).filter(u=>u.a.type==='plate').map(u=>({eq:u.eq,a:u.a.raw,key:u.key,k:u.k}))),pinned=at?live(at.on):{};
+  const plan=at?plPlan(evs.slice(0,at.ri),{}).concat(plPlan(evs.slice(at.ri),pinned)):plPlan(evs,{});
+  const put=(u,ri)=>{const r=plChange({eq:u.eq,a:u.a.raw,key:u.key,k:u.k},plan[ri][u.k],loads);if(!r)return null;r.takes.forEach(t=>{cur[t.x]=t.key});if(!(u.k in start))start[u.k]=r.on;
+    const src=plSrc(u.a.raw),ps=plPlates(src),P=peak[src.id]=peak[src.id]||{name:src.shared?src.name:`${adjName(u.eq,u.a).replace(/^a/,'A')}'s own plates`,ps,u:src.u,c:ps.map(()=>0)};
+    ps.forEach((_,i)=>{P.c[i]=Math.max(P.c[i],Object.values(loads).filter(L=>L.src===src.id).reduce((s,L)=>s+(L.c[i]||0),0))});return r};
+  const snap=()=>{const r={};for(const k in loads)r[k]={src:loads[k].src,c:loads[k].c,key:loads[k].key};return r};
+  steps.forEach((s,ri)=>{s.ri=ri;let here=null;
+    if(at&&ri===at.ri){for(const k in loads)delete loads[k];Object.assign(loads,pinned);
+      // between sets the change is listed as usual; in the middle of a set it is listed on that step
+      if(!at.pre)here=uses(s).filter(u=>u.a.type==='plate'&&(loads[u.k]||{}).key!==u.key).map(u=>put(u,ri)).filter(Boolean);
+      evs.forEach(e=>e.forEach(u=>delete cur[u.k]));for(const k in loads)cur[k]=loads[k].key}
+    const was=snap(),need=uses(s).filter(u=>cur[u.k]!==u.key);
     if(need.length){
       const slow=need.some(u=>u.a.speed==='slow'),first=need.every(u=>cur[u.k]==null);
-      const pl=[];need.forEach(u=>{if(u.a.type!=='plate')return;const r=plChange(u.eq,u.a.raw,u.key,loads);if(!r)return;pl.push(r);r.takes.forEach(t=>{cur[t.x]=t.key})});
+      const pl=[];need.forEach(u=>{if(u.a.type!=='plate')return;const r=put(u,ri);if(r)pl.push(r)});
       const txt='Set '+listJoin(need.map(u=>`your ${adjName(u.eq,u.a)} to ${wTxt(u.key,u.eq)}`))+(pl.length?'. '+pl.map(r=>{const t=r.lines.join(', then ');return pl.length>1?r.name.replace(/^./,c=>c.toUpperCase())+': '+t.replace(/^./,c=>c.toLowerCase()):t.replace(/^./,c=>c.toUpperCase())}).join('. '):'');
       const to=need.map(u=>({eq:u.eq,wt:u.key})),prev=out[out.length-1],pr=prev&&(prev.rest||prev.prep)&&!prev.adjust;
       if(slow){
@@ -2700,10 +2737,12 @@ function adjSteps(steps,w){
         else out.push({bi:s.bi,block:s.block,kind:s.kind,name:'Quick weight change',detail:`${txt}. Next: ${s.name}.`,rest:true,adjust:true,adjTo:to,adjTxt:txt+'.',secs:ADJ_QUICK});
       }
       need.forEach(u=>cur[u.k]=u.key);
-      if(pl.length){const tgt=out[out.length-1]&&out[out.length-1].adjTo===to?out[out.length-1]:s;tgt.adjPl=pl}
+      if(pl.length){const tgt=out[out.length-1]&&out[out.length-1].adjTo===to?out[out.length-1]:s;tgt.adjPl=pl;if(tgt!==s)tgt.plOn=was}
     }
-    out.push(s);
+    if(here&&here.length)s.adjPl=here.concat(s.adjPl||[]);
+    s.plOn=snap();out.push(s);
   });
+  out.plates={start,peak};
   return out;
 }
 const adjTag=m=>{if(!m||!m.eq||!m.wt)return '';const a=adjOf(m);if(!a)return '';const a2=isPairWt(m)&&m.piece2?adjFor(m.eq,m.wt,m.piece2):null;const nm=(a.name||'Adjustable')+(a2&&a2.id!==a.id?' + '+(a2.name||'adjustable'):'');return `<span class="upt adj">⚙ ${esc(nm)} · ${a.speed==='slow'?'slow':'quick'} change${a.type==='plate'?' · plates':''}</span>`};
@@ -3333,13 +3372,7 @@ function needList(w){const by={};
     return {eq:k,rows}})}
 /* plates for the workout: walk every plate piece's settings in order of use (as guided mode does) to get each piece's
    starting plates and, per pile, the most of each plate size out at once */
-function plateNeed(w){const loads={},start={},peak={},order=[];
-  (w.blocks||[]).forEach(b=>(b.flow&&b.wt?[{eq:b.flow.eq,wt:b.wt}]:[]).concat(b.moves||[]).forEach(m=>{const a=adjOf(m);if(!a)return;const key=wP(m.wt,unitOf(m.eq)).key;
-    if(a.type==='plate')order.push({eq:m.eq,a,key});const a2=isPairWt(m)&&m.piece2?adjFor(m.eq,m.wt,m.piece2):null;if(a2&&a2.id!==a.id&&a2.type==='plate')order.push({eq:m.eq,a:a2,key})}));
-  order.forEach(o=>{const k=o.eq+'|'+o.a.id,r=plChange(o.eq,o.a.raw,o.key,loads);if(!r)return;if(!(k in start))start[k]=r.on;
-    const src=plSrc(o.a.raw),ps=plPlates(src);
-    const P=peak[src.id]=peak[src.id]||{name:src.shared?src.name:`${adjName(o.eq,o.a).replace(/^a/,'A')}'s own plates`,ps,u:src.u,c:ps.map(()=>0)};
-    ps.forEach((_,i)=>{const v=Object.values(loads).filter(L=>L.src===src.id).reduce((s,L)=>s+(L.c[i]||0),0);P.c[i]=Math.max(P.c[i],v)})});
+function plateNeed(w){const {start,peak}=guidedSteps(Object.assign({},w,{plAt:null})).plates||{start:{},peak:{}};
   const piles=Object.values(peak).map(P=>({name:P.name,txt:P.ps.map((p,i)=>({p,n:P.c[i]})).filter(x=>x.n).sort((x,y)=>y.p.w-x.p.w).map(x=>`${x.n} × ${x.p.w} ${P.u}`).join(', ')||'none'}));
   return {start,piles}}
 function needHTML(w){const l=needList(w);if(!l.length)return '';const pn=plateNeed(w);
@@ -3617,7 +3650,7 @@ function guidedSteps(w){
       steps.push(Object.assign({},base,{name:ph.name,detail:`${ph.label}${m.dose&&!/ s$/.test(m.dose)?' · '+m.dose:''}${half?' · switch lead side halfway':emom?' · switch lead side halfway through the reps':''}`,reps:m.dose&&!/ s$/.test(m.dose)?m.dose:'',wt:m.wt,eq:m.eq,cue:m.cue,secs:ph.secs,half,one,lastKey:m.eq?[m.name,m.eq]:null}));
     });
   });
-  const st2=adjSteps(steps,w).slice();steps.length=0;steps.push(...st2);   // adjSteps can return steps itself: copy before clearing
+  const st1=adjSteps(steps,w),st2=st1.slice();steps.length=0;steps.push(...st2);steps.plates=st1.plates;   // adjSteps can return steps itself: copy before clearing
   // number the working sets of each section and of each move, for the "sets done / left" line in guided mode
   const work=x=>!x.rest&&!x.prep&&!x.nocount,sec={},mv={};
   steps.forEach(x=>{if(!work(x))return;sec[x.bi]=(sec[x.bi]||0)+1;x.secI=sec[x.bi];const k=x.bi+'|'+x.name;mv[k]=(mv[k]||0)+1;x.mvI=mv[k]});
@@ -3780,8 +3813,11 @@ function startGuided(w,fromBlock,resume,exact){
   try{actx=actx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
   keepOn();
   if(G)clearInterval(G.iv);
-  const steps=guidedSteps(w);let i=0;
-  if(fromBlock){i=steps.findIndex(s=>s.bi===fromBlock);if(i<0)i=0}
+  if(!resume)delete w.plAt;
+  let steps=guidedSteps(w),i=0;
+  if(fromBlock){i=steps.findIndex(s=>s.bi===fromBlock);if(i<0)i=0;
+    // started part way in: nothing is loaded yet, so the plates are planned from here
+    if(i&&steps[i].ri!=null){w.plAt={ri:steps[i].ri,on:{},pre:1};steps=guidedSteps(w)}}
   G={w,steps,i,left:steps[i].secs||0,run:true,elapsed:0,counts:{},rung:{},deck:{},card:{},armed:false,done:false};
   if(resume){G.i=Math.min(resume.i,steps.length-1);G.left=resume.left>0?resume.left:(steps[G.i].secs||0);G.elapsed=resume.elapsed||0;G.counts=resume.counts||{};G.rung=resume.rung||{}}
   snapGuided();
@@ -3825,6 +3861,7 @@ function gMoveCtl(bi,mi){const bl=G.w.blocks[bi];if(!bl)return '';
 function gStepMi(s){const bl=G.w.blocks[s.bi];if(!bl)return null;if(s.flow)return -1;const i=(bl.moves||[]).findIndex(m=>m.name===s.name&&m.eq===s.eq);return i<0?null:i}
 /* rebuild the steps after a change and stay on the same step within the section */
 function gRegen(){const cur=G.steps[G.i],k=G.steps.filter((x,j)=>j<=G.i&&x.bi===cur.bi&&!!x.prep===!!cur.prep).length-1;
+  const nx=G.steps.slice(G.i).find(x=>x.ri!=null);if(nx)G.w.plAt={ri:nx.ri,on:cur.plOn||{},pre:cur.rest||cur.prep?1:0};
   const steps=guidedSteps(G.w),idx=steps.map((x,j)=>x.bi===cur.bi&&!!x.prep===!!cur.prep?j:-1).filter(j=>j>=0);
   const ni=idx.length?idx[Math.min(k,idx.length-1)]:Math.min(G.i,steps.length-1);
   if(steps[ni].secs!==cur.secs)G.left=steps[ni].secs||0;G.steps=steps;G.i=ni;snapGuided();gDraw()}

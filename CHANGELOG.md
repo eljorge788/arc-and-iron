@@ -5,6 +5,22 @@ Results of every full test run are in [tests/TEST-LOG.md](tests/TEST-LOG.md).
 
 **Version numbers:** the last number goes up for fixes, the middle one for new features, the first for a change so big that old habits or data work differently. The number shows at the bottom of every tab in the app.
 
+## 1.10.0 · 2026-12-30
+
+**Changed**
+- **Plate changes are planned over the whole workout** (Chris's idea of an easy-transition option, built into both choices instead of added as a third). Before, each change was picked on its own and Fewest or Smallest plates always came first. Now the app picks the loadouts that move the fewest plates in total, and that choice settles ties. Smallest plates never uses a bigger plate than the workout's weights need, unless pieces sharing a pile leave no other way.
+- You'll need reads the same plan as guided mode, so the starting plates and the plates to have out always match the steps.
+
+**Fixed**
+- Changing a plate-loaded weight in the middle of a workout: the step now says which plates to move, and later steps count from what is really on the piece. Before, the change was not listed.
+- Starting part way into a workout now says what to load, instead of taking off plates that were never put on.
+
+**Known issues**
+- Fewest plates can start with a plate or so more on than before, so one can come off later.
+- A workout left unfinished in 1.9.2 gets the new plan when you continue it, so check the first plate change against what is on the piece.
+
+**Tests:** full set, 78 of 78, four of them new. Known bugs put back on purpose: eight of eight caught (the first run caught seven, so one test was tightened). The planner was also compared with every possible loadout in 598 random one-piece workouts: it matched the best answer in all of them and moved about 9% fewer plates than 1.9.2. In random workouts with two pieces on one pile it moved about 11% fewer. Not tested on a real iPhone.
+
 ## 1.9.2 · 2026-12-28
 
 **Tests only; the app works the same as 1.9.1.** Added a test with two adjustable pieces that share a weight: turning it off on one leaves the other. Known bugs put back on purpose: four of four caught, checked before this was written. Full set, 74 of 74.

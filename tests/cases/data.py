@@ -237,3 +237,59 @@ def _(app):
     look = "()=>[adjItems('kb').map(a=>a.name+':'+a.w.join()),adjFor('kb','20lb').name,hasPair('kb')]"
     assert app.js(look) == [['One:20lb,30lb', 'Two:20lb'], 'One', True], app.js(look)
     app.click('[data-tw="kb:a1|20lb"]'); assert app.js(look) == [['One:30lb', 'Two:20lb'], 'Two', False], app.js(look)
+
+# Plate plan: loads the workout, then follows guided mode's written instructions plate by plate and checks every set
+PLAN = r"""()=>{
+  window.plW=(wts,pile,load,bal)=>{activeSetup().plates[0].p=pile;const a=S.eq.mace.adj[0];a.load=load;a.bal=!!bal;linkSetups();save();
+    return {id:'t',type:'strength',minutes:20,blocks:wts.map((wt,i)=>({title:'Part '+(i+1),kind:'Strength',sets:2,reps:5,moves:[{name:'Mace front squat',eq:'mace',wt,piece:'m1',dose:'5 reps'}]}))}};
+  const N={no:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8};
+  window.plRead=(steps,from,on)=>{on=Object.assign({},on);const bad=[],lines=[];let moved=0;
+    steps.slice(from).forEach(s=>{(s.adjPl||[]).forEach(p=>p.lines.forEach(l=>{lines.push(l);const sg=/^Take off/.test(l)?-1:1,load=/^Load|^Use it empty/.test(l);if(load)on={};
+        for(const m of l.matchAll(/(\w+) ([\d.]+) lb plate/g)){on[m[2]]=(on[m[2]]||0)+sg*N[m[1]];if(!load)moved+=N[m[1]];if(on[m[2]]<0)bad.push('took off a plate that is not on: '+l)}}));
+      if(!s.rest&&!s.prep&&s.eq==='mace'){const t=10+Object.entries(on).reduce((x,[w,n])=>x+w*n,0),want=parseFloat(s.wt);if(Math.abs(t-want)>.01)bad.push(s.wt+' set has '+t+' on it')}});
+    return{on,bad,lines,moved}}}"""
+
+@test('Plate changes are planned over the whole workout, for Fewest and Smallest plates')
+def _(app):
+    plated(app); app.js(PLAN)
+    run = "([w,p,l,b])=>{const x=plW(w,p,l,b),r=plRead(guidedSteps(x),0,{});r.start=plateNeed(x).start['mace|m1'];r.out=plateNeed(x).piles.map(y=>y.txt);return r}"
+    p = [{'w': 10, 'n': 1}, {'w': 5, 'n': 2}, {'w': 2.5, 'n': 4}]
+    r = app.js(run, [['20lb', '15lb'], p, 'few', False]); assert not r['bad'], r
+    assert r['start'] == 'two 5 lb plates' and r['lines'] == ['Load two 5 lb plates', 'Take off one 5 lb plate'] and r['out'] == ['2 × 5 lb'], r
+    r = app.js(run, [['20lb'], p, 'few', False]); assert r['start'] == 'one 10 lb plate', r   # nothing to change: just the fewest
+    r = app.js(run, [['20lb', '15lb'], p, 'small', False]); assert not r['bad'] and r['moved'] == 2 and '5 lb' not in r['start'].replace('2.5 lb', ''), r
+    r = app.js(run, [['30lb', '25lb', '20lb', '15lb'], p, 'small', False]); assert not r['bad'] and r['moved'] == 4, r   # the least there is with no 10 lb plate
+    assert '10 lb' not in ' '.join(r['lines']), 'a bigger plate than the workout needs'
+    r = app.js(run, [['30lb', '20lb'], [{'w': 10, 'n': 2}, {'w': 5, 'n': 4}], 'few', True]); assert not r['bad'] and r['moved'] == 2, r
+
+@test('Two pieces on one pile: every set can be loaded, and the pile is never overdrawn')
+def _(app):
+    plated(app); r = app.js("""p=>{const h=activeSetup();h.plates[0].p=p;Object.assign(S.eq.kb,{w:[],both:[]});Object.assign(S.eq.kb.adj[0],{pset:'pA',name:'Bell',load:'small',w:[]});linkSetups();
+      const mk=(m,k)=>({title:m+k,kind:'Strength',sets:3,reps:5,moves:[{name:'Mace front squat',eq:'mace',wt:m,piece:'m1'},{name:'Goblet squat',eq:'kb',wt:k,piece:'k1'}]});
+      const w={type:'strength',minutes:20,blocks:[mk('20lb','15lb'),mk('15lb','20lb'),mk('25lb','15lb')]},ev=[],bad=[];
+      guidedSteps(w).forEach(s=>{for(const k in s.plOn)s.plOn[k].c.forEach((v,i)=>{const t=Object.values(s.plOn).reduce((a,x)=>a+x.c[i],0);if(t>p[i].n)bad.push('overdrawn')});
+        if(!s.rest&&!s.prep){const x=s.plOn[s.eq==='mace'?'mace|m1':'kb|k1'];if(!x||x.key!==s.wt)bad.push(s.name+' '+s.wt+' has '+(x&&x.key))}});
+      return[bad,guidedSteps(w).filter(s=>s.adjPl).length]}""", [{'w': 10, 'n': 1}, {'w': 5, 'n': 3}, {'w': 2.5, 'n': 2}])
+    assert r[0] == [] and r[1] == 6, r   # one change per piece per part: nothing taken off a piece still in use
+
+@test('Changing a weight in the middle of a workout keeps the plate steps true to what is on the piece')
+def _(app):
+    p = [{'w': 10, 'n': 1}, {'w': 5, 'n': 2}, {'w': 2.5, 'n': 4}]
+    for load in ('few', 'small'):
+        for where in ('set', 'ready'):
+            for d in ('1', '-1'):
+                plated(app); app.js(PLAN); app.js("([p,l])=>startGuided(plW(['20lb','15lb','25lb','20lb'],p,l),0)", [p, load])
+                app.js("w=>{G.i=G.steps.findIndex(s=>s.bi===1&&(w==='set'?!s.rest&&!s.prep:s.prep));const seen=G.steps.slice(0,G.i+(w==='set'?1:0));window.ON=plRead(seen,0,{}).on;gDraw()}", where)
+                assert app.page.locator('#guide [data-gw]').count(), (where, 'no weight buttons')
+                app.js("d=>{const b=[...document.querySelectorAll('#guide [data-gw]')].find(x=>x.dataset.gw.split(':')[2]===d);b.click()}", d)
+                r = app.js("()=>Object.assign(plRead(G.steps,G.i,window.ON),{wt:G.w.blocks[1].moves[0].wt,name:G.steps[G.i].name})")
+                assert r['wt'] != '15lb' and not r['bad'] and len(r['lines']) > 1, (load, where, d, r)
+                assert not any(l.startswith('Load') for l in r['lines']), ('forgot what was already on it', r['lines'])
+                app.js("()=>snapGuided()"); app.reload(); s = app.js(PLAN) or app.js("()=>{const r=readResume();startGuided(r.w,0,r);return plRead(G.steps,G.i,window.ON||{}).lines}")
+                assert s == r['lines'], ('after a reload', s, r['lines'])
+
+@test('Starting part way into a workout says what to load, not what to take off')
+def _(app):
+    plated(app); app.js(PLAN); p = [{'w': 10, 'n': 1}, {'w': 5, 'n': 2}, {'w': 2.5, 'n': 4}]
+    r = app.js("p=>{const w=plW(['20lb','15lb','25lb'],p,'few');startGuided(w,1,null,true);const a=plRead(G.steps,G.i,{});startGuided(w,0);return[a,plRead(G.steps,0,{}),w.plAt||null]}", p)
+    assert r[0]['lines'][0].startswith('Load ') and not r[0]['bad'] and not r[1]['bad'] and r[2] is None, r
